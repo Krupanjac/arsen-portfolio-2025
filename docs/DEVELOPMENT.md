@@ -88,6 +88,7 @@ npm run dev:full        # in Wonder, the Preview's run profile does this
 ## Deploying
 
 - **Production.** Merging to `master` deploys. Cloudflare Pages (project `krupanjac`) builds through its Git integration. The build command and output directory are set in the Cloudflare dashboard, not in this repo. They should match `npm run build` and `dist/arsen-portfolio-2025/browser`.
+- **`security.txt` and `robots.txt`.** Cloudflare serves `/.well-known/security.txt` itself (Security, Settings, security.txt); it isn't in the repo. It expires on 2027-12-01, so move the date before then. `robots.txt` is `public/robots.txt` with Cloudflare's managed rules for AI crawlers put in front of it.
 - **Previews.** Every pushed branch is deployed to `https://<branch>.krupanjac.pages.dev`, and the Cloudflare bot comments the link on the PR. `wrangler.toml` has no `[env.preview]` section, so previews most likely use the **production** D1 and KV. Treat Dashboard edits on a preview as live edits.
 - **Wonder Publish.** Publishes a static build of a worktree. It has no Pages Functions, so `/api` is missing there too.
 - **D1 schema changes.**
