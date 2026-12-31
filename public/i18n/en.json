@@ -21,20 +21,20 @@
   "ABOUT": {
     "LABEL": "About/>",
     "TITLE": "I’m Arsen, a software engineer from Serbia.",
-    "P1": "I work on real-time rendering, procedural terrain and the tools around them. I also build whole web platforms, from the database to the interface.",
-    "P2": "I came to this through games: I’ve grown and led an Arma 3 community of more than 150 people.",
+    "P1": "I write rendering and terrain code, and the tools that go with it. I also build whole web platforms, from the database up.",
+    "P2": "I got into this through games. I also built up and led an Arma 3 community of more than 150 people.",
     "WORK": {
       "LAMBDAX": {
         "NAME": "LAMBDA X",
-        "TEXT": "I’m making a phone shooter that takes place where you are: the game, its servers and its site."
+        "TEXT": "A phone shooter that takes place where you are. I’m making the game, its servers and its site."
       },
       "WONDER": {
         "NAME": "Wonder",
-        "TEXT": "From February to October 2026 I was the founding rendering software engineer of an AI design tool, with a major part in creating its completely new rendering infrastructure."
+        "TEXT": "An AI design tool. I was its founding rendering software engineer from February to October 2026, and I was heavily involved in creating its completely new rendering infrastructure."
       },
       "ARMA": {
         "NAME": "Arma Srbija",
-        "TEXT": "I build and run the community’s platform: attendance, ranks, missions and Discord."
+        "TEXT": "The platform our community runs on, with attendance, ranks, missions and Discord. I build it and keep it running."
       },
       "LOADING": {
         "NAME": "Faster mods",
@@ -42,7 +42,7 @@
       },
       "TERRAIN": {
         "NAME": "Terrain",
-        "TEXT": "I turn OpenStreetMap data into very large game maps."
+        "TEXT": "I make very large game maps out of OpenStreetMap data."
       }
     }
   },
@@ -52,7 +52,7 @@
     "COMPOSE_LABEL": "Compose email to {{email}}",
     "COPY_LABEL": "Copy email address {{email}} to clipboard",
     "TITLE": "Get in touch",
-    "SUBTITLE": "For a job, a contract or a question, send me an email. I reply within one to two business days.",
+    "SUBTITLE": "Write to me about a job, a contract or just a question. I reply within one to two business days.",
     "EMAIL": "Email",
     "COPY": "Copy",
     "COPIED": "Copied",
@@ -62,8 +62,8 @@
   },
   "HOME": {
     "LABEL": "Home/>",
-    "TITLE": "The frame budget is the spec.",
-    "SUBTITLE": "Everything below runs inside a fixed time slice, on hardware I do not get to choose. That constraint is the interesting part — it turns rendering, terrain generation and tooling into the same problem wearing three different hats.",
+    "TITLE": "What I work on",
+    "SUBTITLE": "Most of it has to run in real time, on whatever computer or phone you happen to have.",
     "STACK": {
       "TITLE": "Tech stack",
       "GROUPS": {
@@ -111,15 +111,15 @@
     "CAP": {
       "RENDER": {
         "TITLE": "Real-time rendering",
-        "BODY": "Shader authoring, lighting and the profiling loop around them. The hero above is the working example: raymarched, dynamically scaled, and instrumented with the same timer that decides its resolution."
+        "BODY": "I write shaders and lighting, and I measure what they cost. The mountains at the top of this page are one of my shaders. It’s raymarched, and it lowers its own resolution when your graphics card can’t keep up."
       },
       "TERRAIN": {
         "TITLE": "Procedural terrain",
-        "BODY": "Large-scale terrain built from OpenStreetMap data — heightfield generation, LOD, and the import pipeline that has to survive environments far bigger than memory."
+        "BODY": "I turn OpenStreetMap data into terrain for games. That covers the height maps, the levels of detail, and an importer for worlds too big to fit in memory."
       },
       "SYSTEMS": {
-        "TITLE": "Systems & tooling",
-        "BODY": "The unglamorous half. Reworking Arma 3 mod loading cut total load by roughly 70%, which came from measurement and a build step, not from a clever renderer."
+        "TITLE": "Systems and tools",
+        "BODY": "I also work on the parts nobody sees. I measured how our community’s Arma 3 mods load, added a build step, and cut the total load by about 70%."
       }
     }
   },
@@ -127,8 +127,8 @@
     "LABEL": "Projects/>",
     "TITLE": "Project archive",
     "EMPTY": {
-      "TITLE": "Nothing published here yet",
-      "BODY": "Write-ups are added as work becomes shareable — terrain tooling, shader experiments, and the odd optimisation post-mortem. The source for most of it is public in the meantime.",
+      "TITLE": "Nothing here yet",
+      "BODY": "I’ll add projects here when I can share them. The source for most of them is already on GitHub.",
       "CTA": "Browse the repositories"
     },
     "FAILED": {
@@ -149,8 +149,8 @@
     "LABEL": "Experience/>",
     "TITLE": "Work and education",
     "EMPTY": {
-      "TITLE": "Timeline is being rebuilt",
-      "BODY": "Roles and contracts are moving over to the new format. The résumé has the full history, dates included.",
+      "TITLE": "This list is empty right now",
+      "BODY": "My résumé has all of it, with the dates.",
       "CTA": "Open the résumé (PDF)"
     }
   },
@@ -162,12 +162,12 @@
     "TITLE": "Renderer controls",
     "COMMANDS": {
       "MOUSE": "Move the pointer to look around",
-      "SCALE": "Pin internal resolution at 50 / 75 / 100%",
-      "AUTO": "Hand resolution back to the dynamic scaler",
-      "HUD": "Click the readout to expand GPU time, p95 and fill rate",
+      "SCALE": "Lock the resolution at 50 / 75 / 100%",
+      "AUTO": "Let the renderer pick the resolution again",
+      "HUD": "Click the numbers to see GPU time, p95 and fill rate",
       "ESC": "Leave fullscreen"
     },
-    "TIP": "Watch the frame graph while you change the scale."
+    "TIP": "Watch the frame graph while you change the resolution."
   },
   "HUD": {
     "DETECTING": "detecting…",
@@ -176,11 +176,9 @@
     "PAUSED": "paused",
     "REDUCED_MOTION": "reduced motion"
   },
-  "HERO": {
-    "MY_NAME_IS": "My name is",
-    "TAGLINE": "Creative solutions for the digital world",
+  "HERO": {
     "DISCIPLINE": "Real-time rendering / engine programming",
-    "LEDE": "I build the systems that get pixels on screen — procedural terrain pipelines, GPU-side optimisation, and the tooling that keeps a frame inside 16.7 ms.",
+    "LEDE": "I write renderers and terrain generators, and the tools that show me why a frame took longer than 16.7 ms.",
     "SCROLL_HINT": "Scroll",
     "SCROLL_LABEL": "Scroll to content",
     "SOCIAL_LABEL": "Social links"
@@ -193,7 +191,7 @@
     "LOADING": "Loading...",
     "SUCCESS": "Logged in successfully.",
     "FAILED": "Login failed",
-    "COMPLETE_CHALLENGE": "Please complete the security challenge to enable login"
+    "COMPLETE_CHALLENGE": "Complete the security check to log in"
   },
   "RESUME": {
     "BUTTON": "Resume",

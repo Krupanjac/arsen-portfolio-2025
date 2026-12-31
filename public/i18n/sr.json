@@ -21,20 +21,20 @@
   "ABOUT": {
     "LABEL": "O meni/>",
     "TITLE": "Ja sam Arsen, softverski inženjer iz Srbije.",
-    "P1": "Radim na renderingu u realnom vremenu, proceduralnom terenu i alatima oko njih. Pravim i cele veb platforme, od baze do interfejsa.",
-    "P2": "Do toga sam došao kroz igre: razvio sam i vodio Arma 3 zajednicu od preko 150 ljudi.",
+    "P1": "Pišem kod za rendering i teren, kao i alate koji uz to idu. Pravim i cele veb platforme, od baze pa naviše.",
+    "P2": "U ovo sam ušao kroz igre. Razvio sam i vodio Arma 3 zajednicu od preko 150 ljudi.",
     "WORK": {
       "LAMBDAX": {
         "NAME": "LAMBDA X",
-        "TEXT": "Pravim pucačinu za telefon koja se dešava tamo gde se nalaziš: igru, servere i sajt."
+        "TEXT": "Pucačina za telefon koja se dešava tamo gde se nalaziš. Pravim igru, servere i sajt."
       },
       "WONDER": {
         "NAME": "Wonder",
-        "TEXT": "Od februara do oktobra 2026. bio sam osnivački softverski inženjer za rendering u AI alatu za dizajn, sa velikim udelom u stvaranju potpuno nove infrastrukture za rendering."
+        "TEXT": "AI alat za dizajn. Od februara do oktobra 2026. bio sam Founding Rendering Software Engineer i mnogo sam radio na stvaranju potpuno nove infrastrukture za rendering."
       },
       "ARMA": {
         "NAME": "Arma Srbija",
-        "TEXT": "Pravim i vodim platformu zajednice: evidenciju, činove, misije i Discord."
+        "TEXT": "Platforma na kojoj radi naša zajednica, sa evidencijom, činovima, misijama i Discordom. Ja je pravim i održavam."
       },
       "LOADING": {
         "NAME": "Brži modovi",
@@ -52,7 +52,7 @@
     "COMPOSE_LABEL": "Napiši poruku na adresu {{email}}",
     "COPY_LABEL": "Kopiraj adresu {{email}}",
     "TITLE": "Kontakt",
-    "SUBTITLE": "Za posao, ugovor ili pitanje, pošalji mi mejl. Odgovaram u roku od jednog do dva radna dana.",
+    "SUBTITLE": "Piši mi za posao, ugovor ili ako samo imaš pitanje. Odgovaram u roku od jednog do dva radna dana.",
     "EMAIL": "Mejl",
     "COPY": "Kopiraj",
     "COPIED": "Kopirano",
@@ -62,8 +62,8 @@
   },
   "HOME": {
     "LABEL": "Početna/>",
-    "TITLE": "Budžet frejma je specifikacija.",
-    "SUBTITLE": "Sve ispod radi unutar fiksnog vremenskog isečka, na hardveru koji ne biram ja. To ograničenje je zanimljiv deo — pretvara rendering, generisanje terena i alate u isti problem sa tri različite kape.",
+    "TITLE": "Čime se bavim",
+    "SUBTITLE": "Većina toga mora da radi u realnom vremenu, na kakvom god računaru ili telefonu da si.",
     "STACK": {
       "TITLE": "Tehnologije",
       "GROUPS": {
@@ -111,15 +111,15 @@
     "CAP": {
       "RENDER": {
         "TITLE": "Rendering u realnom vremenu",
-        "BODY": "Pisanje šejdera, osvetljenje i profiling petlja oko njih. Hero iznad je radni primer: raymarching, dinamičko skaliranje rezolucije i instrumentacija istim tajmerom koji tu rezoluciju određuje."
+        "BODY": "Pišem šejdere i osvetljenje i merim koliko koštaju. Planine na vrhu ove strane su jedan od mojih šejdera. Crta ih raymarching, a kad tvoja grafička ne stiže, sam smanji rezoluciju."
       },
       "TERRAIN": {
         "TITLE": "Proceduralni teren",
-        "BODY": "Teren velikih razmera građen iz OpenStreetMap podataka — generisanje heightfield-a, LOD i import pipeline koji mora da preživi okruženja daleko veća od memorije."
+        "BODY": "Od OpenStreetMap podataka pravim teren za igre. Tu spadaju visinske mape, nivoi detalja i uvoz svetova koji ne staju u memoriju."
       },
       "SYSTEMS": {
         "TITLE": "Sistemi i alati",
-        "BODY": "Neglamurozna polovina. Prerada učitavanja Arma 3 modova smanjila je ukupno učitavanje za oko 70%, i to je došlo iz merenja i build koraka, ne iz pametnog renderera."
+        "BODY": "Radim i na onome što se ne vidi. Izmerio sam kako se učitavaju Arma 3 modovi naše zajednice, dodao build korak i smanjio ukupno učitavanje za oko 70%."
       }
     }
   },
@@ -127,8 +127,8 @@
     "LABEL": "Projekti/>",
     "TITLE": "Arhiva projekata",
     "EMPTY": {
-      "TITLE": "Ovde još nema objava",
-      "BODY": "Tekstovi se dodaju kako rad postaje deljiv — alati za teren, eksperimenti sa šejderima i poneki post-mortem optimizacije. U međuvremenu, izvorni kod većine toga je javan.",
+      "TITLE": "Ovde još nema ničega",
+      "BODY": "Projekte dodajem kad mogu da ih podelim. Izvorni kod većine već je na GitHub-u.",
       "CTA": "Pogledaj repozitorijume"
     },
     "FAILED": {
@@ -149,9 +149,9 @@
     "LABEL": "Iskustvo/>",
     "TITLE": "Rad i obrazovanje",
     "EMPTY": {
-      "TITLE": "Vremenska linija se prepravlja",
-      "BODY": "Uloge i ugovori se prebacuju u novi format. Biografija ima punu istoriju, sa datumima.",
-      "CTA": "Otvori biografiju (PDF)"
+      "TITLE": "Ova lista je trenutno prazna",
+      "BODY": "U CV-ju je sve, sa datumima.",
+      "CTA": "Otvori CV (PDF)"
     }
   },
   "PLAY": {
@@ -162,12 +162,12 @@
     "TITLE": "Kontrole renderera",
     "COMMANDS": {
       "MOUSE": "Pomeraj pokazivač da se osvrneš",
-      "SCALE": "Zaključaj internu rezoluciju na 50 / 75 / 100%",
-      "AUTO": "Vrati rezoluciju dinamičkom skaleru",
-      "HUD": "Klikni na očitavanje za GPU vreme, p95 i fill rate",
+      "SCALE": "Zaključaj rezoluciju na 50 / 75 / 100%",
+      "AUTO": "Neka renderer opet sam bira rezoluciju",
+      "HUD": "Klikni na brojeve za GPU vreme, p95 i fill rate",
       "ESC": "Izađi iz celog ekrana"
     },
-    "TIP": "Gledaj graf frejmova dok menjaš skalu."
+    "TIP": "Gledaj graf frejmova dok menjaš rezoluciju."
   },
   "HUD": {
     "DETECTING": "otkrivanje…",
@@ -176,11 +176,9 @@
     "PAUSED": "pauza",
     "REDUCED_MOTION": "manje pokreta"
   },
-  "HERO": {
-    "MY_NAME_IS": "Moje ime je",
-    "TAGLINE": "Kreativna rešenja za digitalni svet",
+  "HERO": {
     "DISCIPLINE": "Rendering u realnom vremenu / programiranje endžina",
-    "LEDE": "Gradim sisteme koji izbacuju piksele na ekran — proceduralne terrain pipeline-ove, optimizaciju na GPU strani i alate koji drže frejm ispod 16.7 ms.",
+    "LEDE": "Pišem renderere i generatore terena, kao i alate koji mi pokažu zašto je frejm trajao duže od 16,7 ms.",
     "SCROLL_HINT": "Skroluj",
     "SCROLL_LABEL": "Skroluj do sadržaja",
     "SOCIAL_LABEL": "Društvene mreže"
@@ -191,9 +189,9 @@
     "PASSWORD": "Lozinka",
     "SIGN_IN": "Prijavi se",
     "LOADING": "Učitavanje...",
-    "SUCCESS": "Uspešno prijavljeni.",
+    "SUCCESS": "Prijava je uspela.",
     "FAILED": "Prijava neuspešna",
-    "COMPLETE_CHALLENGE": "Kompletirajte bezbednosni izazov da biste omogućili prijavu"
+    "COMPLETE_CHALLENGE": "Za prijavu prvo završi bezbednosnu proveru"
   },
   "RESUME": {
     "BUTTON": "CV",
