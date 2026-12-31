@@ -30,7 +30,7 @@
       },
       "WONDER": {
         "NAME": "Wonder",
-        "TEXT": "In 2026 I worked with the team on the canvas of an AI design tool: shaders, text, layouts, gradients and the desktop app."
+        "TEXT": "From February to October 2026 I was the founding rendering software engineer of an AI design tool, with a major part in creating its completely new rendering infrastructure."
       },
       "ARMA": {
         "NAME": "Arma Srbija",
@@ -104,7 +104,8 @@
         "VIDEO": "Video Editing",
         "TERRAIN": "World Terrain Editing",
         "GO": "Go",
-        "SVELTE": "Svelte"
+        "SVELTE": "Svelte",
+        "PIXI": "PixiJS"
       }
     },
     "CAP": {

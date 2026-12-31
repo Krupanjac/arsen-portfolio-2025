@@ -44,6 +44,7 @@ export class TechStackComponent {
       items: [
         { key: 'ANGULAR', logo: 'angular' },
         { key: 'SVELTE', logo: 'svelte' },
+        { key: 'PIXI', logo: 'pixijs' },
         { key: 'NODE', logo: 'node' },
         { key: 'TAILWIND', logo: 'tailwind' },
       ],

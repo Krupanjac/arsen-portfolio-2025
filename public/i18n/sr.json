@@ -30,7 +30,7 @@
       },
       "WONDER": {
         "NAME": "Wonder",
-        "TEXT": "Tokom 2026. radio sam sa timom na platnu AI alata za dizajn: šejderi, tekst, rasporedi, gradijenti i desktop aplikacija."
+        "TEXT": "Od februara do oktobra 2026. bio sam osnivački softverski inženjer za rendering u AI alatu za dizajn, sa velikim udelom u stvaranju potpuno nove infrastrukture za rendering."
       },
       "ARMA": {
         "NAME": "Arma Srbija",
@@ -104,7 +104,8 @@
         "VIDEO": "Video montaža",
         "TERRAIN": "Uređivanje terena svetova",
         "GO": "Go",
-        "SVELTE": "Svelte"
+        "SVELTE": "Svelte",
+        "PIXI": "PixiJS"
       }
     },
     "CAP": {
