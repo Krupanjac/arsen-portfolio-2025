@@ -1,23 +1,35 @@
-<div class="p-4">
-  <div class="mb-4">
-    <button (click)="newPost()" class="px-1.5 py-1 border border-base rounded bg-accent text-white hover:bg-accent/90 transition-colors">New post</button>
-    <button (click)="initDb()" class="px-1.5 py-1 border border-base rounded bg-surface hover:bg-surface-alt transition-colors">Init DB</button>
+<div>
+  <div class="bar">
+    <div class="filters" role="group" aria-label="Kind of post">
+      @for (f of filters; track f.key) {
+        <button type="button" (click)="filter = f.key" [attr.aria-pressed]="filter === f.key">{{ f.label }} {{ count(f.key) }}</button>
+      }
+    </div>
+    <input type="search" [(ngModel)]="search" placeholder="Search by title or tag" aria-label="Search posts" />
+    <button type="button" class="new" (click)="newPost()">New post</button>
   </div>
 
-  <div class="posts-list">
-    <div *ngFor="let p of posts" class="post-row border border-base p-2 mb-2 rounded bg-surface">
-      <div class="flex justify-between">
+  @if (error && !editing) { <p class="error" role="alert">{{ error }}</p> }
+
+  <ul class="posts">
+    @for (p of shown; track p.id) {
+      <li>
+        <span class="cover">@if (thumb(p); as src) { <img [src]="src" alt="" loading="lazy" /> }</span>
         <div>
-          <div class="font-semibold text-primary">{{p.title}}</div>
-          <div class="text-xs text-secondary">Tags: {{p.tags?.join(', ')}}</div>
+          <strong>{{ p.title }}</strong>
+          <p>{{ date(p.created_at, { month: 'long', year: 'numeric' }) }}@if (p.tags?.length) {, {{ p.tags!.join(', ') }} }</p>
+          <p>
+            @if (missing(p); as what) { <span class="missing">Missing: {{ what }}. </span> }
+            @if (p.updated_at) { Edited {{ date(p.updated_at, { day: 'numeric', month: 'short', year: 'numeric' }) }} }
+          </p>
         </div>
-        <div>
-          <button (click)="edit(p)" class="px-1 py-0.5 border border-base rounded bg-surface hover:bg-surface-alt transition-colors">Edit</button>
-          <button (click)="remove(p.id)" class="px-1 py-0.5 border border-red-300 bg-red-50 rounded hover:bg-red-100 transition-colors">Delete</button>
+        <div class="acts">
+          <button type="button" (click)="edit(p)" [attr.aria-label]="'Edit ' + p.title">Edit</button>
+          <button type="button" class="delete" (click)="remove(p)" [attr.aria-label]="'Delete ' + p.title">Delete</button>
         </div>
-      </div>
-    </div>
-  </div>
+      </li>
+    } @empty { <li>No posts here.</li> }
+  </ul>
 
   <div *ngIf="editing" class="editor-overlay" tabindex="-1">
     <div class="editor-modal">
@@ -33,7 +45,7 @@
         <div class="form-group col-span-2">
           <label>Description (Markdown supported)</label>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <textarea [(ngModel)]="editing.description" rows="6" class="w-full p-2 border border-base rounded resize-y bg-surface text-primary font-mono"></textarea>
+            <textarea [(ngModel)]="editing.description" rows="12" class="w-full p-2 border border-base rounded resize-y bg-surface text-primary font-mono"></textarea>
             <div class="w-full p-2 border border-base rounded bg-surface-alt text-secondary text-sm overflow-auto" [innerHTML]="editing.description | markdown"></div>
           </div>
         </div>
@@ -74,8 +86,9 @@
           <input id="imageInput" type="file" accept="image/*" multiple (change)="onFileSelected($event)" class="hidden" />
         </div>
       </div>
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
       <div class="actions">
-        <button (click)="save()" class="px-2 py-1 border border-base rounded bg-accent text-white hover:bg-accent/90 transition-colors">Save</button>
+        <button (click)="save()" class="save">Save</button>
         <button (click)="editing = null" class="px-2 py-1 border border-base rounded bg-surface hover:bg-surface-alt transition-colors">Cancel</button>
       </div>
     </div>

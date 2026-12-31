@@ -1,0 +1,19 @@
+<header>
+  <h2>Dashboard</h2>
+  <nav aria-label="Dashboard">
+    <button type="button" (click)="tab = 'overview'; body.scrollTop = 0" [attr.aria-current]="tab === 'overview' ? 'page' : null">Overview</button>
+    <button type="button" (click)="tab = 'posts'; body.scrollTop = 0" [attr.aria-current]="tab === 'posts' ? 'page' : null">Posts</button>
+  </nav>
+  <p>{{ username }} <button type="button" (click)="signOut.emit()">Sign out</button></p>
+  <button type="button" class="close" (click)="closed.emit()" aria-label="Close the dashboard">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+  </button>
+</header>
+
+<div #body class="body">
+  @if (tab === 'overview') {
+    <app-overview [posts]="posts" />
+  } @else {
+    <app-admin-editor (changed)="posts = $event" />
+  }
+</div>

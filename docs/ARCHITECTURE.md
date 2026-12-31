@@ -81,7 +81,7 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 Overlays:
 
 - **Resume modal:** the PDF in an `<iframe>`, plus a download link. Its code loads the first time it opens (`@defer`).
-- **Dashboard modal:** lives inside `NavComponent`; shows login or the CMS editor, both in `@defer` blocks so visitors never download them.
+- **Dashboard modal:** lives inside `NavComponent`; shows login or the Dashboard, both in `@defer` blocks so visitors never download them.
 - **Fullscreen renderer:** a close button shown only in that mode.
 
 **Fullscreen renderer.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving the renderer and its HUD. Controls, handled in `hero-render.component.ts`:
@@ -110,7 +110,8 @@ A help overlay lists these for 3 s after the control is pressed.
 | `BlogModalComponent` | Project viewer, a native modal `<dialog>` that exists only while it is open. Images on a stage that keeps its size (arrow keys, swipe, thumbnails, ImageKit `srcset`), the write-up beside it as `<app-markdown-body>`; the window is as tall as the longer of the two. Tab wraps inside, and focus goes back to the card. It locks the page with `overflow: hidden` on `<html>`, not `position: fixed`, because the scroll position drives the renderer and the nav |
 | `RouteComponent` (`layout/nav/route.component`) | The land under the links (along the whole bar on a phone): a ridge with one stretch per link, cut from the same ground as the reliefs, lit as far as the reader has come. The hero's sun rises behind it when the nav lands and marks the place. From 768 px up it can be pressed or dragged to travel (`onTravel` → `NavComponent.travelTo()`, which solves the reading line the other way round with `scrollFor()`); it is `aria-hidden`, because the links do the same for the keyboard. Written straight to the DOM |
 | `ReliefComponent` (`shared/relief`) | A survey sheet generated from a seed text: value noise, marching squares and `--relief-*` tints as inline SVG. Same text, same ground. Plain arithmetic, so it also renders on the server |
-| `AdminEditorComponent` | CRUD for posts. Tags are entered as comma-separated text; category is a select; `created_at` is a `datetime-local` stored as epoch seconds; multiple images upload to ImageKit; markdown preview. Experience posts drop their images on save |
+| `DashboardComponent` (`dashboard/`) | The owner's panel in the nav's modal: Overview (visits, sources, countries, what was opened, from `/api/stats`) and Posts. English only, and not in the i18n catalogs, which every visitor downloads |
+| `AdminEditorComponent` | The Dashboard's Posts tab: list with search and filter, and CRUD for posts. Tags are entered as comma-separated text; category is a select; `created_at` is a `datetime-local` stored as epoch seconds; multiple images upload to ImageKit; markdown preview. Experience posts drop their images on save |
 | `LoginComponent` | Injects the Turnstile script on demand (the site key is hardcoded) and keeps submit disabled until a token arrives. On success it fires a `window` `auth:login` event, which the nav listens for, and navigates to `/admin`, which ends up back at `/` (see below) |
 
 ### Routing (vestigial)
@@ -136,6 +137,7 @@ A help overlay lists these for 3 s after the control is pressed.
 |---|---|
 | `BlogService` | `GET/POST/PUT/DELETE /api/posts`. Projects and Experience each call `list()`, so one page load makes two identical requests |
 | `ImagekitService` | Builds transformation URLs (preview, responsive `srcset`, modal sizes) and uploads with signed parameters from `/api/imagekit-auth`. The public key and URL endpoint are hardcoded |
+| `VisitsService` | Counts the page view, the sections reached, projects opened and links clicked, once each per page load, and sends them to `/api/visit` with `sendBeacon`. Stores nothing on the device |
 | `PlayStateService` | `BehaviorSubject<boolean>` for play mode |
 | `LoginService` | `POST /api/login` with the Turnstile token |
 | `AuthService` | Session check through `HttpClient`. Only used by the unreachable guard |
@@ -249,6 +251,8 @@ File-based routing: `functions/api/<name>.js` handles `/api/<name>`. `_middlewar
 | `POST /api/logout` | a valid cookie (the middleware requires one) | Clears the cookie |
 | `GET /api/posts`, `GET /api/posts?id=` | public | Lists posts (`ORDER BY created_at DESC`) or returns one. `tags` and `images` are parsed from JSON |
 | `POST`, `PUT`, `DELETE /api/posts` | JWT | Create; update (by `id` in the body); delete (by `?id=`) |
+| `POST /api/visit` | public | Adds to the daily totals in `stats` and always answers 204. Ignores bots, other origins, branch previews and the signed-in owner |
+| `GET /api/stats?days=` | JWT | The totals of the last 7, 30, 90 or 365 days, and of as many days before them |
 | `POST /api/imagekit-auth` | JWT | Returns `{ token, signature, expire }` (HMAC-SHA1 with `IMAGEKIT_PRIVATE_KEY`) for a direct browser upload |
 | `GET /api/admin` | JWT | Sample protected endpoint; the UI doesn't use it |
 
@@ -288,7 +292,9 @@ sequenceDiagram
 
 ## Data model
 
-One table, defined in `migrations/0001_create_posts.sql`. The same DDL is also copied into `functions/db/init_posts.sql` and inlined in `posts.js` (`initializeDatabase`, which runs on every request).
+Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor.
+
+`posts` is defined in `migrations/0001_create_posts.sql`. The same DDL is also copied into `functions/db/init_posts.sql` and inlined in `posts.js` (`initializeDatabase`, which runs on every request).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -315,6 +321,7 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 - **Theme before paint.** `index.html` carries `data-theme="dark"`, and an inline script switches it to a stored `light` before anything is drawn.
 - **Fonts** are self-hosted in `public/fonts/`: three variable files, 40 kB together, subset to Latin plus the Serbian letters by `scripts/subset-fonts.py`. Text in another script falls back to a system font.
 - **Cloudflare Pages:** project `krupanjac`, built by the Pages Git integration. The output directory is `pages_build_output_dir` in `wrangler.toml`. Every branch gets a preview at `<branch>.krupanjac.pages.dev`. There is no deploy workflow in this repo.
+- `functions/index.js` serves `/` with `Cache-Control: no-transform`, which keeps Cloudflare's bot-detection script out of the page (deprecated APIs, Lighthouse best practices), and compresses it itself, because `no-transform` stops Cloudflare from doing so. It also switches off Email Address Obfuscation on `/`.
 - `public/_redirects` has pass-through rules for static types, 301s for `/resume` and `/cv` to the PDF, and a SPA fallback `/* / 200`.
 - **SEO files:**
   - `robots.txt` blocks AI crawlers and `/admin`.

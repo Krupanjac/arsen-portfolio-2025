@@ -10,6 +10,7 @@ export interface BlogPost {
   images?: string[];
   created_by?: string;
   created_at?: number;
+  updated_at?: number | null;
   category?: 'project' | 'experience'; // New category field
 }
 
@@ -31,7 +32,6 @@ export class BlogService {
   create(post: BlogPost) { return this.http.post(this.base, post).pipe(this.forget()); }
   update(post: BlogPost) { return this.http.put(this.base, post).pipe(this.forget()); }
   delete(id: number) { return this.http.delete(`${this.base}?id=${id}`).pipe(this.forget()); }
-  init() { return this.http.post(`${this.base}/init`, {}); }
 
   private forget = <T>() => tap<T>(() => { this.posts$ = null; });
 }

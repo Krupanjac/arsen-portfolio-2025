@@ -1,0 +1,93 @@
+import { Injectable, NgZone, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+
+type Kind = 'section' | 'project' | 'action';
+
+const LINKS: ReadonlyArray<[RegExp, string]> = [
+  [/^mailto:/, 'email'],
+  [/^https:\/\/(www\.)?github\.com\//, 'github'],
+  [/^https:\/\/(www\.)?linkedin\.com\//, 'linkedin'],
+  [/^https:\/\/(www\.)?instagram\.com\//, 'instagram'],
+  [/^https:\/\/steamcommunity\.com\//, 'steam'],
+];
+
+/**
+ * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps nothing
+ * on the device and sends nothing that says who the visitor is. Each thing counts once per page
+ * load, and goes out in batches: after ten seconds, or when the page is hidden.
+ */
+@Injectable({ providedIn: 'root' })
+export class VisitsService {
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly zone = inject(NgZone);
+  private started = false;
+  private readonly seen = new Set<string>();
+  private queue: Array<[Kind, string | number]> = [];
+  private timer?: ReturnType<typeof setTimeout>;
+
+  start() {
+    if (!this.browser || this.started || navigator.webdriver) return;
+    this.started = true;
+    this.send({ view: this.view() });
+    this.zone.runOutsideAngular(() => this.listen());
+  }
+
+  private listen() {
+    document.addEventListener('click', ({ target }) => {
+      const href = (target as Element | null)?.closest?.('a[href]')?.getAttribute('href') ?? '';
+      const name = LINKS.find(([pattern]) => pattern.test(href))?.[1] ?? (/^https?:/.test(href) ? 'link' : null);
+      if (name) this.count('action', name);
+    }, { capture: true, passive: true });
+
+    // A section is reached when it crosses the middle of the window.
+    const reached = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        this.count('section', target.id);
+        reached.unobserve(target);
+      }
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    for (const id of ['experience', 'projects', 'about', 'contact']) {
+      const section = document.getElementById(id);
+      if (section) reached.observe(section);
+    }
+
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flush(); });
+    window.addEventListener('pagehide', () => this.flush());
+  }
+
+  count(kind: Kind, name: string | number) {
+    const key = `${kind}:${name}`;
+    if (!this.started || this.seen.has(key)) return;
+    this.seen.add(key);
+    this.queue.push([kind, name]);
+    // Outside Angular: its zone would check the whole page for this.
+    this.timer ??= this.zone.runOutsideAngular(() => setTimeout(() => this.flush(), 10_000));
+  }
+
+  private flush() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    if (!this.queue.length) return;
+    this.send({ events: this.queue });
+    this.queue = [];
+  }
+
+  /** A reload, or coming back with the back button, is a view but not a new visit. */
+  private view() {
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    let from = '';
+    try { from = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch {}
+    const own = from === location.hostname.replace(/^www\./, '');
+    const query = new URLSearchParams(location.search);
+    return {
+      visit: !own && (!entry || entry.type === 'navigate'),
+      source: query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct',
+      lang: document.documentElement.lang.startsWith('sr') ? 'sr' : 'en',
+    };
+  }
+
+  private send(body: unknown) {
+    try { navigator.sendBeacon('/api/visit', JSON.stringify(body)); } catch {}
+  }
+}

@@ -1,0 +1,79 @@
+<div class="ranges" role="group" aria-label="Period">
+  @for (range of ranges; track range.days) {
+    <button type="button" (click)="load(range.days)" [attr.aria-pressed]="days === range.days">{{ range.label }}</button>
+  }
+</div>
+
+@if (state === 'failed') {
+  <p class="notice" role="alert">The numbers didn't load. <button type="button" (click)="load(days)">Try again</button></p>
+} @else if (state === 'signed-out') {
+  <p class="notice" role="alert">Your session has ended. Sign out, then sign in again.</p>
+}
+
+@if (stats) {
+  <div class="all" [class.all--old]="state !== 'ready'" [attr.aria-busy]="state === 'loading'">
+    <dl class="tiles">
+      @for (tile of tiles; track tile.label) {
+        <div><dt>{{ tile.label }}</dt><dd>{{ tile.n.toLocaleString('en-US') }}<small>{{ tile.change }}</small></dd></div>
+      }
+    </dl>
+
+    <section>
+      <h3>Visits per {{ days === 365 ? 'week' : 'day' }}</h3>
+      <div class="chart" tabindex="0" role="img" (keydown)="onKey($event)" (blur)="active = null" (pointerleave)="active = null"
+           [attr.aria-label]="'Column chart, ' + tiles[0].n + ' visits. The table below has every number.'">
+        @for (tick of ticks; track tick) {
+          <span class="tick" [style.bottom.%]="100 * tick / top">{{ tick.toLocaleString('en-US') }}</span>
+        }
+        <div class="columns">
+          @for (column of columns; track column.to; let i = $index) {
+            <div class="column" [class.column--on]="active === i" (pointerenter)="active = i"><i [style.height.%]="100 * column.visits / top"></i></div>
+          }
+        </div>
+        @if (active !== null && columns[active]; as column) {
+          <p class="tip" [style.left.%]="100 * (active + 0.5) / columns.length" [class.tip--left]="active > columns.length / 2">
+            <strong>{{ column.visits }}</strong> {{ column.visits === 1 ? 'visit' : 'visits' }}<br />
+            <strong>{{ column.views }}</strong> {{ column.views === 1 ? 'page view' : 'page views' }}<br />{{ when(column) }}
+          </p>
+        }
+      </div>
+      <p class="axis" aria-hidden="true">@for (date of axis; track $index) { <span>{{ date }}</span> }</p>
+      <p class="sr-only" aria-live="polite">@if (active !== null && columns[active]; as column) { {{ when(column) }}: {{ column.visits }} visits, {{ column.views }} page views }</p>
+      <details>
+        <summary>Show as a table</summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Visits</th><th scope="col">Page views</th></tr></thead>
+            <tbody>
+              @for (column of columns.slice().reverse(); track column.to) {
+                <tr><th scope="row">{{ when(column) }}</th><td>{{ column.visits }}</td><td>{{ column.views }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <div class="lists">
+      @for (list of lists; track list.title) {
+        <section>
+          <h3>{{ list.title }}</h3>
+          @if (list.note) { <p class="note">{{ list.note }}</p> }
+          <ol>
+            @for (row of list.rows; track row.name) {
+              <li><span>{{ row.name }}</span><b>{{ row.n.toLocaleString('en-US') }}</b><i [style.width.%]="100 * row.share"></i></li>
+            } @empty { <li class="none">Nothing in this period.</li> }
+          </ol>
+          @if (list.more) { <p class="note">and {{ list.more }} more</p> }
+        </section>
+      }
+    </div>
+
+    <p class="note">
+      @if (stats.since) { Counting since {{ date(stats.since) }}. } @else { Counting starts with the first visit. }
+      Bots and your own visits while you're signed in aren't counted. Only daily totals are kept, nothing about the visitors.
+    </p>
+  </div>
+} @else if (state === 'loading') {
+  <p class="notice">Loading…</p>
+}
