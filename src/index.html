@@ -1,7 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
+    <!-- Runs before the first paint. Dark is the default and is in the markup, so only a
+         visitor who chose light needs the switch; NavComponent owns the setting after that.
+         A returning Serbian reader gets their catalog on its way before Angular asks. -->
+    <script>
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+        if (localStorage.getItem('lang') === 'sr') {
+          document.documentElement.lang = 'sr-Latn';
+          document.head.insertAdjacentHTML('beforeend', '<link rel="preload" href="/i18n/sr.json" as="fetch" crossorigin>');
+        }
+      } catch {}
+    </script>
   <meta name="description" content="Arsen Đurđev — real-time rendering and engine programming. Procedural terrain pipelines, GPU optimisation, and the tools that keep a frame inside 16.7 ms." />
     <title>Arsen Đurđev — Rendering Engineer</title>
     <base href="/">
