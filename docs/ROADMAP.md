@@ -13,7 +13,7 @@ The improvement plan for krupanjac.dev: where the project stands, what to do nex
 
 | Area | State |
 |---|---|
-| Build | Green in ~40 s. Initial bundle 733 kB raw / 181 kB transferred, over the 500 kB warning budget |
+| Build | Green in ~40 s. Initial bundle 687 kB raw / about 180 kB transferred, over the 500 kB warning budget |
 | Unit tests | 15/15 pass. Before the harness PR, 10 of 15 failed because the spec stubs had no providers |
 | i18n | 153 keys with full en/sr parity; 50 of them are never used |
 | CI | Added by the harness PR; there was none before |
@@ -38,31 +38,27 @@ The improvement plan for krupanjac.dev: where the project stands, what to do nex
 
 ### Phase 1: Land PR #8 safely
 
-PR #8 replaces the 2D star field with a WebGL2 terrain renderer, a frame-time HUD, new fonts and a darker palette. It fast-forwards onto `master` today. Proposed order:
+PR #8 replaces the 2D star field with a WebGL2 terrain renderer, a frame-time HUD, new fonts and a darker palette. Status of the plan:
 
-1. **Merge the harness first.** It's mostly new files, and it gives PR #8 a CI gate.
-2. **Rebase `wonder/Sottsass` onto `master`.** Expect three small conflicts:
-   - `README.md`: keep the new README, and put PR #8's "Renderer" section in place of "Interactive mode".
-   - `package.json` scripts: keep both sets.
-   - `background.component.spec.ts`: accept the deletion.
-3. **Let CI run `npm run verify` on the PR.**
-   - The rewritten components may need extra providers in their specs.
-   - Add specs for the pure classes the PR introduces (resolution scaler, frame timer, colour parser), which are cheap to test.
-4. **Fix the review findings below before merging.** They come from reading the code, not from running it on a GPU, so confirm each one first.
+1. **Merge the harness first.** PR #9, CI green; waiting on the merge.
+2. **Bring the harness into PR #8.** ✅ Done as a merge of the harness branch into `wonder/Sottsass`, so there was no force-push. `README.md` got the new structure with PR #8's Renderer section, and `background.component.spec.ts` was deleted with its component. `package.json` merged cleanly.
+3. **Let CI run `npm run verify` on the PR.** ✅ 132 tests: 99 for the engine (scaler, frame timer, loop, colour, uniforms, motion preference, real-WebGL2 surfaces) and 17 for the HUD, hero, nav and contact. Plus the new shader compile check (DX-11).
+4. **Fix the review findings.** ✅ R8-1 to R8-8 and R8-10 below. R8-9 stays open until someone tests on real hardware.
 
-| ID | Finding | Where |
+| ID | Finding | Status |
 |---|---|---|
-| R8-1 | The resolution scaler can't scale up on 60 Hz displays. It measures the rAF interval (~16.7 ms) against an 11.7 ms "raise" threshold, so one slow startup frame pins the render at 45 % with quality 0. Drive it from GPU time, or CPU work time, instead | `gfx/resolution-scaler.ts` |
-| R8-2 | Parking doesn't always hold. `setActive()` and the IntersectionObserver both write `RenderLoop.inView`; a fixed canvas always intersects, so the observer undoes the park. `fieldActive` starts `false` while the field loop is running, so the field renders invisibly until the first scroll | `layout/hero-render/` |
-| R8-3 | `@ViewChild` on surfaces inside `*ngIf` is read before the query resolves, so `gpuName` stays "detecting…" and `setQualityLock(0.7)` does nothing | `hero-render.component.ts` |
-| R8-4 | Reduced motion does the opposite of its comment: it renders every frame at full resolution, still moves the camera, and leaves the HUD loop and the name scramble running. It should render one still frame and stop the loops | renderer, HUD, hero |
-| R8-5 | Two WebGL2 contexts both ask for `powerPreference: 'high-performance'`, which forces the discrete GPU on dual-GPU laptops. The HUD redraws while hidden, and observers are registered again after a context restore | `gfx/` |
-| R8-6 | Accessibility: the HUD can take focus at opacity 0, several aria-labels are hardcoded English, and the `<h1>` text changes every 2.6 s | HUD, hero, contact, nav |
-| R8-7 | The nav scroll listener runs inside Angular's zone, so every scroll event triggers change detection | `layout/nav` |
-| R8-8 | The shader comment says octave count scales with quality, but `terrainDetail` always uses 8 | `hero-terrain.frag.ts` |
-| R8-9 | All measurements so far come from SwiftShader. Test on real hardware: a 60 Hz and a 120 Hz display, an integrated-GPU laptop, a mid-range phone | — |
+| R8-1 | The resolution scaler could only scale down on 60 Hz displays: it compared the rAF interval (~16.7 ms) to an 11.7 ms raise threshold | ✅ GPU-time budget when the timer exists, dropped frames against the measured refresh rate otherwise, with warm-up, hysteresis and backoff; starts at 75 % |
+| R8-2 | Parking didn't hold: `setActive()` and the IntersectionObserver wrote the same flag, and the field started running while invisible | ✅ Three separate loop conditions; the field starts parked (`[active]="false"`) |
+| R8-3 | `@ViewChild` was read before it resolved, so the GPU name stayed "detecting…" and the field's quality lock did nothing | ✅ Read from the emitting surface; the lock is a `[qualityLock]` input |
+| R8-4 | Reduced motion rendered every frame at full resolution and kept the camera, HUD loop and name scramble moving | ✅ Still frames drawn only on change; camera inputs held; HUD redraws on stats; scramble off |
+| R8-5 | Both contexts forced the discrete GPU; the HUD redrew while hidden; observers doubled after a context restore | ✅ `powerPreference: 'default'` (opt-in per surface); the HUD stops while hidden; listeners attach once |
+| R8-6 | The HUD took focus at opacity 0, some aria-labels were hardcoded English, and the `<h1>` text changed every 2.6 s | ✅ HUD `inert` while hidden; 13 new en/sr keys; stable `sr-only` heading name |
+| R8-7 | Scroll listeners inside Angular's zone ran change detection on every scroll | ✅ Nav, hero and tooltip listeners run outside the zone |
+| R8-8 | Octaves didn't scale with quality, despite the shader comment | ✅ 5 to 7, plus the warp/crest tap |
+| R8-9 | All measurements so far come from SwiftShader | Partly done. On a real GPU, Lighthouse showed what SwiftShader hid: the shader's compile and link blocked the main thread for 2 s on the phone profile, and the phone score fell from 89 to 35. ✅ Shaders now build in the background behind a still of the scene, and displays above 100 Hz are capped outside fullscreen. Still open: test on a 60 Hz and a 120 Hz display, an integrated-GPU laptop and a mid-range phone, and tune the scaler thresholds. First real-GPU data, an RTX 3060 at 144 Hz and 1512×982: about 6.5 ms of GPU time at 100 % scale, a steady 144 fps, and the scaler reaches 100 % within a second |
+| R8-10 | With reduced motion on (Windows' "Animation effects" off is enough), R8-4's fix froze the hero on one frame. Nothing could start it, and the HUD showed a stale fps. Nothing could pause the scene either (WCAG 2.2.2). The HUD sat under the hero copy, so no click reached it | ✅ HUD play/pause: starts paused under reduced motion, and the visitor's choice wins and is remembered (`motion-preference.ts`). Pausing holds the picture and playing resumes from the same frame. The HUD reads "paused · reduced motion" and is its own layer above the copy |
 
-5. **Merge, then update the docs:** move "Pending changes" in ARCHITECTURE.md into the main text, and refresh the README controls.
+5. **Merge.** The docs already describe the renderer: the ARCHITECTURE Renderer section and the README Renderer section.
 6. **Delete the stale branches** (DX-10).
 
 ### Phase 2: Fix what's visibly broken (about 2 days)
@@ -72,16 +68,18 @@ All small, independent and low-risk. Check each item against PR #8 first; some w
 | ID | Item | Sev | Effort |
 |---|---|---|---|
 | BUG-1 | Theme tokens are invisible to Tailwind, so about 50 class usages produce no CSS | High | S–M |
-| BUG-3 | Posts are fetched two or three times per page view | Med | S |
+| BUG-3 | ✅ (PR #8) Posts are fetched two or three times per page view | Med | S |
 | BUG-4 | Hardcoded English bypasses i18n | Med | S |
 | BUG-5 | `insertedId` is always `null` | Low | S |
 | BUG-6 | Dead `/api/posts/init` path and DDL on every request | Low | S |
 | BUG-7 | Markup and dead-code cleanup | Low | S |
 | BUG-9 | The mobile menu lists sections in a different order than the page | Low | S |
+| BUG-10 | Theme selectors in component stylesheets never match | High | S |
 | SEC-1 | CORS reflects any origin, with credentials | Med | S |
 | SEC-2 | JWT signature check isn't constant-time | Med | S |
 | SEC-3 | Debug logs and leaked DB errors | Med | S |
 | PERF-3 | Change detection runs on every animation frame and scroll event | Med | S |
+| PERF-5 | ✅ (PR #8) The typing animation ran during server rendering | Med | S |
 | A11Y-2 | Text can't be selected; links have no pointer; scrollbars are hidden | Med | S |
 | SEO-3 | Broken link-preview metadata and a static `lang` | Med | S |
 | DX-3 | Full stack locally in one command | Med | S |
@@ -109,10 +107,10 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 |---|---|---|---|
 | SEO-1 | Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
 | SEO-2 | Nine identical prerendered pages and no canonical URL | Med | S |
-| BUG-8 | First paint: light-theme flash, then a full re-render with no hydration | Med | M |
-| PERF-1 | The initial bundle is 733 kB; defer the Dashboard and other heavy parts | High | M |
+| BUG-8 | ✅ (PR #8) First paint: light-theme flash, then a full re-render with no hydration | Med | M |
+| PERF-1 | The initial bundle is 687 kB; get it under 500 kB | High | M |
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
-| PERF-4 | Load and subset fonts properly | Low | S |
+| PERF-4 | ✅ (PR #8) Load and subset fonts properly | Low | S |
 | A11Y-1 | Reduced motion everywhere | High | M |
 | A11Y-3 | Accessible dialogs (role, focus trap, focus return) | Med | M |
 | A11Y-4 | Screen-reader-safe typing effect and tooltips | Med | S |
@@ -163,7 +161,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Recommend (a) now and (b) when project pages are built.
 - **Done when:** nothing in `src/app` is unreachable, and the prerender list matches the real pages.
 
-**BUG-3: Posts are fetched more than once.** Med · S
+**BUG-3: Posts are fetched more than once.** Med · S · ✅ PR #8
 - **Evidence:** `projects.component.ts:42` and `experience.component.ts:29` each call `BlogService.list()`, and the Dashboard calls it again.
 - **Fix:** cache in `BlogService` (`shareReplay({ bufferSize: 1, refCount: false })`, or a signal store), and invalidate it on create, update and delete.
 - **Done when:** one `GET /api/posts` per page view.
@@ -189,14 +187,11 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **BUG-7: Markup and dead-code cleanup.** Low · S
 - `home.component.html` leaves two `<div>`s unclosed.
-- The `MarkdownInlinePipe` import in `projects.component.ts:21` is unused; it's the build's only warning.
-- `projects: Project[]` in `projects.component.ts` is unused.
 - `prose prose-invert` in `blog-modal.component.html:56` does nothing without `@tailwindcss/typography`.
-- `NavComponent.onLogin()` (`nav.component.ts:132`) is dead and bypasses Turnstile.
 - `BackgroundComponent.addTextShape()` (`:104`) has been dead since the `T` key was removed.
 - `unauthorizedJSON()` ignores the message it's passed (`imagekit-auth.js:11`).
 
-**BUG-8: First paint flashes.** Med · M
+**BUG-8: First paint flashes.** Med · M · ✅ PR #8
 - **Evidence:**
   - The prerendered `<html>` has no `data-theme`, so the light tokens paint first and the nav switches to dark once JS boots.
   - `provideClientHydration` isn't configured, so Angular throws away the prerendered DOM and renders again.
@@ -206,9 +201,14 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   2. Add `provideClientHydration(withEventReplay())`. Directives that write `innerHTML` (typing, hero glitch) need `ngSkipHydration` or a refactor.
   3. Retire the full-page loader once hydration works.
 
-**BUG-9: Mobile menu order.** Low · S
+**BUG-9: Mobile menu order.** Low · S · ✅ fixed by PR #8, pinned by a nav spec
 - **Evidence:** the mobile menu lists Projects before Experience; the page and the desktop nav list Experience first (`nav.component.html`).
 - **Note:** PR #8 builds both menus from one `sections` list, which probably fixes this. Verify after merging.
+
+**BUG-10: Theme selectors in component stylesheets never match.** High · S · ✅ for the hero and the footer in PR #8
+- **Evidence:** `:root:not([data-theme='dark']) .stage__scrim` in `hero-render.component.scss` computed to the **dark** gradient in light mode. Emulated encapsulation rewrites the selector and tags the `:root` compound with the component attribute, so it never matches. The hero copy in light mode sat on a darkened column. The footer's light-mode separator had the same problem.
+- **Fix:** `:host-context(html:not([data-theme='dark'])) .x` (done for `hero-render` and `footer`). `AGENTS.md` rule 11 now says so.
+- **Remaining:** `home.component.scss` still has `:root[data-theme='dark']` rules, but they style classes no template uses any more (`.stack-group`, `.tech-item`, left over from the old tech-stack section). Delete them with BUG-7.
 
 ### Security
 
@@ -274,7 +274,6 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **SEO-3: Metadata.** Med · S
 - `og:url` has no scheme (`src/index.html:13`), and `og:image` is `favicon.ico` (`:14`). Design a 1200×630 card.
-- `<html lang>` stays `en` in Serbian (`:2`). Set it from the language service.
 - Add JSON-LD `Person` data: name, url, jobTitle, and `sameAs` links to LinkedIn, GitHub and Instagram.
 - The sitemap `lastmod` is from 2025 (`public/sitemap.xml:6`). Update it or drop it.
 - The `robots.txt:52` comment claims `/resume` and `/cv` redirect on the client. They're 301s in `_redirects`.
@@ -285,7 +284,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### Performance
 
-**PERF-1: Initial bundle size.** High · M
+**PERF-1: Initial bundle size.** High · M · partly ✅ in PR #8: 793 kB to 687 kB. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
 - **Evidence:**
   - The initial bundle is 733 kB raw against a 500 kB budget.
   - `AppComponent` imports every section eagerly.
@@ -308,7 +307,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Note:** PR #8 replaces the canvas with a renderer that parks itself (see R8-2, R8-5).
 - **Fix:** pause whatever is off-screen, cap DPR and particle counts on small or low-power devices, and honour A11Y-1.
 
-**PERF-3: Change-detection storms.** Med · S
+**PERF-3: Change-detection storms.** Med · S · mostly ✅ in PR #8 (the star field is gone; nav, hero and tooltip listeners run outside the zone). Still open: the one-line event coalescing
 - **Evidence:**
   - The star field's rAF loop runs inside Angular's zone (no `runOutsideAngular`; only the tech wheel uses it), so app-wide change detection runs on every frame.
   - `appTooltip` listens to `window:scroll` and `window:resize` on every instance (`tooltip.directive.ts:89-90`), 16–25 of them at runtime.
@@ -319,13 +318,17 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Attach the tooltip scroll listener only while its bubble is visible.
   - Later, go zoneless (PLAT-1).
 
-**PERF-4: Fonts.** Low · S
-- **Evidence:** `'Open Sans'` is declared (`styles.scss:65`) but never loaded. PR #8 switches to three Google Fonts families.
+**PERF-4: Fonts.** Low · S · ✅ PR #8
+- **Evidence:** on master, `'Open Sans'` was declared but never loaded. PR #8 loads three families (Space Grotesk, IBM Plex Sans, JetBrains Mono) through a Google Fonts stylesheet: a third-party request on the critical path, and an origin the CSP (SEC-4) has to allow.
 - **Fix:** self-host them with `font-display: swap`, preload the display face, and subset to Latin plus Latin Extended (Serbian needs đ č ć š ž).
+
+**PERF-5: The typing animation ran during server rendering.** Med · S · ✅ PR #8
+- **Evidence:** `TerminalTypingDirective` had no platform guard. Server renders wait for pending timers, and each of the page's ~30 typed labels started a per-character `setTimeout` chain once the catalog loaded. Every dev-server page load and every prerendered route was held open for seconds; the first dev-server response took 4.2 s.
+- **Fix:** the directive does nothing outside the browser and drops a late translation on destroy. With the same warm cache, the production build (which prerenders) went from 27.3 s to 19.6 s, and the prerendered copy is unchanged.
 
 ### Accessibility
 
-**A11Y-1: Reduced motion.** High · M
+**A11Y-1: Reduced motion.** High · M · renderer, HUD, hero and nav ✅ in PR #8, and the renderer has a play/pause control (R8-10); the typing effect, footer scroll and `@angular/animations` still ignore it
 - **Evidence:** on `master`, only `experience.component.scss` checks `prefers-reduced-motion`. The canvas, glitch, typing, wheel physics and scroll animations all ignore it. PR #8 adds a global CSS rule, but its renderer logic is inverted (R8-4).
 - **Fix:** one `MotionService` (a signal over `matchMedia`) consumed by every animated piece.
 
@@ -362,7 +365,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Format everything in one commit and list that commit in `.git-blame-ignore-revs`.
   - Add `lint` to `npm run verify`.
 
-**DX-3: Full stack locally in one command.** Med · S
+**DX-3: Full stack locally in one command.** Med · S · ✅ PR #8 (`npm run dev:full`, `npm run seed:local`, Wonder run profile)
 - **Gap:** `ng serve` doesn't serve `/api`, so the Preview never shows real Projects/Experience and login can't be tested.
 - **Fix:**
   - Add `wrangler` as a pinned devDependency.
@@ -370,7 +373,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Add a `dev:api` script (`wrangler pages dev`) and a seed SQL file (`scripts/seed-local.sql`).
   - Update the Wonder run profile.
 
-**DX-4: Environment config.** Med · S
+**DX-4: Environment config.** Med · S · Turnstile part ✅ PR #8 (test key on localhost); ImageKit config still hardcoded
 - **Evidence:** the Turnstile site key (`login.component.ts:25`) and the ImageKit public key and endpoint (`imagekit.service.ts:14-15`) are hardcoded.
 - **Fix:** move them into typed environment config, and use Turnstile's test site key (`1x00000000000000000000AA`) on localhost so local login works.
 
@@ -397,6 +400,16 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - `BlogPost`/`BlogService` → `Post`/`PostsService`;
   - the `#resume` section (it holds the Play button) → `#play`.
 - Keep a single copy of the posts schema (see BUG-6).
+
+**DX-11: Shader check, render and bench.** ✅ PR #8
+- `npm run check:shaders` (part of `verify`) compiles every shader in headless WebGL2 and reports errors at the `.frag.ts` line.
+- `render:shaders` writes PNG frames using the site's palette.
+- `bench:shaders` compares shader versions.
+- **Open:** once a CI log shows "shader check passed", set `SHADER_CHECK_REQUIRE_WEBGL: '1'` on the CI verify step so a missing WebGL2 can't skip silently.
+
+**DX-12: Clean stops for Wonder's run profile.** ✅ PR #8
+- **Problem:** `npm start` on Windows runs npm, then `cmd.exe` with the `ng.cmd` batch shim, then node. A stop left `cmd.exe` waiting on "Terminate batch job (Y/N)?".
+- **Fix:** the profile runs `node node_modules/@angular/cli/bin/ng.js serve`.
 
 **DX-10: Stale branches.** Low · S
 - **Fix:** delete `origin/animations/router` (fully merged) and `origin/beta` (one abandoned commit, superseded). This is an owner task.

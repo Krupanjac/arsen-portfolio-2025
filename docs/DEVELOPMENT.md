@@ -17,11 +17,13 @@ npm run verify     # ~1.5 min: i18n check, unit tests, production build + preren
 npm start          # http://localhost:4200. In Wonder, open the Preview instead
 ```
 
-The Wonder run profile for this repo is: setup `npm ci`, run `npm start`, port `4200`.
+The Wonder run profile for this repo is: setup `npm ci`, run `node scripts/dev-full.mjs` (the full stack, see below), port `4200`.
+
+Like that script, run commands call node directly rather than `npm start`. On Windows, npm runs scripts through `cmd.exe` and the `ng.cmd` batch shim. When Wonder stops the app, that batch job asks "Terminate batch job (Y/N)?" and waits, so Wonder can't confirm the server exited.
 
 ### What works without the API
 
-`ng serve` serves only the Angular app. Everything renders except the parts that need `/api`:
+Plain `npm start` (`ng serve`) serves only the Angular app. Everything renders except the parts that need `/api`; use the [full stack](#full-stack-locally) for those:
 
 - **Projects and Experience** show their empty states, because `GET /api/posts` returns 404.
 - **The Dashboard login** fails, because `/api/login` isn't there. The Turnstile widget also refuses `localhost` with the production site key.
@@ -33,9 +35,10 @@ To see those, use a [branch preview](#deploying), or run the [full stack locally
 | Command | Runs | Catches |
 |---|---|---|
 | `npm run check:i18n` | `scripts/check-i18n.mjs` | Locale keys missing from one side, empty values, `{{param}}` mismatches, keys used in `src/` but not defined. Warns about unused keys |
+| `npm run check:shaders` | `scripts/check-shaders.mjs` in headless Chrome (SwiftShader WebGL2) | GLSL compile and link errors, reported at the `.frag.ts` line. Skips with a warning if WebGL2 is unavailable |
 | `npm run test:ci` | Karma + Jasmine, headless Chrome, single run | Broken components and services |
 | `npm run build` | Production build + prerender of every route in Node | Template type errors (`strictTemplates`), budget errors (>1 MB initial), browser APIs used on the server |
-| `npm run verify` | All three, cheapest first | Everything above. CI runs this on every PR |
+| `npm run verify` | All four, cheapest first | Everything above. CI runs this on every PR |
 
 Common failures:
 
@@ -45,44 +48,42 @@ Common failures:
 | The build fails while "Prerendering", with `window`/`document`/`localStorage is not defined` | Guard the code with `isPlatformBrowser(this.platformId)`, or move it to `ngAfterViewInit` behind the guard |
 | `check:i18n` says `sr: missing X` | Add the key to `public/i18n/sr.json` in the same place as in `en.json` |
 | `check:i18n` says `src/... references X, which en.json does not define` | Add the key to both catalogs, or fix the typo |
-| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: 733 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
+| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: 687 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
 
 Claude Code also runs the i18n check after every file edit (`.claude/hooks/post-edit.mjs`) and reports failures back to the agent right away.
 
+### Shader tools
+
+The shader check, renderer and bench need no running app. They compile the app's own shader strings the way `ShaderSurface` does, in headless Chrome.
+
+- `npm run render:stage` re-renders `public/stage/`, the stills the hero shows until WebGL is up. Run it after changing the terrain shader, the palette or the camera's start.
+- `npm run render:shaders -- --theme both --quality 1 --time 40` writes one frame per shader to `tmp/shader-renders/`. Colours come from the `--gfx-*` tokens through `readPalette()`, the same path the site uses. Other flags: `--size 1280x720`, `--uniform uMouse=0.4,-0.2`, `--only hero-terrain`.
+- `npm run bench:shaders -- --shaders <copy of an older shaders/> --shaders src/app/gfx/shaders` alternates frames between versions and reports median/p90 and the % change. SwiftShader runs on the CPU, so only compare versions with each other. Bench a few `--time` values: the cost depends on what the camera sees.
+- Limits: SwiftShader won't show driver-specific bugs, and it only exercises the low cost path you ask for. Check real-GPU behaviour in the Preview.
+
 ## Full stack locally
 
-> This isn't scripted yet; ROADMAP DX-3 will make it one command. The steps follow Cloudflare's documented Wrangler CLI. Always pass `--local` explicitly so nothing touches production.
+One command runs the site with its API: Cloudflare Pages Functions, with a local D1 database and KV namespace.
 
-1. **Secrets.** Copy `.dev.vars.example` to `.dev.vars`, which is git-ignored, and fill it in. Locally, use Turnstile's always-pass test secret. The widget's site key is hardcoded to the production key in `login.component.ts:25`, so for local login temporarily swap it for the test key `1x00000000000000000000AA`, and don't commit that (ROADMAP DX-4).
-2. **Database schema:**
+```bash
+npm run dev:full        # in Wonder, the Preview's run profile does this
+```
 
-   ```bash
-   npx wrangler d1 migrations apply portfolio --local
-   ```
-
-3. **An admin user:**
-
-   ```bash
-   node scripts/gen.js 'pick-a-password'          # prints a bcrypt hash
-   npx wrangler kv key put "user:admin" '<hash>' --binding USERS --local
-   ```
-
-   Keep the hash in single quotes; it contains `$`.
-
-4. **Sample content** (optional):
-
-   ```bash
-   npx wrangler d1 execute portfolio --local --command "INSERT INTO posts (title, description, tags, images, category, created_by, created_at) VALUES ('Sample project', 'Built with **Angular**', '[\"angular\"]', '[]', 'project', 'admin', strftime('%s','now'))"
-   ```
-
-5. **Build and serve with Functions:**
-
-   ```bash
-   npm run build
-   npx wrangler pages dev     # uses pages_build_output_dir and the bindings from wrangler.toml
-   ```
-
-   Open http://localhost:8788. Rebuild after UI changes (or run `npm run watch` in a second terminal).
+- `scripts/dev-full.mjs` starts two servers:
+  - `wrangler pages dev` on 127.0.0.1:8788, for the Functions and local bindings;
+  - `ng serve` on 4200, which proxies `/api` to it (`proxy.conf.json`).
+- Open http://localhost:4200. Hot reload works for the UI, and the Functions reload on save.
+- Both servers start through node directly (Windows batch shims would block clean stops), and stopping the script stops the whole process tree.
+- **The first run seeds the local state** with `scripts/seed-local.mjs` (`npm run seed:local` reruns it):
+  - `.dev.vars`, if missing: a random `JWT_SECRET` and Turnstile's always-pass test secret;
+  - the D1 schema from `migrations/`;
+  - an admin login, whose password it prints;
+  - Projects and Experience copied from the live site's public `GET /api/posts`, or two built-in samples when offline.
+- Flags: `--user`, `--password`, `--posts <file|url>`, and `--force` to replace existing local posts.
+- **Login on localhost** uses Turnstile's test site key, which pairs with that test secret (`login.component.ts`; production hostnames keep the real key).
+- **Image uploads** need a real `IMAGEKIT_PRIVATE_KEY` in `.dev.vars`.
+- **Everything stays in `.wrangler/state`.** Every wrangler call in these scripts passes `--local` (the seed refuses anything else), so nothing touches production.
+- **To start over:** delete `.wrangler/state`, or `.dev.vars` as well, and run `npm run dev:full` again.
 
 ## Deploying
 
@@ -137,3 +138,5 @@ To make a strong secret: `node -e "console.log(require('crypto').randomBytes(48)
 - **The whole file shows as changed on Windows:** the repo stores LF and `core.autocrlf` checks files out as CRLF. Keep each file's existing endings (ROADMAP DX-5 adds `.gitattributes`).
 - **`npm ci` warns about `inflight`, `glob` or `rimraf`:** these come from Karma's dependency tree and are harmless.
 - **Projects or Experience are empty locally:** expected without the API; see [What works without the API](#what-works-without-the-api).
+- **The hero renderer is frozen and the HUD reads "paused · reduced motion":** the system asks for reduced motion. On Windows that's "Animation effects" turned off. Press ▶ in the HUD (remembered on that device), or turn the setting back on.
+- **The Preview is stuck on a bare "Error" page:** the dev server answered 500 while it was rebuilding. This happened once while `npm run verify` was building alongside it. That page has no live-reload client, so it never recovers on its own: restart the Preview.

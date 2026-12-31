@@ -8,7 +8,7 @@ description: Pre-PR checklist for the portfolio. Runs the verify loop, checks th
 ## 1. Automated checks
 
 - Run `npm run verify`; it must pass. Put the result in the PR: test count, and the "Initial total" line from the build.
-- Compare the bundle with `master` (733 kB raw at the time of writing). Explain any growth over 10 kB.
+- Compare the bundle with `master` (687 kB raw after PR #8). Explain any growth over 10 kB.
 
 ## 2. In the Preview
 

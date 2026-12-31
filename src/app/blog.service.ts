@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, shareReplay, tap } from 'rxjs';
 
 export interface BlogPost {
   id?: number;
@@ -16,12 +16,22 @@ export interface BlogPost {
 @Injectable({ providedIn: 'root' })
 export class BlogService {
   private base = '/api/posts';
+  private posts$: Observable<BlogPost[]> | null = null;
   constructor(private http: HttpClient) {}
 
-  list(): Observable<BlogPost[]> { return this.http.get<BlogPost[]>(this.base); }
+  /**
+   * Every post. Projects, Experience and the Dashboard all ask, and one request
+   * answers them; a write drops the copy, so the next list() fetches again. A
+   * failed request is not kept: the next subscriber retries it.
+   */
+  list(): Observable<BlogPost[]> {
+    return (this.posts$ ??= this.http.get<BlogPost[]>(this.base).pipe(shareReplay(1)));
+  }
   get(id: number): Observable<BlogPost> { return this.http.get<BlogPost>(`${this.base}?id=${id}`); }
-  create(post: BlogPost) { return this.http.post(this.base, post); }
-  update(post: BlogPost) { return this.http.put(this.base, post); }
-  delete(id: number) { return this.http.delete(`${this.base}?id=${id}`); }
+  create(post: BlogPost) { return this.http.post(this.base, post).pipe(this.forget()); }
+  update(post: BlogPost) { return this.http.put(this.base, post).pipe(this.forget()); }
+  delete(id: number) { return this.http.delete(`${this.base}?id=${id}`).pipe(this.forget()); }
   init() { return this.http.post(`${this.base}/init`, {}); }
+
+  private forget = <T>() => tap<T>(() => { this.posts$ = null; });
 }

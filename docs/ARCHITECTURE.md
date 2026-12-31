@@ -1,6 +1,6 @@
 # Architecture
 
-How krupanjac.dev is put together, as of `master` @ `3c1e559` (October 2026). Open work that changes this picture is listed under [Pending changes](#pending-changes). Known problems are in [ROADMAP.md](ROADMAP.md); this file describes what *is*.
+How krupanjac.dev is put together (October 2026, including PR #8's WebGL2 renderer). Known problems are in [ROADMAP.md](ROADMAP.md); this file describes what *is*.
 
 - [System overview](#system-overview)
 - [Repository layout](#repository-layout)
@@ -9,7 +9,7 @@ How krupanjac.dev is put together, as of `master` @ `3c1e559` (October 2026). Op
 - [Data model](#data-model)
 - [Build, prerender and hosting](#build-prerender-and-hosting)
 - [Quality gates](#quality-gates)
-- [Pending changes](#pending-changes)
+- [History](#history)
 
 ## System overview
 
@@ -42,10 +42,11 @@ flowchart LR
 
 | Path | What lives there |
 |---|---|
-| `src/main.ts`, `src/app/app.config.ts` | Browser bootstrap: router, animations, `HttpClient` (fetch backend), ngx-translate with an HTTP loader for `/i18n/*.json` |
+| `src/main.ts`, `src/app/app.config.ts` | Browser bootstrap: hydration, router, animations, `HttpClient` (fetch backend), ngx-translate with an HTTP loader for `/i18n/*.json` |
 | `src/main.server.ts`, `src/app/app.config.server.ts`, `src/app/app.routes.server.ts`, `src/server.ts` | Server bootstrap, used only for prerendering and local SSR. Every route is `RenderMode.Prerender` |
 | `src/app/app.component.*` | The page itself: an ordered list of `<section id>` blocks, plus overlays |
-| `src/app/layout/` | Page chrome shared across sections (nav, hero, background, rail, play button, loader, footer) |
+| `src/app/layout/` | Page chrome shared across sections (nav, hero, hero render stage, rail, play button, footer) |
+| `src/app/gfx/` | The WebGL2 renderer: engine classes, two Angular wrappers, shaders and the palette (see [Renderer](#renderer)) |
 | `src/app/{home,experience,projects,about,contact}/` | One folder per page section |
 | `src/app/{admin-editor,login,blog-modal,resume-modal}/` | Dialog content: CMS editor, login form, project viewer, resume viewer |
 | `src/app/{admin,blog-list}/`, `auth.guard.ts`, `auth.service.ts` | Routed pages that never render, because there is no router outlet (see below) |
@@ -68,9 +69,9 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 
 | # | Anchor | Component | Content comes from |
 |---|---|---|---|
-| 1 | `#start` | `HeroComponent`, which hosts `BackgroundComponent` (a fixed full-screen canvas behind the whole page) | i18n `HERO.*`, social links in the template |
+| 1 | `#start` | `HeroComponent`, which mounts `HeroRenderComponent`: a fixed full-viewport WebGL2 stage behind the whole page | i18n `HERO.*`, social links in the template |
 | 2 | `#home` | `HomeComponent` + `TechStackWheelComponent` | i18n `HOME.*`; tech groups are hardcoded in `tech-stack-wheel.component.ts` |
-| 3 | `#resume` | `PlayButtonComponent`. Despite the anchor name, the resume button is in the hero | — |
+| 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
 | 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first |
 | 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'` |
 | 6 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
@@ -79,30 +80,31 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 
 Overlays:
 
-- **Loader:** stays up until `window` `load`, with a 10 s fallback.
-- **Resume modal:** the PDF in an `<iframe>`, plus a download link.
-- **Dashboard modal:** lives inside `NavComponent`; shows login or the CMS editor.
-- **Play mode:** a close button shown only while playing.
+- **Resume modal:** the PDF in an `<iframe>`, plus a download link. Its code loads the first time it opens (`@defer`).
+- **Dashboard modal:** lives inside `NavComponent`; shows login or the CMS editor, both in `@defer` blocks so visitors never download them.
+- **Fullscreen renderer:** a close button shown only in that mode.
 
-**Play mode.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving only the hero's background canvas to play with. Controls, from `background.component.ts`:
+**Fullscreen renderer.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving the renderer and its HUD. Controls, handled in `hero-render.component.ts`:
 
 | Input | Effect |
 |---|---|
-| `D` | Toggle gravity-drawing mode |
-| `Shift`+click (drawing mode) | Start or stop laying gravity points |
-| `S` (drawing mode) | Add 20 stars |
-| `C` | Clear gravity fields |
-| Click | Particle burst |
+| Pointer | Look around |
+| `1` / `2` / `3` | Pin the internal resolution at 50 / 75 / 100 % |
+| `A` (or `0`) | Hand resolution back to the dynamic scaler |
+| Click the HUD readout | Expand GPU time, p95 and fill rate |
+| `Esc` | Leave fullscreen |
 
-A help overlay lists these for 3 s after Play is pressed.
+A help overlay lists these for 3 s after the control is pressed.
 
 ### Components worth knowing
 
 | Component | Notes |
 |---|---|
-| `NavComponent` (`layout/nav`) | Fixed header. Scroll-spy uses an `IntersectionObserver` over every `section[id]`. Smooth scrolling is its own rAF ease that stops on wheel/touch/key input. Language toggle (en/sr) has a 1 s cooldown and is saved in `localStorage.lang`. Theme toggle sets `data-theme` on `<html>` (dark by default) and saves it in `localStorage.theme`. Hosts the Dashboard modal and checks the session with a direct `fetch('/api/session')`. Also has an unused `onLogin()` |
-| `HeroComponent` | Name "glitch": every 1 s, two letters of "Đurđev" are retyped as symbols and restored. Also social links, the resume button (emits `openResumeModal`) and a scroll indicator |
-| `BackgroundComponent` | 837-line 2D canvas: star field with O(n²) connection lines, mouse attraction, click particles, and play-mode gravity drawing. Re-reads the accent colour from CSS periodically so it follows the theme |
+| `NavComponent` (`layout/nav`) | Fixed header. Scroll-spy uses an `IntersectionObserver` over every `section[id]`. Smooth scrolling is its own rAF ease that stops on wheel/touch/key input. Language toggle (en/sr) has a 1 s cooldown and is saved in `localStorage.lang`. Theme toggle sets `data-theme` on `<html>` (dark by default) and saves it in `localStorage.theme`. Hosts the Dashboard modal and checks the session with a direct `fetch('/api/session')`. |
+| `HeroComponent` | Name scramble: every 2.6 s one glyph of "Đurđev" flips briefly. Also the discipline line, social links, the resume button (emits `openResumeModal`) and a scroll hint. Mounts the render stage |
+| `HeroRenderComponent` (`layout/hero-render`) | The stage: a still, then the terrain surface, contour-field surface and frame HUD (see [Startup](#renderer)). Smooths pointer and scroll input, re-reads the palette when `data-theme` changes, parks the terrain past 1.35 viewport heights, fades into the page through the `--stage-veil` CSS variable, and owns the fullscreen keys and the play/pause state (`MotionPreference`) |
+| `GpuSurfaceComponent` (`gfx/gpu-surface`) | Wraps one `ShaderSurface` on a canvas, outside Angular's zone. Inputs `active` (start parked or running), `still` (hold the picture; `null` follows `prefers-reduced-motion`), `qualityLock`, `frameCap` and `powerPreference` (default `'default'`). Emits `ready` (capabilities), `firstFrame`, `stats` (about 6 times a second, and after each still frame) and `failed` |
+| `FrameHudComponent` (`gfx/frame-hud`) | Live frame time, FPS and a frame-history graph from the terrain surface; click to expand. Carries the renderer's play/pause button, and reads "paused" (plus "reduced motion" when that's why) instead of a stale frame rate. Goes `inert` and stops drawing while faded out. It's a fixed layer of its own (z-index 20) above the hero copy (z-10): inside the stage it sat under the copy and never got a click |
 | `TechStackWheelComponent` | Six groups on a ring (languages, frameworks, platform, tooling, AI, creative). Choosing one spawns its items as bodies in a small physics simulation driven by rAF. Labels come from `HOME.STACK.GROUPS.*.TITLE` and `HOME.STACK.ITEMS.<KEY>` |
 | `BlogModalComponent` | Project viewer: image carousel with ImageKit `srcset`, `Esc` and arrow keys, swipe, and the markdown description |
 | `AboutComponent` | Uses an `IntersectionObserver` to start a staggered `triggerTyping()` across every typing directive in the section, 120 ms apart |
@@ -121,8 +123,8 @@ A help overlay lists these for 3 s after Play is pressed.
 
 | Piece | Behaviour |
 |---|---|
-| `appTerminalTyping` | When the language changes, erases and retypes the element's text with a cursor. If the element has `data-i18n-key`, it reads the new translation from `TranslateService` directly, so it doesn't race the pipe. `triggerTyping(text)` is a one-shot reveal (used by About). It works through `innerHTML` |
-| `appTooltip` | Appends a fixed-position bubble to `<body>` on hover or focus and toggles it on touch. Translates its text if it looks like a key. Injects its CSS once. Sets `tabindex="0"` on its host and listens to window scroll/resize events on every instance |
+| `appTerminalTyping` | When the language changes, erases and retypes the element's text with a cursor. If the element has `data-i18n-key`, it reads the new translation from `TranslateService` directly, so it doesn't race the pipe. `triggerTyping(text)` is a one-shot reveal (used by About). It works through `innerHTML`, in the browser only: on the server its per-character timers held every render open (PERF-5) |
+| `appTooltip` | Appends a fixed-position bubble to `<body>` on hover or focus and toggles it on touch. Translates its text if it looks like a key. Injects its CSS once. Sets `tabindex="0"` on its host. Follows window scroll/resize outside Angular's zone, and only while a bubble is showing |
 | `markdown` / `markdownInline` pipes | `marked` (GFM, `breaks: true`), then DOMPurify in the browser. On the server only a regex strip runs, which is weaker, so it doesn't matter today only because posts never render on the server |
 | `safeUrl` pipe | `bypassSecurityTrustResourceUrl`. Only used for the static resume path |
 
@@ -141,18 +143,93 @@ A help overlay lists these for 3 s after Play is pressed.
 - **Tailwind v4** comes in through PostCSS (`.postcssrc.json`) and `@use "tailwindcss"` in `src/styles.scss`. There's no `tailwind.config`, and no `@theme` block.
 - **Theme tokens** are CSS custom properties: light values on `:root`, dark values on `:root[data-theme='dark']`. They are `--color-bg`, `--color-surface`, `--color-text`, `--color-accent`, `--color-accent-rgb` and friends.
 - **Hand-written helpers** turn tokens into classes, all with `!important`: `.text-accent`, `.text-primary`, `.text-secondary`, `.text-muted`, `.text-faint`, `.bg-surface`, `.bg-surface-alt`, `.border-base`, `.border-divider`, `.rail-separator`. Because Tailwind never sees the tokens, utilities such as `bg-accent/80`, `ring-accent` or `from-surface/70` silently produce nothing (ROADMAP BUG-1).
-- **Global rules:** `user-select: none` on `html, body`, `a { cursor: default }`, and hidden scrollbars. The `Open Sans` font family is declared but never loaded.
-- **Section layout:** a two-column grid, a 20 % `RailComponent` label column plus content, which collapses to a single column with a mobile label below `md`.
+- **Type:** Space Grotesk (display), IBM Plex Sans (body) and JetBrains Mono (measurements, paths) from Google Fonts, exposed as `--font-display`, `--font-body` and `--font-mono`.
+- **Renderer palette:** the `--gfx-*` tokens, also in `src/styles.scss` (see [Renderer](#renderer)).
+- **Theme rules inside component stylesheets** must use `:host-context(html[data-theme='dark'])` / `:host-context(html:not([data-theme='dark']))`. A `:root[...] .x` selector never matches there, because emulated encapsulation tags the `:root` compound with the component attribute; that's how the hero's light-theme scrim was silently dead.
+- **Global rules:** `user-select: none` on `html, body`, `a { cursor: default }`, and hidden scrollbars.
+- **Section layout:** a two-column grid, a 20 % `RailComponent` label column plus content at 90 % of its own column, which collapses to a single column with a mobile label below `md`.
 
 ### Internationalisation
 
-- ngx-translate v17 with `TranslateHttpLoader` (`/i18n/{lang}.json`). Default `en`; the choice is saved in `localStorage.lang`. `<html lang>` stays `en`.
-- `public/i18n/en.json` and `sr.json` hold 153 keys each, grouped `NAV`, `HERO`, `HOME`, `ABOUT`, `CONTACT`, `PROJECTS`, `EXPERIENCE`, `PLAY`, `HELP`, `LOGIN`, `RESUME`, `TOOLTIP`, `FOOTER`. Serbian is Latin script. Section labels use a terminal motif (`Kontakt/>`, `Projekti/`).
-- `npm run check:i18n` enforces parity, non-empty values, matching `{{params}}`, and that every key used in `src/` exists. It warns about unused keys (50 today). Keys built at runtime (`HOME.STACK.ITEMS.` + key) are allowed for in `DYNAMIC_PREFIXES`.
+- ngx-translate v17 with `TranslateHttpLoader` (`/i18n/{lang}.json`). Default `en`; the choice is saved in `localStorage.lang`. `<html lang>` follows it (`en`, `sr-Latn`). The prerendered page carries the English catalog in Angular's transfer state, so English boots without a request; for Serbian the head script preloads `sr.json`.
+- `public/i18n/en.json` and `sr.json` hold 192 keys each, grouped `NAV`, `HERO`, `HOME`, `ABOUT`, `CONTACT`, `PROJECTS`, `EXPERIENCE`, `PLAY`, `HELP`, `HUD`, `LOGIN`, `RESUME`, `TOOLTIP`, `FOOTER`. Serbian is Latin script. Section labels use a terminal motif (`Kontakt/>`, `Projekti/`).
+- `npm run check:i18n` enforces parity, non-empty values, matching `{{params}}`, and that every key used in `src/` exists. It warns about unused keys (60 today). Keys built at runtime (`HOME.STACK.ITEMS.` + key) are allowed for in `DYNAMIC_PREFIXES`.
+
+### Renderer
+
+`src/app/gfx/` is a small WebGL2 engine with no dependencies. The core classes know nothing about Angular; two thin components wrap them.
+
+| Piece | Role |
+|---|---|
+| `gl-context.ts` | Creates the WebGL2 context and probes the GPU: name, timer queries, float render targets |
+| `shader.ts` | `PendingShaderProgram` starts a compile and link without blocking and is polled until the driver is done (`KHR_parallel_shader_compile`); errors quote the failing source line. `ShaderProgram.setAll()` ignores uniforms a shader doesn't declare |
+| `fullscreen-pass.ts` | The full-screen vertex stage every surface draws with |
+| `frame-timer.ts` | CPU and GPU frame time (`EXT_disjoint_timer_query_webgl2`), with p95 and worst over a 120-frame ring |
+| `resolution-scaler.ts` | Dynamic resolution between 45 % and 100 % in 5 % steps, starting at 75 % after a 30-frame warm-up. With a GPU timer it keeps GPU time under 75 % of the frame interval; without one it counts dropped frames against the measured refresh rate, probes upward, and backs off (8 s, doubling to 64 s) when a probe brings drops back |
+| `render-loop.ts` | The rAF driver. It keeps three separate conditions (the owner hasn't parked it, the canvas is in view, the page is visible) and runs only when all three allow it; it can also freeze its clock while the picture is held, and skip refreshes that come too soon |
+| `motion-preference.ts` | Play or pause: the visitor's choice from the HUD button, otherwise `prefers-reduced-motion`. It saves the choice in `localStorage.motion`, but only when it differs from the system default |
+| `shader-surface.ts` | One full-screen fragment pass with all of the above, plus resize handling and context-loss recovery |
+| `color.ts`, `palette.ts` | CSS colour parsing; `readPalette()` turns the `--gfx-*` tokens into linear-space uniforms |
+| `shaders/` | `common.glsl.ts` (hashes, value noise with derivatives, eroded and ridged fBm, ACES, dithering), `hero-terrain.frag.ts`, `contour-field.frag.ts` |
+
+**Startup.** The page never waits for the renderer:
+
+1. The stage's CSS background is a still of the terrain's first frame (`public/stage/`, one per theme, with a narrower pair for portrait screens). It's there from the first paint.
+2. Once the browser is idle, the terrain surface starts and its shader builds in the background. The surface draws nothing until the program is ready.
+3. The first frame fades in over the still, and the HUD comes with it. The camera starts at `SCENE_START_S`, the moment the still shows.
+4. After that, or as soon as the reader scrolls down, the contour field builds its own shader.
+
+`npm run render:stage` renders the stills. Run it after changing the terrain shader, the `--gfx-*` palette or `SCENE_START_S`, or the fade will show a jump.
+
+**Frame rate.** Displays up to 100 Hz draw every refresh. Faster ones draw every second or third, 60 to 85 fps, because a slow camera gains nothing from more. The fullscreen renderer draws every refresh.
+
+**Two surfaces.**
+
+- **The terrain** is a raymarched, eroded heightfield. Every height query goes through one function: a broad noise tap bends the ranges and adds crest lines, then eroded fBm adds the detail. Valleys below `WATER_LEVEL` flood with a plane that mirrors the sky.
+  - Dark theme: a violet-hour dusk.
+  - Light theme: a pastel dawn.
+  - The two themes are separate lighting setups blended by `uTheme`, not one image filtered.
+- **The contour field** runs behind the content sections once the reader leaves the hero. It's a drifting survey map, eleven noise taps a pixel at a fixed 70 % scale, drawn as premultiplied ink over the CSS page background.
+
+**Palette.** All scene colour comes from these tokens in `src/styles.scss`. The shaders never hardcode a hue.
+
+| Token | Dark | Light | Drives |
+|---|---|---|---|
+| `--gfx-sky-zenith` | `#0b1233` | `#a9b6f2` | Sky overhead; cool fill on up-facing rock |
+| `--gfx-sky-horizon` | `#3b2a78` | `#ece6fb` | Horizon haze, the distance fog, the fill on vertical faces |
+| `--gfx-sky-glow` | `#f472b6` | `#f7b8d2` | Glow around the sun, cloud rims, rock rim light, relief tint in the field |
+| `--gfx-sun` | `#ffc89a` | `#fff1dc` | Sun disk and key light |
+| `--gfx-rock-low` / `-high` | `#1a2147` / `#8b7c85` | `#ada1d4` / `#f1ebe5` | Rock albedo from valley floor to ridge |
+| `--gfx-rock-strata` | `#b56f7e` | `#e9b9c9` | Sediment bands on steep faces |
+| `--gfx-mist` | `#4b3fb0` | `#f1ecfb` | Valley mist |
+| `--gfx-ink` / `-alt` | accent-alt / `#f9a8d4` | accent / `#a23b72` | Contour ink from low to high ground, in the hero and the field |
+
+How the frame divides the colour: warm toward the sun, cool away from it and in the distance. The key light is warm and the sky fill cool, so lit ridges and shadowed faces separate by hue as well as by value. `palette.ts` keeps its fallbacks in step with the tokens; change both together.
+
+**Cost and quality.** `uQuality = (renderScale − 0.45) / 0.55` sets the cost knobs:
+
+- march steps scale from 56 to 150, shadow steps from 6 to 20, and terrain detail octaves from 5 to 7 (plus the broad warp/crest tap, so a full-quality height query is 8 noise taps, as in the original field);
+- shadows switch off below 0.3, mist below 0.25, and clouds below 0.35.
+
+**Play, pause and reduced motion.** The HUD's play/pause button decides whether the scene moves. WCAG 2.2.2 asks for one on anything that moves by itself for more than 5 s.
+
+- **Default.** Until the visitor presses the button, `prefers-reduced-motion` decides: paused under `reduce`, playing otherwise. A change of the system setting at runtime is followed.
+- **The visitor's choice** wins once made. It is stored only when it differs from the system default, so pausing and playing again leaves nothing behind.
+- **Paused**, both surfaces hold their picture:
+  - the clock stops, and pointer and scroll no longer move the camera or the map;
+  - a frame is drawn only on start, resize, context restore, a quality-lock change, or a change in the uniform values (a theme switch, say);
+  - playing again continues from the same frame, with no jump.
+- **The HUD**, while paused, reads "paused" ("reduced motion" too when that's the cause), dims its graph and redraws only when stats arrive.
+- **The name scramble** doesn't run under `reduce` either way.
+- **Windows** reports `reduce` whenever "Animation effects" is off (Settings › Accessibility › Visual effects). If the hero is frozen on a dev machine, check that setting first.
+
+**Parking.** The terrain parks once the reader is past 1.35 viewport heights. The field runs only while the veil is visible. Parking (the caller's intent), the canvas being in view and tab visibility are separate conditions; all three must allow a frame.
+
+**Fallback.** When WebGL2 is missing or a shader fails to compile, the still simply stays. The hero copy is legible either way.
 
 ### Platform guards
 
-The app is prerendered, so all browser access is guarded with `isPlatformBrowser(PLATFORM_ID)` or `typeof window !== 'undefined'`. On the server, `AppComponent` turns the loader off, and Projects and Experience skip their fetch. That's why the prerendered HTML contains real translated copy but **no projects or experience entries**.
+The app is prerendered, so all browser access is guarded with `isPlatformBrowser(PLATFORM_ID)` or `typeof window !== 'undefined'`. On the server, Projects and Experience skip their fetch. That's why the prerendered HTML contains real translated copy but **no projects or experience entries**.
 
 ## Backend: Pages Functions
 
@@ -224,8 +301,12 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 - `npm run build` (`ng build`, production) writes:
   - `dist/arsen-portfolio-2025/browser/`: static files plus prerendered HTML. Nine routes are prerendered (`prerendered-routes.json`); the seven page routes `/`, `/about`, `/admin`, `/blog`, `/contact`, `/experience` and `/projects` each get an `index.html`, all byte-identical because there's no router outlet. `/cv` and `/resume` are redirects and produce no file.
   - `dist/arsen-portfolio-2025/server/`: the SSR bundle, unused in production.
-- **Budgets:** the initial bundle warns at 500 kB and fails at 1 MB. Today it's 733 kB raw, about 181 kB over the wire. Component styles warn at 4 kB.
-- **No hydration.** `provideClientHydration` isn't configured, so the browser discards the prerendered DOM and renders again. The prerendered `<html>` has no `data-theme`, so the first paint uses the light tokens before the nav switches to dark.
+- **Budgets:** the initial bundle warns at 500 kB and fails at 1 MB. Today it's about 687 kB raw, 180 kB over the wire. Component styles warn at 4 kB.
+- **Hydration.** The browser keeps the prerendered DOM (`provideClientHydration(withEventReplay())`); clicks made before Angular is up are replayed. Two rules follow:
+  - Don't change prerendered DOM before Angular has hydrated it. Directives that rewrite `innerHTML` do it after init.
+  - `<app-contact>` has `ngSkipHydration`. In production Cloudflare's Email Address Obfuscation rewrites the address in the HTML, which preview URLs and local builds don't show. Any other component that prints an email address needs the same.
+- **Theme before paint.** `index.html` carries `data-theme="dark"`, and an inline script switches it to a stored `light` before anything is drawn.
+- **Fonts** are self-hosted in `public/fonts/`: three variable files, 40 kB together, subset to Latin plus the Serbian letters by `scripts/subset-fonts.py`. Text in another script falls back to a system font.
 - **Cloudflare Pages:** project `krupanjac`, built by the Pages Git integration. The output directory is `pages_build_output_dir` in `wrangler.toml`. Every branch gets a preview at `<branch>.krupanjac.pages.dev`. There is no deploy workflow in this repo.
 - `public/_redirects` has pass-through rules for static types, 301s for `/resume` and `/cv` to the PDF, and a SPA fallback `/* / 200`.
 - **SEO files:**
@@ -238,27 +319,18 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 | Gate | What it catches |
 |---|---|
 | `npm run check:i18n` | Locale parity, empty values, `{{param}}` mismatches, keys used but not defined |
-| `npm run test:ci` | 15 Jasmine tests across 12 spec files, in headless Chrome: smoke "creates" tests plus the play-button timing test. Specs use `provideTestDeps()` |
+| `npm run check:shaders` | GLSL compile and link errors, in real WebGL2 (headless Chrome, SwiftShader) |
+| `npm run test:ci` | 143 Jasmine tests across 23 spec files, in headless Chrome: component smoke tests, the renderer engine (scaler, frame timer, render loop, colour parsing, uniform snapshots, the motion preference, and real-WebGL2 surfaces that go pending where WebGL2 is missing), the HUD, hero, nav and contact behaviour, and the palette. Specs use `provideTestDeps()` |
 | `npm run build` | Template type checks (`strictTemplates`), budgets, and SSR-unsafe code (prerender runs in Node) |
-| `npm run verify` | All three, in that order. CI (`.github/workflows/ci.yml`) runs it on every PR and on pushes to `master` |
+| `npm run verify` | All four, in that order. CI (`.github/workflows/ci.yml`) runs it on every PR and on pushes to `master` |
 | Claude Code hook | `.claude/hooks/post-edit.mjs` runs the i18n check after each edit |
 
 There is no linter, formatter, e2e or visual test yet (ROADMAP DX-2, DX-7).
 
-## Pending changes
+## History
 
-**PR #8, "rendering-first rebuild"** (`wonder/Sottsass`, open since 2026-09-10, fast-forwards onto `master`). If merged, this document needs these updates:
-
-- **Removed:** `BackgroundComponent` and the star-field play mode with its D/C/S/click controls.
-- **Added:**
-  - `src/app/gfx/`: a framework-agnostic WebGL2 renderer covering context and capability probe, shader compile, frame timer with GPU timer queries, dynamic resolution scaler, render loop, and shader surface with context-loss recovery.
-  - `layout/hero-render/`: a raymarched terrain hero plus a contour-field shader behind the sections, crossfaded on scroll, with a frame-time HUD.
-  - Fullscreen renderer mode: `1`/`2`/`3` pin the resolution, `A` returns to auto, `Esc` exits.
-- **Restyled:**
-  - Fonts: Space Grotesk, IBM Plex Sans and JetBrains Mono from Google Fonts, exposed as `--font-*` tokens.
-  - A darker dark palette, a global `:focus-visible` ring and a global reduced-motion rule.
-  - Redesigned nav, home, about and contact, and designed empty states for Projects and Experience.
-- **Unchanged:** routing, `functions/`, `wrangler.toml`, the data model, and the missing `@theme` (BUG-1).
-- **i18n:** grows from 153 to 175 keys with full parity.
-
-Review notes and the merge plan are in [ROADMAP.md, Phase 1](ROADMAP.md#phase-1-land-pr-8-safely).
+- **2026-09/10, PR #8 ("rendering-first rebuild"):**
+  - Replaced the 2D star-field background and its D/C/S/click play mode with the WebGL2 renderer and the fullscreen renderer mode.
+  - Added the type system (Space Grotesk, IBM Plex Sans, JetBrains Mono), an inkier dark palette, and redesigned nav, home, about and contact, with designed empty states.
+  - Before merging, its review findings (ROADMAP Phase 1, R8-1 to R8-8) were fixed, and the scene was moved onto the `--gfx-*` palette.
+- **2026-10, PR #9:** added the agent harness (`AGENTS.md`, these docs, `npm run verify`, CI).
