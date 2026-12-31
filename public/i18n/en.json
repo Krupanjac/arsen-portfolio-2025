@@ -1,6 +1,7 @@
 {
   "NAV": {
     "START": "Start/",
+    "WORK": "Work/",
     "PROJECTS": "Projects/",
     "EXPERIENCE": "Experience/",
     "ABOUT": "About/",
@@ -181,6 +182,56 @@
         "TITLE": "Systems & tooling",
         "BODY": "The unglamorous half. Reworking Arma 3 mod loading cut total load by roughly 70%, which came from measurement and a build step, not from a clever renderer."
       }
+    }
+  },
+  "WORK": {
+    "LABEL": "Work/>",
+    "TITLE": "When I like something, I rebuild it to find out how it works.",
+    "INTRO": "In 2018 that was Snake and Flappy Bird. Since then it has been Minecraft, Figma, Super Mario, a Markdown editor and a neural network.",
+    "CLIP_PLAY": "Play the clip",
+    "CLIP_PAUSE": "Pause the clip",
+    "WONDER": {
+      "BODY": "For most of 2026 I worked on the canvas of Wonder, an AI design tool. These are parts I worked on with the team, and you can try all of them.",
+      "APR": "April",
+      "APR_BODY": "The shader engine and its presets, a custom text caret, alignment lines for text, and handles for gap and padding.",
+      "JUL": "July",
+      "JUL_BODY": "The desktop app for Mac and Windows.",
+      "AUG": "August",
+      "AUG_BODY": "Gradients you edit right on the canvas.",
+      "SEP": "September",
+      "SEP_BODY": "Block, inline and grid layouts, and several text styles in one layer."
+    },
+    "LAMBDAX": {
+      "BODY": "A shooter that takes place where you are. Enemy soldiers stand on the real ground around you, take cover and shoot back, and you see them through your phone.",
+      "MAKING": "I'm making all of it: the game in Unity, the servers in Go and the site in SvelteKit. It's coming soon, and the wishlist is open."
+    },
+    "ARMA": {
+      "ALT": "The new Arma Srbija site. A recruitment poster prints itself onto paper, then a military service booklet opens and its pages turn.",
+      "BODY": "The home of a Serbian Arma 3 community of more than 150 people: attendance, ranks, medals, missions and replays, all tied to Discord. I've looked after its bot since 2023, and I now build and run the whole platform alone.",
+      "DESIGN": "This is the new design, which isn't live yet. A soldier's record used to be a paper booklet, so on the site it is one again. The home page is a recruitment poster that prints itself, and your profile has pages you can turn. (Соко, the soldier in the picture, is made up.)"
+    },
+    "REBUILT": {
+      "TITLE": "Things I rebuilt",
+      "MINECRAFT": "An endless world with volumetric light, my own rigid-body physics, a multiplayer server and optional ray tracing in a compute shader.",
+      "MINECRAFT_ALT": "The word KRUPANJ built from giant blocks above a valley at night",
+      "FIGMA": "A vector editor for several people at once, written in four days. The geometry is C compiled to WebAssembly, and a C++ server keeps everyone in sync.",
+      "FIGMA_ALT": "The wigma editor with a drawing of purple mountains and the sun selected",
+      "MARIO": "Mario is bald, his name is Dule, and he has to save Tenerife. The characters were drawn in Wonder.",
+      "MARIO_ALT": "A bald Mario jumps in front of a pixel-art sunset over a bay",
+      "MARKDOWN": "Live preview, a gap buffer for the text, and an interface that draws itself. It was my excuse to learn C3, a young systems language.",
+      "MARKDOWN_ALT": "Markpad with Markdown on the left and the live preview on the right",
+      "XOR": "A neural network that learns XOR, in plain C with no libraries. It grew out of a single perceptron.",
+      "CS": "A new engine, still early. So far it has the original player movement, ported from the Half-Life SDK, and a map loader.",
+      "AI_USAGE": "Something I made because I needed it: a Mac menu bar app that shows how much of your Claude Code and Codex limits is left."
+    },
+    "MOUNTAINS": {
+      "TITLE": "The mountains",
+      "COMPARE": "Compare the mountains of 2018 and 2026",
+      "ALT_2018": "A snake made of flames crosses a backdrop of purple mountains",
+      "ALT_2026": "Violet mountains at dusk, rendered by a shader",
+      "CAPTION_2018": "Snake, made with Nikola Grujicic. The mountains are a picture.",
+      "CAPTION_2026": "The shader at the top of this page. The mountains are math.",
+      "END": "Krupanj is a small town in the hills of western Serbia, and a Krupanjac is someone from there. That probably explains it."
     }
   },
   "PROJECTS": {
