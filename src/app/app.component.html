@@ -12,6 +12,7 @@
   </svg>
 </button>
 
+<main>
 <!-- Hero / start section (full viewport) -->
 <section id="start" class="relative">
   <app-hero [showOnlyBackground]="playState.isPlaying" (openResumeModal)="openResumeModal()"></app-hero>
@@ -34,11 +35,6 @@
   </div>
 </section>
 
-<!-- Resume viewer: its code loads the first time it opens -->
-@defer (when resumeVisible) {
-  <app-resume-modal [visible]="resumeVisible" (close)="closeResumeModal()"></app-resume-modal>
-}
-
 <section id="experience" *ngIf="!playState.isPlaying">
   <app-experience></app-experience>
 </section>
@@ -53,9 +49,16 @@
 
 <section id="contact" *ngIf="!playState.isPlaying">
   <!-- Rendered again in the browser: Cloudflare rewrites the email address in the served HTML
-       (Email Address Obfuscation), so this DOM never matches what Angular prerendered. -->
+       (Email Address Obfuscation) wherever public/_headers doesn't say no-transform, and then
+       this DOM doesn't match what Angular prerendered. -->
   <app-contact ngSkipHydration></app-contact>
 </section>
+</main>
+
+<!-- Resume viewer: its code loads the first time it opens -->
+@defer (when resumeVisible) {
+  <app-resume-modal [visible]="resumeVisible" (close)="closeResumeModal()"></app-resume-modal>
+}
 
 <!-- Site footer -->
 <app-footer *ngIf="!playState.isPlaying"></app-footer>

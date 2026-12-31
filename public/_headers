@@ -1,0 +1,5 @@
+# no-transform keeps Cloudflare from adding its bot-detection script to the page. The script uses
+# deprecated browser APIs, which costs Lighthouse points. Bot Fight Mode itself stays on.
+/
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
