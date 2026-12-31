@@ -302,7 +302,7 @@ Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for 
 | `title` | TEXT NOT NULL | |
 | `description` | TEXT | Markdown |
 | `tags` | TEXT | JSON array of strings |
-| `images` | TEXT | JSON array of URLs: ImageKit ones get sized variants, any other (`/posts/x.webp`, in `public/posts/`) is used as it is |
+| `images` | TEXT | JSON array of URLs: uploaded to ImageKit from the Dashboard, which makes the smaller sizes. A URL from anywhere else is used as it is |
 | `category` | TEXT | `'project'` or `'experience'`, not enforced |
 | `created_by`, `updated_by` | TEXT | Username taken from the JWT |
 | `pinned` | INTEGER | Place among the pinned projects, lowest first; NULL when not pinned (`0003_pin_posts.sql`). `PUT` without it leaves it alone |

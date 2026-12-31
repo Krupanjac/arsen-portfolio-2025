@@ -63,7 +63,7 @@ export class ImagekitService {
 
   /**
    * `url` at `width`; `c-at_max` keeps ImageKit from enlarging a small screenshot.
-   * Images hosted anywhere else, such as `/posts/x.webp`, have no variants and come back unchanged.
+   * Images hosted anywhere else have no variants and come back unchanged.
    */
   sized(url: string, width: number, quality = 75): string {
     return this.hasVariants(url) ? this.getImageUrl(url, [{ w: `${width},c-at_max` }, { q: quality }, { f: 'auto' }]) : url;
