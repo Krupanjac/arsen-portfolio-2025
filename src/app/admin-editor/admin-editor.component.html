@@ -11,6 +11,13 @@
 
   @if (error && !editing) { <p class="error" role="alert">{{ error }}</p> }
 
+  @if (onSite.length || moving) {
+    <p class="move" role="status">
+      <span>{{ moving || onSite.length + ' pictures are served by the site itself, without smaller sizes for phones.' }}</span>
+      <button type="button" [disabled]="!!moving" (click)="moveToImagekit()">Move to ImageKit</button>
+    </p>
+  }
+
   <ul class="posts">
     @for (p of shown; track p.id) {
       <li>

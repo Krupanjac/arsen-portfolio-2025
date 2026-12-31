@@ -1,10 +1,14 @@
 import { Component, EventEmitter, HostListener, OnInit, Output, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { BlogService, BlogPost } from '../blog.service';
 import { ImagekitService } from '../imagekit.service';
 import { isPlatformBrowser } from '@angular/common';
 import { MarkdownPipe } from '../shared/markdown.pipe';
+
+/** Pictures shipped with the site, in public/posts/. */
+const ON_SITE = 'https://krupanjac.dev/posts/';
 
 const NOT_SAVED = 'Not saved. If you signed in more than an hour ago, copy your text, then sign out and in again.';
 
@@ -23,6 +27,8 @@ export class AdminEditorComponent implements OnInit {
   search = '';
   error = '';
   pinning = false;
+  /** Progress of moveToImagekit(), empty when it isn't running. */
+  moving = '';
   editing: BlogPost | null = null;
   loading = false;
   tagsText = '';
@@ -118,6 +124,39 @@ export class AdminEditorComponent implements OnInit {
       next: () => { this.pinning = false; this.reload(); },
       error: () => { this.pinning = false; this.error = NOT_SAVED; },
     });
+  }
+
+  get onSite(): string[] {
+    return this.posts.flatMap((p) => p.images ?? []).filter((url) => url.startsWith(ON_SITE));
+  }
+
+  /** Uploads the pictures shipped with the site and points their posts at the uploads, one post at a time. */
+  async moveToImagekit() {
+    const total = this.onSite.length;
+    let done = 0;
+    this.error = '';
+    this.moving = `Moving 1 of ${total}`;
+    try {
+      for (const post of this.posts.filter((p) => p.images?.some((url) => url.startsWith(ON_SITE)))) {
+        const images: string[] = [];
+        for (const url of post.images!) {
+          if (!url.startsWith(ON_SITE)) { images.push(url); continue; }
+          this.moving = `Moving ${++done} of ${total}`;
+          const response = await fetch(new URL(url).pathname);
+          const blob = await response.blob();
+          // A missing file answers with the page itself.
+          if (!response.ok || !blob.type.startsWith('image/')) throw new Error(`${url} is not a picture`);
+          const name = url.slice(ON_SITE.length);
+          images.push((await this.imagekitSvc.uploadImage(new File([blob], name, { type: blob.type }))).url);
+        }
+        await firstValueFrom(this.svc.update({ ...post, images }));
+      }
+    } catch (error) {
+      console.error('Moving pictures failed:', error);
+      this.error = 'Not every picture was moved. The rest still work as they are. Sign out and in again, then press the button once more.';
+    }
+    this.moving = '';
+    this.reload();
   }
 
   remove(p: BlogPost) {

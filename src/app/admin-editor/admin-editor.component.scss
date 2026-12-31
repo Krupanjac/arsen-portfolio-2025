@@ -116,6 +116,7 @@
 .save { padding: 0.5rem 1.25rem; border-radius: var(--radius-control); background: var(--color-accent-fill); color: #fff; font-weight: 600; cursor: pointer; }
 .filters button { color: var(--color-text-muted); &[aria-pressed='true'] { background: var(--color-surface-alt); color: var(--color-text); font-weight: 600; } }
 .error { margin: 0.75rem 0 0; color: var(--color-sun); }
+.move { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin: 0.75rem 0 0; color: var(--color-text-muted); font-size: var(--text-small); button { padding: 0.5rem 0; color: var(--color-text); text-decoration: underline; cursor: pointer; &:disabled { opacity: 0.5; cursor: default; } } }
 
 .posts {
 	margin: 1rem 0 0;
