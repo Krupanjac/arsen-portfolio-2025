@@ -14,6 +14,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:shaders": "node scripts/check-shaders.mjs",
     "render:shaders": "node scripts/check-shaders.mjs --render",
+    "render:stage": "node scripts/check-shaders.mjs --render --only hero-terrain --size 2100x900 --time 60 --theme both --webp 0.72 --out public/stage",
     "bench:shaders": "node scripts/check-shaders.mjs --bench",
     "verify": "npm run check:i18n && npm run check:shaders && npm run test:ci && npm run build",
     "serve:ssr:arsen-portfolio-2025": "node dist/arsen-portfolio-2025/server/server.mjs",

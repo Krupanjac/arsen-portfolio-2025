@@ -7,6 +7,7 @@
 //   npm run check:shaders    compile + link every shader; on an error print the info log and the
 //                            offending lines of the .ts file, and exit 1
 //   npm run render:shaders   render one frame of each to tmp/shader-renders/<name>.<theme>.png
+//   npm run render:stage     re-render public/stage/*, the stills the hero shows until WebGL is up
 //   npm run bench:shaders    time 30 frames of each; report median and p90 ms per frame
 //
 // Usage: node scripts/check-shaders.mjs [--render | --bench] [options]
@@ -23,7 +24,8 @@
 //   --theme <dark|light|both>  uTheme, uSky and uAccent as the site sets them (default dark)
 //   --accent <#rrggbb>      accent colour instead of the theme's --color-accent
 //   --uniform <name>=<v,…>  set any uniform, e.g. --uniform uMouse=0.4,-0.2 (repeatable)
-//   --out <dir>             where --render writes its PNGs (default tmp/shader-renders)
+//   --out <dir>             where --render writes its images (default tmp/shader-renders)
+//   --webp <0..1>           write WebP at this quality instead of PNG (what render:stage uses)
 //   --frames <n>            frames timed per shader by --bench (default 30)
 // Debugging: --verbose, --timeout <s>, --chrome-flag=<flag> (repeatable, appended to Chrome's flags)
 //
@@ -189,6 +191,7 @@ function parseOptions(argv) {
       accent: { type: 'string' },
       uniform: { type: 'string', multiple: true },
       out: { type: 'string' },
+      webp: { type: 'string' },
       frames: { type: 'string' },
       timeout: { type: 'string' },
       'chrome-flag': { type: 'string', multiple: true },
@@ -199,7 +202,7 @@ function parseOptions(argv) {
   if (values.render && values.bench) throw new Error('--render and --bench are separate runs; pick one');
   const mode = values.render ? 'render' : values.bench ? 'bench' : 'check';
   const frame = ['render', 'bench'];
-  const appliesTo = { size: frame, time: frame, quality: frame, theme: frame, accent: frame, uniform: frame, out: ['render'], frames: ['bench'] };
+  const appliesTo = { size: frame, time: frame, quality: frame, theme: frame, accent: frame, uniform: frame, out: ['render'], webp: ['render'], frames: ['bench'] };
   for (const [flag, modes] of Object.entries(appliesTo)) {
     if (values[flag] !== undefined && !modes.includes(mode)) {
       throw new Error(`--${flag} only applies with ${modes.map((m) => `--${m}`).join(' or ')}`);
@@ -246,6 +249,7 @@ function parseOptions(argv) {
     accent: values.accent ?? null,
     uniforms,
     out: resolve(values.out ?? join(ROOT, 'tmp', 'shader-renders')),
+    webp: values.webp === undefined ? null : number('--webp', values.webp, 0.01, 1),
     frames: Math.round(number('--frames', values.frames ?? '30', 1, 10000)),
     timeout: number('--timeout', values.timeout ?? { check: '60', render: '300', bench: '900' }[mode], 1),
     chromeFlags: values['chrome-flag'] ?? [],
@@ -353,6 +357,7 @@ function pageConfig(themes) {
     height: opts.height,
     time: opts.time,
     quality: opts.quality,
+    webp: opts.webp,
     frames: opts.frames,
     warmup: BENCH_WARMUP,
     accent: opts.accent,
@@ -600,8 +605,8 @@ function reportRenders(result, sets) {
       }
       const dir = sets.length > 1 ? join(opts.out, sets[shader.set].name) : opts.out;
       mkdirSync(dir, { recursive: true });
-      const file = join(dir, `${shader.name}.${run.theme}.png`);
-      writeFileSync(file, Buffer.from(run.png, 'base64'));
+      const file = join(dir, `${shader.name}.${run.theme}.${opts.webp ? 'webp' : 'png'}`);
+      writeFileSync(file, Buffer.from(run.image, 'base64'));
       const notes = [seconds(run.ms)];
       // The canvases are layers over the page; a frame with any transparency is shown over it.
       if (run.transparent) notes.push(`over the page background ${run.background}`);

@@ -26,6 +26,16 @@ import type { UniformValue } from '../../gfx/shader';
 const ACCENT_FALLBACK: Rgb = [0.55, 0.36, 0.96];
 
 /**
+ * Where on its flight the camera starts, in seconds: over the lakes, with the
+ * sun up. public/stage/*.webp are this exact frame, so the scene fades in over
+ * its own picture. Change one, and `npm run render:stage` makes the other.
+ */
+export const SCENE_START_S = 60;
+
+/** The scene waits for an idle moment, but not longer than this. */
+const IDLE_TIMEOUT_MS = 2000;
+
+/**
  * The hero background: a raymarched terrain driven by pointer and scroll,
  * with the frame-time HUD reading off the same timer that drives its dynamic
  * resolution.
@@ -34,8 +44,10 @@ const ACCENT_FALLBACK: Rgb = [0.55, 0.36, 0.96];
  * visitor uses it, prefers-reduced-motion does (see MotionPreference).
  * Paused, both surfaces hold their picture.
  *
- * Falls back to a static CSS gradient when WebGL2 is unavailable or the shader
- * fails to compile — the hero copy has to stay legible either way.
+ * The page never waits for any of it. A still of the scene is in the stylesheet
+ * from the first paint; the terrain starts once the browser is idle, builds its
+ * shader in the background and fades in over the still. Without WebGL2, or if
+ * the shader fails to compile, the still simply stays.
  */
 @Component({
   selector: 'app-hero-render',
@@ -65,6 +77,13 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   caps: GpuCapabilities | null = null;
   gpuName = '';
   failed = false;
+  /** The terrain may start: the page has painted and gone idle. */
+  started = false;
+  /** The terrain has drawn its first frame and can cover the still. */
+  presented = false;
+  /** The field may start: the terrain is done setting up, or the page opened below it. */
+  fieldStarted = false;
+  private cancelIdle: (() => void) | null = null;
 
   private accent = srgbToLinear(ACCENT_FALLBACK);
   /** --gfx-* tokens as linear uniforms; re-read on every theme switch. */
@@ -82,10 +101,11 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   private scrollVh = 0;
   /** scrollVh as the field last drew it; it holds while paused. */
   private fieldScroll = 0;
-  private fieldActive = false;
+  fieldActive = false;
 
   private themeObserver: MutationObserver | null = null;
-  private active = true;
+  /** The hero is near enough to the viewport for the terrain to run. */
+  terrainActive = true;
   private readonly isBrowser: boolean;
 
   constructor(
@@ -93,7 +113,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     private zone: NgZone,
     private cdr: ChangeDetectorRef,
     private host: ElementRef<HTMLElement>,
-    private playState: PlayStateService,
+    readonly playState: PlayStateService,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
     if (this.isBrowser) {
@@ -121,6 +141,11 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
       this.scroll = this.scrollTarget;
       this.fieldScroll = this.scrollVh;
     });
+    this.whenIdle(() => {
+      this.started = true;
+      // Opened part-way down: the field is what the visitor is looking at.
+      if (this.fieldActive) this.startField();
+    });
     // The theme toggle flips a data attribute on <html>; the shader needs to
     // hear about it without polling a computed style every frame.
     this.themeObserver = new MutationObserver(() => this.readTheme());
@@ -128,6 +153,40 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
+  }
+
+  /** Runs `task` in the zone once the browser has nothing more urgent to do. */
+  private whenIdle(task: () => void): void {
+    this.cancelIdle?.();
+    const run = () => {
+      this.cancelIdle = null;
+      this.zone.run(() => {
+        task();
+        this.cdr.markForCheck();
+      });
+    };
+    this.zone.runOutsideAngular(() => {
+      // Safari has no requestIdleCallback.
+      if (typeof window.requestIdleCallback === 'function') {
+        const handle = window.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
+        this.cancelIdle = () => window.cancelIdleCallback(handle);
+      } else {
+        const handle = window.setTimeout(run, 200);
+        this.cancelIdle = () => window.clearTimeout(handle);
+      }
+    });
+  }
+
+  /** The terrain is on screen: fade it in, then let the field build its own shader. */
+  onFirstFrame(): void {
+    this.presented = true;
+    if (!this.fieldStarted) this.whenIdle(() => this.startField());
+    this.cdr.markForCheck();
+  }
+
+  private startField(): void {
+    this.fieldStarted = true;
+    this.cdr.markForCheck();
   }
 
   private readTheme(): void {
@@ -161,8 +220,8 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     this.host.nativeElement.style.setProperty('--stage-veil', veil.toFixed(3));
 
     const shouldRun = y < h * 1.35;
-    if (shouldRun !== this.active) {
-      this.active = shouldRun;
+    if (shouldRun !== this.terrainActive) {
+      this.terrainActive = shouldRun;
       this.terrain?.setActive(shouldRun);
     }
 
@@ -172,6 +231,11 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     if (fieldShouldRun !== this.fieldActive) {
       this.fieldActive = fieldShouldRun;
       this.field?.setActive(fieldShouldRun);
+      // Scrolled down before the terrain came up: it parks now, so its first
+      // frame, which would have started the field, may be a long way off.
+      if (fieldShouldRun && this.started && !this.fieldStarted) {
+        this.zone.run(() => this.startField());
+      }
     }
   };
 
@@ -250,7 +314,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
 
     return {
       ...this.palette,
-      uTime: elapsed,
+      uTime: SCENE_START_S + elapsed,
       uMouse: this.pointer,
       uScroll: this.scroll,
       uAccent: this.accent,
@@ -276,9 +340,6 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     // component's view query is populated — reading the query left the HUD
     // stuck on "detecting…".
     this.gpuName = surface.gpuName;
-    // Same reason: a page loaded below the hero has already parked the
-    // terrain in the scroll handler, before the surface existed.
-    surface.setActive(this.active);
     this.cdr.markForCheck();
   }
 
@@ -299,5 +360,6 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('keydown', this.onKeyDown);
     this.themeObserver?.disconnect();
     this.motionPreference?.dispose();
+    this.cancelIdle?.();
   }
 }

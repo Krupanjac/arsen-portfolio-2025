@@ -39,7 +39,7 @@ function annotate(source: string, log: string, context = 4): string {
     .join('\n');
 }
 
-function compileStage(
+function startStage(
   gl: WebGL2RenderingContext,
   type: number,
   source: string,
@@ -49,17 +49,92 @@ function compileStage(
   if (!shader) throw new ShaderCompileError('createShader returned null', stage, '', '');
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+  return shader;
+}
+
+/**
+ * A program the driver is still building.
+ *
+ * Asking for COMPILE_STATUS or LINK_STATUS blocks the main thread until the
+ * driver is done, and for the terrain shader that is one long freeze: 0.6 s on
+ * a desktop, over 2 s on a phone, right while the page is trying to show its
+ * first text. With KHR_parallel_shader_compile the driver works on its own
+ * threads and `ready` can be polled for free, so start the build, keep polling,
+ * and call finish() once it is done. Without the extension `ready` is always
+ * true and finish() blocks, as it always had to.
+ */
+export class PendingShaderProgram {
+  private readonly program: WebGLProgram;
+  private readonly vs: WebGLShader;
+  private readonly fs: WebGLShader;
+  private readonly parallel: { COMPLETION_STATUS_KHR: number } | null;
+
+  constructor(
+    private readonly gl: WebGL2RenderingContext,
+    private readonly vertexSource: string,
+    private readonly fragmentSource: string,
+  ) {
+    this.parallel = gl.getExtension('KHR_parallel_shader_compile');
+    this.vs = startStage(gl, gl.VERTEX_SHADER, vertexSource, 'vertex');
+    this.fs = startStage(gl, gl.FRAGMENT_SHADER, fragmentSource, 'fragment');
+    const program = gl.createProgram();
+    if (!program) throw new ShaderCompileError('createProgram returned null', 'link', '', '');
+    gl.attachShader(program, this.vs);
+    gl.attachShader(program, this.fs);
+    gl.linkProgram(program);
+    this.program = program;
+  }
+
+  /** True once finish() will not block. */
+  get ready(): boolean {
+    if (!this.parallel) return true;
+    return !!this.gl.getProgramParameter(this.program, this.parallel.COMPLETION_STATUS_KHR);
+  }
+
+  /** The linked program; throws ShaderCompileError with the annotated source when it failed. */
+  finish(): ShaderProgram {
+    const { gl, program, vs, fs } = this;
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      // Shader objects are refcounted by the program; drop our reference now.
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return new ShaderProgram(gl, program);
+    }
+    // Only a failed link is worth asking the stages about.
+    const error =
+      this.stageError(vs, 'vertex', this.vertexSource) ??
+      this.stageError(fs, 'fragment', this.fragmentSource) ??
+      this.linkError();
+    this.dispose();
+    throw error;
+  }
+
+  private stageError(
+    shader: WebGLShader,
+    stage: 'vertex' | 'fragment',
+    source: string,
+  ): ShaderCompileError | null {
+    const { gl } = this;
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null;
     const log = gl.getShaderInfoLog(shader) ?? '';
-    gl.deleteShader(shader);
-    throw new ShaderCompileError(
+    return new ShaderCompileError(
       `${stage} shader failed to compile: ${log.split('\n')[0]}`,
       stage,
       log,
       annotate(source, log),
     );
   }
-  return shader;
+
+  private linkError(): ShaderCompileError {
+    const log = this.gl.getProgramInfoLog(this.program) ?? '';
+    return new ShaderCompileError(`program failed to link: ${log}`, 'link', log, '');
+  }
+
+  dispose(): void {
+    this.gl.deleteShader(this.vs);
+    this.gl.deleteShader(this.fs);
+    this.gl.deleteProgram(this.program);
+  }
 }
 
 export type UniformValue =
@@ -69,33 +144,15 @@ export type UniformValue =
   | Int32Array
   | WebGLTexture;
 
+/** A linked program with cached uniform locations. Built by PendingShaderProgram. */
 export class ShaderProgram {
-  readonly program: WebGLProgram;
   private readonly locations = new Map<string, WebGLUniformLocation | null>();
   private textureUnit = 0;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
-    vertexSource: string,
-    fragmentSource: string,
-  ) {
-    const vs = compileStage(gl, gl.VERTEX_SHADER, vertexSource, 'vertex');
-    const fs = compileStage(gl, gl.FRAGMENT_SHADER, fragmentSource, 'fragment');
-    const program = gl.createProgram();
-    if (!program) throw new ShaderCompileError('createProgram returned null', 'link', '', '');
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    // Shader objects are refcounted by the program; drop our reference now.
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(program) ?? '';
-      gl.deleteProgram(program);
-      throw new ShaderCompileError(`program failed to link: ${log}`, 'link', log, '');
-    }
-    this.program = program;
-  }
+    readonly program: WebGLProgram,
+  ) {}
 
   use(): void {
     this.gl.useProgram(this.program);

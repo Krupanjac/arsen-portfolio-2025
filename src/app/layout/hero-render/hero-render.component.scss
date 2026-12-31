@@ -12,6 +12,15 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  /* The terrain's first frame, rendered ahead of time (npm run render:stage).
+     It is there from the first paint, the live scene fades in over it, and it
+     stays if WebGL2 never comes. The shader fixes the vertical field of view,
+     so "cover" on this wide picture frames it exactly as the shader does. */
+  background: var(--color-bg) url('/stage/hero-terrain.dark.webp') center / cover no-repeat;
+}
+
+:host-context(html:not([data-theme='dark'])) .stage {
+  background-image: url('/stage/hero-terrain.light.webp');
 }
 
 .stage__canvas {
@@ -20,15 +29,11 @@
   display: block;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
 }
 
-/* WebGL2 unavailable: a scene-matched gradient rather than a flat colour, so
-   the composition still reads the way the shader version does. */
-.stage--fallback {
-  background:
-    radial-gradient(120% 80% at 22% 96%, rgba(var(--color-accent-rgb) / 0.34), transparent 62%),
-    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-alt) 58%, var(--color-bg) 100%);
-}
+.stage__canvas--on { opacity: 1; }
 
 /* Two stacked layers: a constant gradient that guarantees contrast for the
    hero copy, and a veil that resolves to the page background once the reader
@@ -107,6 +112,11 @@
   /* Track the veil: the instrument belongs to the hero, not to the page. */
   opacity: calc(1 - var(--stage-veil));
   transition: opacity 0.2s linear;
+  animation: stage-hud-in 0.6s ease;
+}
+
+@keyframes stage-hud-in {
+  from { opacity: 0; }
 }
 
 @media (max-width: 767px) {

@@ -1,5 +1,6 @@
 import { ElementRef, NgZone } from '@angular/core';
 import { GpuSurfaceComponent } from './gpu-surface.component';
+import { fakeShaderBuild } from '../../../testing/shader-build';
 
 const FRAGMENT = `
 in vec2 vUv;
@@ -51,6 +52,7 @@ describe('GpuSurfaceComponent', () => {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     } as unknown as MediaQueryList);
+    if (hasWebGl2) fakeShaderBuild();
     zone = jasmine.createSpyObj<NgZone>('NgZone', ['run', 'runOutsideAngular']);
     zone.run.and.callFake(((fn: () => unknown) => fn()) as never);
     zone.runOutsideAngular.and.callFake(((fn: () => unknown) => fn()) as never);

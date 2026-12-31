@@ -25,6 +25,14 @@ export type FrameCallback = (
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
+/**
+ * Frames closer together than this are skipped. Displays up to 100 Hz draw every
+ * refresh; a faster one draws every second or third, which lands between 60
+ * and 85 fps. A slowly drifting background gains nothing from 144 fps and costs
+ * more than twice the power.
+ */
+export const CAPPED_INTERVAL_MS = 9.5;
+
 export class RenderLoop {
   private handle = 0;
   private running = false;
@@ -32,6 +40,7 @@ export class RenderLoop {
   private inView = true;
   private visible = true;
   private clockFrozen = false;
+  private minIntervalMs = 0;
   private resumed = true;
   private lastNow = 0;
   private elapsed = 0;
@@ -62,6 +71,11 @@ export class RenderLoop {
    */
   setClockFrozen(frozen: boolean): void {
     this.clockFrozen = frozen;
+  }
+
+  /** Skip frames that come sooner than this after the last one; 0 draws every refresh. */
+  setMinInterval(ms: number): void {
+    this.minIntervalMs = ms;
   }
 
   start(): void {
@@ -103,6 +117,8 @@ export class RenderLoop {
   private readonly tick = (now: number) => {
     this.handle = requestAnimationFrame(this.tick);
     const resumed = this.resumed;
+    // A clock that ran backwards is not "too soon": draw, or it would wait to catch up.
+    if (!resumed && now >= this.lastNow && now - this.lastNow < this.minIntervalMs) return;
     this.resumed = false;
     // First frame after a resume: report no elapsed time rather than the gap.
     const delta = resumed || this.clockFrozen ? 0 : Math.max(0, (now - this.lastNow) / 1000);

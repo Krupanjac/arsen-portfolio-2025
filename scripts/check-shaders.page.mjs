@@ -3,14 +3,14 @@
 // bundles it with esbuild, together with the *.frag.ts shader modules, into a classic script for
 // a headless Chrome page, then reads back the JSON it leaves in the DOM.
 //
-// Everything GL-facing goes through the app's own modules (createGlBundle, ShaderProgram,
+// Everything GL-facing goes through the app's own modules (createGlBundle, PendingShaderProgram,
 // FullscreenPass, HEADER, FULLSCREEN_VERTEX_SHADER), so a shader that passes here was compiled
 // and linked the way ShaderSurface.init() does it.
 
 import { parseCssColor, srgbToLinear } from '../src/app/gfx/color';
 import { FULLSCREEN_VERTEX_SHADER, FullscreenPass } from '../src/app/gfx/fullscreen-pass';
 import { createGlBundle } from '../src/app/gfx/gl-context';
-import { ShaderCompileError, ShaderProgram } from '../src/app/gfx/shader';
+import { PendingShaderProgram, ShaderCompileError } from '../src/app/gfx/shader';
 import { HEADER } from '../src/app/gfx/shader-surface';
 import { readPalette } from '../src/app/gfx/palette';
 
@@ -129,7 +129,7 @@ function compile(gl, shader) {
 
   const t0 = performance.now();
   try {
-    const program = new ShaderProgram(gl, FULLSCREEN_VERTEX_SHADER, fragmentSource);
+    const program = new PendingShaderProgram(gl, FULLSCREEN_VERTEX_SHADER, fragmentSource).finish();
     entry.compileMs = performance.now() - t0;
     return { entry, program, declared };
   } catch (err) {
@@ -182,7 +182,7 @@ function renderFrame(gl, program, pass, declared, config, theme) {
   run.ms = performance.now() - t0;
 
   const background = parseCssColor(theme.background).map((c) => c * 255);
-  return Object.assign(run, { background: theme.background }, encode(pixels, width, height, background));
+  return Object.assign(run, { background: theme.background }, encode(pixels, width, height, background, config.webp));
 }
 
 /**
@@ -232,10 +232,10 @@ function glProblem(gl, what) {
 /**
  * Flips the bottom-up readback, composites it over the page background (the canvases are
  * premultiplied-alpha layers over the page, and the contour field is mostly transparent), and
- * PNG-encodes it. Also reports whether the frame is one flat colour, the usual sign of a shader
+ * encodes it: PNG, or WebP at quality `webp`. Also reports whether the frame is one flat colour, the usual sign of a shader
  * that compiles but draws nothing.
  */
-function encode(pixels, width, height, background) {
+function encode(pixels, width, height, background, webp) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -264,7 +264,7 @@ function encode(pixels, width, height, background) {
   }
   ctx.putImageData(image, 0, 0);
   return {
-    png: canvas.toDataURL('image/png').slice('data:image/png;base64,'.length),
+    image: (webp ? canvas.toDataURL('image/webp', webp) : canvas.toDataURL('image/png')).split(',')[1],
     flat: max.every((v, c) => v - min[c] <= 2) ? min : null,
     transparent,
   };

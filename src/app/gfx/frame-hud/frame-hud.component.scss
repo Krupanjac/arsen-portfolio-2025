@@ -36,9 +36,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0 8px;
+  /* 24 px is the smallest target WCAG 2.5.8 accepts. */
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0 8px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
@@ -244,6 +245,15 @@
   color: #a9f0cc;
   border-color: rgba(140, 240, 190, 0.32);
   background: rgba(140, 240, 190, 0.08);
+}
+
+/* The stage scales the whole HUD to 86 % on a phone; this keeps the button at 24 px there. */
+@media (max-width: 767px) {
+  .hud__motion {
+    width: 28px;
+    height: 28px;
+    margin-top: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

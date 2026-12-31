@@ -1,6 +1,7 @@
-import { ShaderSurface, type FrameStats } from './shader-surface';
+import { ShaderSurface, type FrameStats, type ShaderSurfaceOptions } from './shader-surface';
 import { REDUCED_MOTION_QUERY } from './render-loop';
-import type { UniformValue } from './shader';
+import { ShaderCompileError, type UniformValue } from './shader';
+import { fakeShaderBuild, type FakeShaderBuild } from '../../testing/shader-build';
 
 const FRAGMENT = `
 in vec2 vUv;
@@ -56,6 +57,7 @@ describe('ShaderSurface', () => {
   let draws: jasmine.Spy;
   let accent: number[];
   let provided: Array<[number, number]>;
+  let build: FakeShaderBuild;
 
   function frame(now: number): void {
     const due = Array.from(queue.values());
@@ -63,7 +65,7 @@ describe('ShaderSurface', () => {
     for (const callback of due) callback(now);
   }
 
-  function create(extra: { onStats?: (stats: FrameStats) => void } = {}): ShaderSurface {
+  function create(extra: Partial<ShaderSurfaceOptions> = {}): ShaderSurface {
     surface = new ShaderSurface(canvas, {
       fragmentSource: FRAGMENT,
       uniforms: (elapsed, delta): Record<string, UniformValue> => {
@@ -111,6 +113,7 @@ describe('ShaderSurface', () => {
           },
         }) as unknown as MediaQueryList,
     );
+    build = fakeShaderBuild();
     draws = spyOn(WebGL2RenderingContext.prototype, 'drawArrays').and.callThrough();
     canvas = document.createElement('canvas');
     // Fixed, like the hero's: always intersecting, so only setActive can park it.
@@ -222,6 +225,51 @@ describe('ShaderSurface', () => {
     const stats = onStats.calls.mostRecent().args[0] as FrameStats;
     expect(stats.scalerMode).toBe('still');
     expect(stats.renderScale).toBe(1);
+  });
+
+  it('never waits for the driver: no status query and no draw until the program is built', () => {
+    build.busy = true;
+    const onFirstFrame = jasmine.createSpy('onFirstFrame');
+    expect(create({ onFirstFrame }).init()).toBeTrue();
+    frame(1000);
+    frame(1016);
+    expect(draws).not.toHaveBeenCalled();
+    expect(build.statusQueries).toEqual([]);
+
+    build.busy = false;
+    frame(1033);
+    expect(draws).toHaveBeenCalledTimes(1);
+    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+    frame(1050);
+    expect(draws).toHaveBeenCalledTimes(2);
+    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a shader that fails to compile, with its log, and stops', () => {
+    const logged = spyOn(console, 'error');
+    const onError = jasmine.createSpy('onError');
+    const onFirstFrame = jasmine.createSpy('onFirstFrame');
+    create({ fragmentSource: 'out vec4 c; void main() { c = nonsense; }', onError, onFirstFrame }).init();
+    frame(1000);
+    expect(onError).toHaveBeenCalledTimes(1);
+    const error = onError.calls.mostRecent().args[0] as ShaderCompileError;
+    expect(error).toBeInstanceOf(ShaderCompileError);
+    expect(error.stage).toBe('fragment');
+    expect(error.log).toContain('nonsense');
+    expect(logged).toHaveBeenCalled();
+    expect(onFirstFrame).not.toHaveBeenCalled();
+    expect(queue.size).toBe(0);
+  });
+
+  it('skips refreshes a fast display does not need, unless the cap is off', () => {
+    const s = create();
+    s.init();
+    for (let i = 0; i < 12; i++) frame(1000 + (i * 1000) / 144);
+    expect(draws).toHaveBeenCalledTimes(6);
+
+    s.setFrameCap(false);
+    for (let i = 12; i < 24; i++) frame(1000 + (i * 1000) / 144);
+    expect(draws).toHaveBeenCalledTimes(18);
   });
 
   it('keeps a parked surface parked through a context loss and restore (R8-2)', async () => {

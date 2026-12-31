@@ -99,14 +99,27 @@ export class GpuSurfaceComponent implements AfterViewInit, OnDestroy {
     this.setStill(value);
   }
 
+  /** Same as setFrameCap(), declaratively: false draws on every display refresh. */
+  @Input()
+  get frameCap(): boolean {
+    return this.capState;
+  }
+  set frameCap(value: boolean) {
+    this.capState = value;
+    this.surface?.setFrameCap(value);
+  }
+
   @Output() stats = new EventEmitter<FrameStats>();
   @Output() ready = new EventEmitter<GpuCapabilities>();
+  /** The first frame is on the canvas: time to fade it in over whatever stood in for it. */
+  @Output() firstFrame = new EventEmitter<void>();
   @Output() failed = new EventEmitter<Error>();
 
   private surface: ShaderSurface | null = null;
   private activeState = true;
   private lockState: number | null = null;
   private stillState: boolean | null = null;
+  private capState = true;
   private readonly isBrowser: boolean;
 
   constructor(@Inject(PLATFORM_ID) platformId: Object, private zone: NgZone) {
@@ -128,6 +141,9 @@ export class GpuSurfaceComponent implements AfterViewInit, OnDestroy {
           if (this.stats.observed) this.zone.run(() => this.stats.emit(s));
         },
         onReady: (caps) => this.zone.run(() => this.ready.emit(caps)),
+        onFirstFrame: () => {
+          if (this.firstFrame.observed) this.zone.run(() => this.firstFrame.emit());
+        },
         onError: (err) => this.zone.run(() => this.failed.emit(err)),
       });
       // Whatever the owner asked for before the view existed holds from the
@@ -135,6 +151,7 @@ export class GpuSurfaceComponent implements AfterViewInit, OnDestroy {
       surface.setActive(this.activeState);
       if (this.lockState !== null) surface.setQualityLock(this.lockState);
       if (this.stillState !== null) surface.setStill(this.stillState);
+      surface.setFrameCap(this.capState);
       this.surface = surface;
       surface.init();
     });

@@ -10,9 +10,20 @@
 import { createGlBundle, prettyRenderer, type GlBundle, type GpuCapabilities } from './gl-context';
 import { FULLSCREEN_VERTEX_SHADER, FullscreenPass } from './fullscreen-pass';
 import { FrameTimer, type FrameStats } from './frame-timer';
-import { REDUCED_MOTION_QUERY, RenderLoop, prefersReducedMotion } from './render-loop';
+import {
+  CAPPED_INTERVAL_MS,
+  REDUCED_MOTION_QUERY,
+  RenderLoop,
+  prefersReducedMotion,
+} from './render-loop';
 import { ResolutionScaler } from './resolution-scaler';
-import { ShaderProgram, ShaderCompileError, UniformSnapshot, type UniformValue } from './shader';
+import {
+  PendingShaderProgram,
+  ShaderCompileError,
+  type ShaderProgram,
+  UniformSnapshot,
+  type UniformValue,
+} from './shader';
 import { GLSL_COMMON } from './shaders/common.glsl';
 
 export interface ShaderSurfaceOptions {
@@ -27,6 +38,11 @@ export interface ShaderSurfaceOptions {
   onStats?: (stats: FrameStats) => void;
   onError?: (error: Error) => void;
   onReady?: (caps: GpuCapabilities) => void;
+  /**
+   * The first frame is on the canvas. The shader builds in the background, so
+   * this can come seconds after init(); until then the canvas is transparent.
+   */
+  onFirstFrame?: () => void;
   /** Frame rate the resolution scaler defends; faster displays are not chased past it. Default 60. */
   targetFps?: number;
   /** Upper bound on device pixel ratio. 2 is plenty for a shader this heavy. */
@@ -59,6 +75,8 @@ const STATS_EVERY_MS = 250;
 
 export class ShaderSurface {
   private bundle: GlBundle | null = null;
+  /** The program while the driver is still building it; null once `program` is set. */
+  private pending: PendingShaderProgram | null = null;
   private program: ShaderProgram | null = null;
   private pass: FullscreenPass | null = null;
   private timer: FrameTimer | null = null;
@@ -80,6 +98,8 @@ export class ShaderSurface {
   private active = true;
   /** The owner's setStill(); null follows the system's prefers-reduced-motion. */
   private stillOverride: boolean | null = null;
+  /** False draws on every display refresh, however fast; see setFrameCap(). */
+  private frameCap = true;
   /** prefers-reduced-motion, kept current by a listener. */
   private systemStill: boolean;
   /** Frames are drawn on demand with the clock held, not continuously. */
@@ -90,6 +110,7 @@ export class ShaderSurface {
   private framesSinceStats = 0;
   private lastStatsAt = Number.NEGATIVE_INFINITY;
   private started = false;
+  private presented = false;
   private disposed = false;
 
   constructor(
@@ -119,9 +140,11 @@ export class ShaderSurface {
   }
 
   /**
-   * Acquires the context and starts the loop. False (after onError) when
-   * WebGL2 is missing or the shader fails to compile. Once started, calling it
-   * again changes nothing.
+   * Acquires the context, hands the shader to the driver and starts the loop.
+   * False (after onError) when WebGL2 is missing. The shader is still building
+   * when this returns: a compile error arrives through onError later, and the
+   * first picture through onFirstFrame. Once started, calling it again changes
+   * nothing.
    */
   init(): boolean {
     if (this.disposed) return false;
@@ -140,6 +163,7 @@ export class ShaderSurface {
     this.loop = new RenderLoop(this.frame);
     this.loop.setActive(this.active);
     this.loop.setClockFrozen(this.still);
+    this.setFrameCap(this.frameCap);
     this.loop.start();
 
     this.options.onReady?.(caps);
@@ -157,18 +181,13 @@ export class ShaderSurface {
     const { gl, ext } = bundle;
 
     try {
-      this.program = new ShaderProgram(
+      this.pending = new PendingShaderProgram(
         gl,
         FULLSCREEN_VERTEX_SHADER,
         HEADER + GLSL_COMMON + this.options.fragmentSource,
       );
     } catch (err) {
-      if (err instanceof ShaderCompileError) {
-        // The annotated source is the useful half — surface it to the console
-        // where it can actually be read, and hand the caller the summary.
-        console.error(`[gfx] ${err.message}\n${err.annotated}`);
-      }
-      this.options.onError?.(err as Error);
+      this.fail(err as Error);
       return null;
     }
 
@@ -183,6 +202,30 @@ export class ShaderSurface {
     this.appliedScale = 0;
     this.dirty = true;
     return bundle.caps;
+  }
+
+  /** Takes over the finished program. False while it is still building, or when it failed. */
+  private adoptProgram(): boolean {
+    const pending = this.pending;
+    if (!pending || !pending.ready) return false;
+    this.pending = null;
+    try {
+      this.program = pending.finish();
+      return true;
+    } catch (err) {
+      this.loop?.stop();
+      this.fail(err as Error);
+      return false;
+    }
+  }
+
+  private fail(err: Error): void {
+    if (err instanceof ShaderCompileError) {
+      // The annotated source is the useful half — surface it to the console
+      // where it can actually be read, and hand the caller the summary.
+      console.error(`[gfx] ${err.message}\n${err.annotated}`);
+    }
+    this.options.onError?.(err);
   }
 
   private observe(): void {
@@ -274,9 +317,10 @@ export class ShaderSurface {
     // An interval only means something between two frames drawn back to back.
     const consecutive = this.drewLastFrame && !resumed;
     this.drewLastFrame = false;
+    if (this.disposed || !this.bundle || this.bundle.gl.isContextLost()) return;
+    if (!this.program && !this.adoptProgram()) return;
     const { bundle, program, pass, timer } = this;
-    if (this.disposed || !bundle || !program || !pass || !timer) return;
-    if (bundle.gl.isContextLost()) return;
+    if (!program || !pass || !timer) return;
 
     const uniforms = this.options.uniforms(elapsed, delta);
     let scale: number;
@@ -313,6 +357,10 @@ export class ShaderSurface {
     if (this.still) this.drawn.capture(uniforms);
     this.dirty = false;
     this.drewLastFrame = true;
+    if (!this.presented) {
+      this.presented = true;
+      this.options.onFirstFrame?.();
+    }
 
     // Reporting into Angular every frame would mean a change-detection pass at
     // 60Hz for a number nobody can read that fast. 6Hz is plenty for a HUD.
@@ -353,6 +401,15 @@ export class ShaderSurface {
     this.applyStill();
   }
 
+  /**
+   * On (the default), a display faster than 100 Hz is drawn at a fraction of
+   * its rate, 60 fps or a little above. Off draws every refresh.
+   */
+  setFrameCap(capped: boolean): void {
+    this.frameCap = capped;
+    this.loop?.setMinInterval(capped ? CAPPED_INTERVAL_MS : 0);
+  }
+
   /** Recent frame times, oldest first. Returns the number of valid entries. */
   frameHistory(out: Float32Array): number {
     return this.timer?.history(out) ?? 0;
@@ -371,6 +428,7 @@ export class ShaderSurface {
     event.preventDefault();
     this.loop?.stop();
     // Everything the old context owned died with it; there is nothing to delete.
+    this.pending = null;
     this.program = null;
     this.pass = null;
     this.timer = null;
@@ -395,10 +453,12 @@ export class ShaderSurface {
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.disconnect();
     if (this.bundle && !this.bundle.gl.isContextLost()) {
+      this.pending?.dispose();
       this.program?.dispose();
       this.pass?.dispose();
       this.timer?.dispose();
     }
+    this.pending = null;
     this.program = null;
     this.pass = null;
     this.timer = null;

@@ -1,17 +1,23 @@
-<div class="stage" [class.stage--fallback]="failed">
-  <!-- Layer 1: the terrain. Runs only while the hero is in view; holds its
-       picture while paused. -->
+<div class="stage">
+  <!-- Layer 1: the terrain, over a still of its own first frame (the stage's
+       background). Runs only while the hero is in view; holds its picture while
+       paused. Every refresh is drawn only in fullscreen, where the renderer is
+       the point; behind the page a fast display gets 60 to 85 fps. -->
   <app-gpu-surface
     #terrain
-    *ngIf="!failed"
+    *ngIf="started && !failed"
     class="stage__canvas"
+    [class.stage__canvas--on]="presented"
     [fragmentSource]="fragmentSource"
     [uniformProvider]="uniformProvider"
     [targetFps]="60"
     [maxDpr]="2"
+    [active]="terrainActive"
     [still]="!motion"
+    [frameCap]="!playState.isPlaying"
     (stats)="onStats($event)"
     (ready)="onReady($event, terrain)"
+    (firstFrame)="onFirstFrame()"
     (failed)="onFailed($event)"
   ></app-gpu-surface>
 
@@ -22,17 +28,18 @@
   <!-- Layer 2: the survey map behind the content sections. Transparent
        except for its ink, so the page background stays a CSS concern. Fades
        in as the veil rises; starts parked and stays parked while the hero is
-       on screen. Pinned at 70 % scale: eleven noise taps a pixel need no
-       dynamic resolution, and the softer ink sits better behind text. -->
+       on screen, and is only built once the terrain is up. Pinned at 70 %
+       scale: eleven noise taps a pixel need no dynamic resolution, and the
+       softer ink sits better behind text. -->
   <app-gpu-surface
     #field
-    *ngIf="!failed"
+    *ngIf="fieldStarted && !failed"
     class="stage__field"
     [fragmentSource]="fieldSource"
     [uniformProvider]="fieldUniforms"
     [targetFps]="60"
     [maxDpr]="1"
-    [active]="false"
+    [active]="fieldActive"
     [qualityLock]="0.7"
     [still]="!motion"
   ></app-gpu-surface>
@@ -40,9 +47,10 @@
 
 <!-- The instrument is a layer of its own, above the hero copy. Inside the
      stage it would share the stage's stacking context, under the copy, and no
-     click would ever reach it. -->
+     click would ever reach it. It comes with the live scene: over the still
+     there is nothing to measure or pause. -->
 <app-frame-hud
-  *ngIf="showHud && !failed"
+  *ngIf="showHud && presented && !failed"
   class="stage__hud"
   [stats]="stats"
   [caps]="caps"

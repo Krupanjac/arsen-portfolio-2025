@@ -1,4 +1,4 @@
-import { RenderLoop } from './render-loop';
+import { CAPPED_INTERVAL_MS, RenderLoop } from './render-loop';
 
 interface Call {
   elapsed: number;
@@ -55,6 +55,30 @@ describe('RenderLoop', () => {
     expect(calls[1].resumed).toBeFalse();
     expect(calls[1].delta).toBeCloseTo(0.016, 6);
     expect(calls[1].elapsed).toBeCloseTo(0.016, 6);
+  });
+
+  it('draws every refresh up to 100 Hz and every second or third above it', () => {
+    loop.setMinInterval(CAPPED_INTERVAL_MS);
+    loop.start();
+    const drawn: Record<number, number> = {};
+    let start = 1000;
+    for (const hz of [60, 75, 100, 120, 144, 165, 240]) {
+      calls = [];
+      for (let i = 0; i < hz; i++) frame(start + (i * 1000) / hz);
+      drawn[hz] = calls.length;
+      start += 1000;
+    }
+    expect(drawn).toEqual({ 60: 60, 75: 75, 100: 100, 120: 60, 144: 72, 165: 83, 240: 80 });
+  });
+
+  it('counts the time of the frames it skips', () => {
+    loop.setMinInterval(CAPPED_INTERVAL_MS);
+    loop.start();
+    frame(1000);
+    frame(1007);
+    frame(1014);
+    expect(calls.map((c) => c.now)).toEqual([1000, 1014]);
+    expect(calls[1].delta).toBeCloseTo(0.014, 6);
   });
 
   it('stays parked when the observer reports the canvas in view (R8-2)', () => {
