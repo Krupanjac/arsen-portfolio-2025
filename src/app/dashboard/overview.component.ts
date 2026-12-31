@@ -12,6 +12,15 @@ const ACTIONS: Record<string, string> = {
   resume: 'Opened the résumé', email: 'Started an email', copy: 'Copied the address', github: 'Went to GitHub', linkedin: 'Went to LinkedIn',
   instagram: 'Went to Instagram', steam: 'Went to Steam', link: 'Went to another site', renderer: 'Opened the fullscreen renderer',
 };
+/** A place is counted under its own name when the link had ?ref=, and under its address when it didn't. */
+const SOURCES: ReadonlyArray<[RegExp, string]> = [
+  [/^direct$/, 'Typed or unknown'],
+  [/^other$/, 'Other sites'],
+  [/^cv$/, 'Résumé'],
+  [/^(discord|(.+\.)?discord(app)?\.com)$/, 'Discord'],
+  [/^(linkedin|(.+\.)?linkedin\.com|lnkd\.in|com\.linkedin\.android)$/, 'LinkedIn'],
+  [/^(github|github\.com)$/, 'GitHub'],
+];
 const DEVICES: Record<string, string> = { computer: 'Computer', phone: 'Phone', tablet: 'Tablet' };
 const LANGS: Record<string, string> = { en: 'English', sr: 'Serbian' };
 
@@ -96,15 +105,17 @@ export class OverviewComponent implements OnInit, OnChanges {
 
   private makeLists(stats: Stats): List[] {
     const list = (title: string, kind: string, label: (name: string) => string, note?: string): List => {
-      const all = stats.now.filter((t) => t.kind === kind);
+      const named = new Map<string, number>();
+      for (const t of stats.now) if (t.kind === kind) named.set(label(t.name), (named.get(label(t.name)) ?? 0) + t.n);
+      const all = Array.from(named, ([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
       const max = Math.max(1, ...all.map((t) => t.n));
-      const rows = all.slice(0, ROWS).map((t) => ({ name: label(t.name), n: t.n, share: t.n / max }));
+      const rows = all.slice(0, ROWS).map((t) => ({ ...t, share: t.n / max }));
       return { title, note, rows, more: Math.max(0, all.length - ROWS) };
     };
     const project = new Map(this.posts.map((p) => [String(p.id), p.title]));
     return [
       list('Projects opened', 'project', (id) => project.get(id) ?? 'Deleted project'),
-      list('Where they came from', 'source', (s) => (s === 'direct' ? 'Typed or unknown' : s === 'other' ? 'Other sites' : s)),
+      list('Where they came from', 'source', (s) => SOURCES.find(([pattern]) => pattern.test(s))?.[1] ?? s),
       list('Countries', 'country', (c) => (c === 'XX' ? 'Unknown' : c === 'T1' ? 'Tor' : this.countries.of(c) ?? c)),
       list('How far they read', 'section', (s) => SECTIONS[s] ?? s, 'page views that reached the section'),
       list('What they clicked', 'action', (a) => ACTIONS[a] ?? a, 'once per page view'),
