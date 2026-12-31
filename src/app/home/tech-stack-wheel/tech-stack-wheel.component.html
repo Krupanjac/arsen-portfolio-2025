@@ -1,6 +1,6 @@
 <div class="wheel-wrapper w-full flex justify-center mt-8" (mouseleave)="handleWheelLeave()">
   <div #wheelRoot
-    class="wheel relative w-[80vw] max-w-[480px] aspect-square rounded-full overflow-hidden border border-white/10 shadow-[0_8px_40px_-8px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.05)_inset] bg-[linear-gradient(145deg,rgba(255,255,255,0.04),rgba(0,0,0,0.25))] backdrop-blur-md will-change-transform animate-[wheelEnter_0.8s_cubic-bezier(.4,.18,.2,1)_0.05s_both]" role="list" [class.wheel--active]="activeGroup">
+    class="wheel relative w-[80vw] max-w-[480px] aspect-square rounded-full overflow-hidden border border-white/10 shadow-[0_8px_40px_-8px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.05)_inset] bg-[linear-gradient(145deg,rgba(255,255,255,0.04),rgba(0,0,0,0.25))] backdrop-blur-md will-change-transform animate-[wheelEnter_0.8s_cubic-bezier(.4,.18,.2,1)_0.05s_both]" [class.wheel--active]="activeGroup">
     <button
       *ngFor="let pos of groupPositions(); let i = index"
   class="group-node absolute z-20 flex flex-col items-center justify-center rounded-full bg-slate-900/60 backdrop-blur-md border border-white/10 cursor-pointer text-[10px] font-semibold tracking-[0.12em] uppercase text-white transition-all duration-500 ease-[cubic-bezier(.4,.18,.2,1)] w-14 h-14 md:w-14 md:h-14 opacity-0 will-change-transform select-none shadow-[0_0_0_1px_rgba(255,255,255,0.03)]"

@@ -13,7 +13,7 @@ The improvement plan for krupanjac.dev: where the project stands, what to do nex
 
 | Area | State |
 |---|---|
-| Build | Green in ~40 s. Initial bundle 733 kB raw / 181 kB transferred, over the 500 kB warning budget |
+| Build | Green in ~40 s. Initial bundle 687 kB raw / about 180 kB transferred, over the 500 kB warning budget |
 | Unit tests | 15/15 pass. Before the harness PR, 10 of 15 failed because the spec stubs had no providers |
 | i18n | 153 keys with full en/sr parity; 50 of them are never used |
 | CI | Added by the harness PR; there was none before |
@@ -55,7 +55,7 @@ PR #8 replaces the 2D star field with a WebGL2 terrain renderer, a frame-time HU
 | R8-6 | The HUD took focus at opacity 0, some aria-labels were hardcoded English, and the `<h1>` text changed every 2.6 s | ✅ HUD `inert` while hidden; 13 new en/sr keys; stable `sr-only` heading name |
 | R8-7 | Scroll listeners inside Angular's zone ran change detection on every scroll | ✅ Nav, hero and tooltip listeners run outside the zone |
 | R8-8 | Octaves didn't scale with quality, despite the shader comment | ✅ 5 to 7, plus the warp/crest tap |
-| R8-9 | All measurements so far come from SwiftShader | Open: test on a 60 Hz and a 120 Hz display, an integrated-GPU laptop and a mid-range phone, and tune the scaler thresholds. First real-GPU data, an RTX 3060 at 144 Hz and 1512×982: about 6.5 ms of GPU time at 100 % scale, a steady 144 fps, and the scaler reaches 100 % within a second |
+| R8-9 | All measurements so far come from SwiftShader | Partly done. On a real GPU, Lighthouse showed what SwiftShader hid: the shader's compile and link blocked the main thread for 2 s on the phone profile, and the phone score fell from 89 to 35. ✅ Shaders now build in the background behind a still of the scene, and displays above 100 Hz are capped outside fullscreen. Still open: test on a 60 Hz and a 120 Hz display, an integrated-GPU laptop and a mid-range phone, and tune the scaler thresholds. First real-GPU data, an RTX 3060 at 144 Hz and 1512×982: about 6.5 ms of GPU time at 100 % scale, a steady 144 fps, and the scaler reaches 100 % within a second |
 | R8-10 | With reduced motion on (Windows' "Animation effects" off is enough), R8-4's fix froze the hero on one frame. Nothing could start it, and the HUD showed a stale fps. Nothing could pause the scene either (WCAG 2.2.2). The HUD sat under the hero copy, so no click reached it | ✅ HUD play/pause: starts paused under reduced motion, and the visitor's choice wins and is remembered (`motion-preference.ts`). Pausing holds the picture and playing resumes from the same frame. The HUD reads "paused · reduced motion" and is its own layer above the copy |
 
 5. **Merge.** The docs already describe the renderer: the ARCHITECTURE Renderer section and the README Renderer section.
@@ -68,7 +68,7 @@ All small, independent and low-risk. Check each item against PR #8 first; some w
 | ID | Item | Sev | Effort |
 |---|---|---|---|
 | BUG-1 | Theme tokens are invisible to Tailwind, so about 50 class usages produce no CSS | High | S–M |
-| BUG-3 | Posts are fetched two or three times per page view | Med | S |
+| BUG-3 | ✅ (PR #8) Posts are fetched two or three times per page view | Med | S |
 | BUG-4 | Hardcoded English bypasses i18n | Med | S |
 | BUG-5 | `insertedId` is always `null` | Low | S |
 | BUG-6 | Dead `/api/posts/init` path and DDL on every request | Low | S |
@@ -107,10 +107,10 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 |---|---|---|---|
 | SEO-1 | Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
 | SEO-2 | Nine identical prerendered pages and no canonical URL | Med | S |
-| BUG-8 | First paint: light-theme flash, then a full re-render with no hydration | Med | M |
-| PERF-1 | The initial bundle is 733 kB; defer the Dashboard and other heavy parts | High | M |
+| BUG-8 | ✅ (PR #8) First paint: light-theme flash, then a full re-render with no hydration | Med | M |
+| PERF-1 | The initial bundle is 687 kB; get it under 500 kB | High | M |
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
-| PERF-4 | Load and subset fonts properly | Low | S |
+| PERF-4 | ✅ (PR #8) Load and subset fonts properly | Low | S |
 | A11Y-1 | Reduced motion everywhere | High | M |
 | A11Y-3 | Accessible dialogs (role, focus trap, focus return) | Med | M |
 | A11Y-4 | Screen-reader-safe typing effect and tooltips | Med | S |
@@ -161,7 +161,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Recommend (a) now and (b) when project pages are built.
 - **Done when:** nothing in `src/app` is unreachable, and the prerender list matches the real pages.
 
-**BUG-3: Posts are fetched more than once.** Med · S
+**BUG-3: Posts are fetched more than once.** Med · S · ✅ PR #8
 - **Evidence:** `projects.component.ts:42` and `experience.component.ts:29` each call `BlogService.list()`, and the Dashboard calls it again.
 - **Fix:** cache in `BlogService` (`shareReplay({ bufferSize: 1, refCount: false })`, or a signal store), and invalidate it on create, update and delete.
 - **Done when:** one `GET /api/posts` per page view.
@@ -187,14 +187,11 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **BUG-7: Markup and dead-code cleanup.** Low · S
 - `home.component.html` leaves two `<div>`s unclosed.
-- The `MarkdownInlinePipe` import in `projects.component.ts:21` is unused; it's the build's only warning.
-- `projects: Project[]` in `projects.component.ts` is unused.
 - `prose prose-invert` in `blog-modal.component.html:56` does nothing without `@tailwindcss/typography`.
-- `NavComponent.onLogin()` (`nav.component.ts:132`) is dead and bypasses Turnstile.
 - `BackgroundComponent.addTextShape()` (`:104`) has been dead since the `T` key was removed.
 - `unauthorizedJSON()` ignores the message it's passed (`imagekit-auth.js:11`).
 
-**BUG-8: First paint flashes.** Med · M
+**BUG-8: First paint flashes.** Med · M · ✅ PR #8
 - **Evidence:**
   - The prerendered `<html>` has no `data-theme`, so the light tokens paint first and the nav switches to dark once JS boots.
   - `provideClientHydration` isn't configured, so Angular throws away the prerendered DOM and renders again.
@@ -277,7 +274,6 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **SEO-3: Metadata.** Med · S
 - `og:url` has no scheme (`src/index.html:13`), and `og:image` is `favicon.ico` (`:14`). Design a 1200×630 card.
-- `<html lang>` stays `en` in Serbian (`:2`). Set it from the language service.
 - Add JSON-LD `Person` data: name, url, jobTitle, and `sameAs` links to LinkedIn, GitHub and Instagram.
 - The sitemap `lastmod` is from 2025 (`public/sitemap.xml:6`). Update it or drop it.
 - The `robots.txt:52` comment claims `/resume` and `/cv` redirect on the client. They're 301s in `_redirects`.
@@ -288,7 +284,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### Performance
 
-**PERF-1: Initial bundle size.** High · M
+**PERF-1: Initial bundle size.** High · M · partly ✅ in PR #8: 793 kB to 687 kB. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
 - **Evidence:**
   - The initial bundle is 733 kB raw against a 500 kB budget.
   - `AppComponent` imports every section eagerly.
@@ -322,7 +318,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Attach the tooltip scroll listener only while its bubble is visible.
   - Later, go zoneless (PLAT-1).
 
-**PERF-4: Fonts.** Low · S
+**PERF-4: Fonts.** Low · S · ✅ PR #8
 - **Evidence:** on master, `'Open Sans'` was declared but never loaded. PR #8 loads three families (Space Grotesk, IBM Plex Sans, JetBrains Mono) through a Google Fonts stylesheet: a third-party request on the critical path, and an origin the CSP (SEC-4) has to allow.
 - **Fix:** self-host them with `font-display: swap`, preload the display face, and subset to Latin plus Latin Extended (Serbian needs đ č ć š ž).
 

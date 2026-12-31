@@ -30,7 +30,7 @@ Arsen Đurđev's portfolio, **krupanjac.dev**. It's an Angular 19 single-page si
 ```
 src/app/app.component.html   the whole page: #start #home #resume #experience #projects #about #contact, then the footer
 src/app/layout/              page chrome: nav (scroll-spy, theme, language, Dashboard modal), hero, hero-render (the
-                             WebGL2 stage), play button (fullscreen renderer), rail, loader, footer
+                             WebGL2 stage), play button (fullscreen renderer), rail, footer
 src/app/gfx/                 WebGL2 engine (context, shaders, frame timer, resolution scaler, render loop), palette.ts,
                              gpu-surface + frame-hud wrappers, shaders/*.frag.ts
 src/app/{home,experience,projects,about,contact}/   one folder per section
@@ -42,7 +42,7 @@ public/i18n/{en,sr}.json     all copy; the Serbian is in Latin script
 public/                      robots.txt, sitemap.xml, _redirects, resume PDF (all served from the site root)
 functions/api/               Pages Functions: login/logout/session, posts CRUD, imagekit-auth, _middleware
 migrations/                  D1 schema, applied with wrangler d1 migrations
-scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), gen.js (makes the bcrypt hash for an admin user)
+scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), subset-fonts.py, gen.js (makes the bcrypt hash for an admin user)
 ```
 
 ## Rules the code won't tell you
@@ -56,11 +56,13 @@ scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), ge
 5. **Projects and Experience are data, not code.** They're rows in the D1 `posts` table (`category` is `'project'` or `'experience'`), edited in the nav's Dashboard modal. Don't hardcode entries. `created_at` is in epoch **seconds**; multiply by 1000 for the `date` pipe.
 6. **Functions run on Workers, not Node.** They're plain ES modules using Web APIs only (`crypto.subtle`, `fetch`). Protect any write with `verifyJWT` (from `functions/api/login.js`) and the helpers in `_auth.js`. Never log request bodies, tokens or secrets.
 7. **Hands off production.** Don't run `wrangler … --remote` or `wrangler pages deploy`, and don't write to production KV or D1; ask the user. `.claude/settings.json` makes Claude Code ask before any wrangler command. Preview deployments most likely share the production D1 and KV, since `wrangler.toml` has no `[env.preview]`.
-8. **Mind the bundle budget.** The initial bundle is 793 kB against a 500 kB warning (ROADMAP PERF-1). Don't add dependencies without a reason, and use `@defer` or lazy imports for anything below the fold.
+8. **Mind the bundle budget.** The initial bundle is about 687 kB against a 500 kB warning (ROADMAP PERF-1). Don't add dependencies without a reason, and use `@defer` or lazy imports for whatever a visitor doesn't see at first. Text that should be indexed stays out of `@defer`: deferred blocks aren't prerendered.
 9. **Keep diffs focused.** No formatter is configured yet, so don't reformat files you aren't changing.
 10. **Respect reduced motion** in anything new that animates (`prefers-reduced-motion: reduce`). Anything that moves on its own for more than 5 s also needs a pause control (WCAG 2.2.2). The renderer starts paused on a held frame under reduced motion, and the HUD's play/pause button overrides that either way. The visitor's choice is remembered on the device (`gfx/motion-preference.ts`). Windows sends `reduce` whenever "Animation effects" is off, so a frozen hero on a dev machine is usually this, not a bug.
 11. **Theme selectors in component stylesheets use `:host-context()`.** Write `:host-context(html[data-theme='dark']) .x` or `:host-context(html:not([data-theme='dark'])) .x`. A `:root[...] .x` selector inside a component's SCSS never matches, because Angular's emulated encapsulation tags the `:root` compound. That's how the hero's light-theme scrim was silently dead.
-12. **Shader colours come from the palette.** Scene colours are the `--gfx-*` tokens in `src/styles.scss`, fed in by `gfx/palette.ts`. Don't hardcode hues in GLSL. Add a token (plus its fallback in `palette.ts`), or reuse one. Uniforms a shader doesn't declare are ignored, so passing the whole palette is fine.
+12. **The page is hydrated.** Don't touch prerendered DOM before Angular has. A component that prints an email address needs `ngSkipHydration`, because Cloudflare rewrites addresses in the production HTML.
+13. **The hero still is a render.** After changing the terrain shader, the `--gfx-*` palette or `SCENE_START_S`, run `npm run render:stage`.
+14. **Shader colours come from the palette.** Scene colours are the `--gfx-*` tokens in `src/styles.scss`, fed in by `gfx/palette.ts`. Don't hardcode hues in GLSL. Add a token (plus its fallback in `palette.ts`), or reuse one. Uniforms a shader doesn't declare are ignored, so passing the whole palette is fine.
 
 ## Definition of done
 

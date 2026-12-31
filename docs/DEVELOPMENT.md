@@ -48,7 +48,7 @@ Common failures:
 | The build fails while "Prerendering", with `window`/`document`/`localStorage is not defined` | Guard the code with `isPlatformBrowser(this.platformId)`, or move it to `ngAfterViewInit` behind the guard |
 | `check:i18n` says `sr: missing X` | Add the key to `public/i18n/sr.json` in the same place as in `en.json` |
 | `check:i18n` says `src/... references X, which en.json does not define` | Add the key to both catalogs, or fix the typo |
-| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: 793 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
+| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: 687 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
 
 Claude Code also runs the i18n check after every file edit (`.claude/hooks/post-edit.mjs`) and reports failures back to the agent right away.
 
@@ -56,6 +56,7 @@ Claude Code also runs the i18n check after every file edit (`.claude/hooks/post-
 
 The shader check, renderer and bench need no running app. They compile the app's own shader strings the way `ShaderSurface` does, in headless Chrome.
 
+- `npm run render:stage` re-renders `public/stage/`, the stills the hero shows until WebGL is up. Run it after changing the terrain shader, the palette or the camera's start.
 - `npm run render:shaders -- --theme both --quality 1 --time 40` writes one frame per shader to `tmp/shader-renders/`. Colours come from the `--gfx-*` tokens through `readPalette()`, the same path the site uses. Other flags: `--size 1280x720`, `--uniform uMouse=0.4,-0.2`, `--only hero-terrain`.
 - `npm run bench:shaders -- --shaders <copy of an older shaders/> --shaders src/app/gfx/shaders` alternates frames between versions and reports median/p90 and the % change. SwiftShader runs on the CPU, so only compare versions with each other. Bench a few `--time` values: the cost depends on what the camera sees.
 - Limits: SwiftShader won't show driver-specific bugs, and it only exercises the low cost path you ask for. Check real-GPU behaviour in the Preview.
