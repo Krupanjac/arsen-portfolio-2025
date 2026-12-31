@@ -27,6 +27,11 @@ export class VisitsService {
 
   start() {
     if (!this.browser || this.started || navigator.webdriver) return;
+    // Chrome may load the page before anyone opens it; it counts when it is shown.
+    if ((document as Document & { prerendering?: boolean }).prerendering) {
+      document.addEventListener('prerenderingchange', () => this.start(), { once: true });
+      return;
+    }
     this.started = true;
     this.send({ view: this.view() });
     this.zone.runOutsideAngular(() => this.listen());

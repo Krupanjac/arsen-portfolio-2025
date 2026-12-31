@@ -71,6 +71,7 @@
 
     <p class="note">
       @if (stats.since) { Counting since {{ date(stats.since) }}. } @else { Counting starts with the first visit. }
+      A visit is one opening of the site, so the same person can make several; reloads only add page views.
       Bots and your own visits while you're signed in aren't counted. Only daily totals are kept, nothing about the visitors.
     </p>
   </div>
