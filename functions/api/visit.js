@@ -13,6 +13,7 @@ const NAMES = {
 };
 const SOURCE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SOURCES_A_DAY = 100;
+const YEAR = 366; // a first visit, or the first in longer than any range of the Dashboard
 
 const done = () => new Response(null, { status: 204 });
 
@@ -46,6 +47,9 @@ export async function onRequestPost({ request, env }) {
         add('device', /ipad|tablet/i.test(agent) ? 'tablet' : /mobi|android/i.test(agent) ? 'phone' : 'computer'),
         add('lang', body.view.lang === 'sr' ? 'sr' : 'en'),
       );
+      // A browser's first visit of the day, under the days since its last one: stats.js counts from that.
+      const { away } = body.view;
+      if (away === null || (Number.isInteger(away) && away > 0)) batch.push(add('visitor', String(Math.min(away ?? YEAR, YEAR))));
       // Anyone can send any source, so a day holds a limited number of different ones.
       const source = String(body.view.source ?? '').toLowerCase();
       batch.push(db.prepare(`
