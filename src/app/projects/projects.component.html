@@ -16,10 +16,12 @@
 <div #archive [attr.aria-busy]="state === 'loading'">
   @switch (state) {
     @case ('ready') {
-      @for (group of years; track group.year; let i = $index) {
-        <section class="section-grid year" [attr.aria-labelledby]="group.year ? 'projects-' + group.year : null">
+      @for (group of years; track group.pinned ? 'pinned' : group.year; let i = $index) {
+        <section class="section-grid year" [attr.aria-labelledby]="group.pinned ? 'projects-pinned' : group.year ? 'projects-' + group.year : null">
           <div class="rail-cell">
-            @if (group.year) {
+            @if (group.pinned) {
+              <h3 class="rail-mark rail-mark--word" id="projects-pinned">{{ 'PROJECTS.PINNED' | translate }}</h3>
+            } @else if (group.year) {
               <h3 class="rail-mark" [id]="'projects-' + group.year">{{ group.year }}</h3>
             }
           </div>
@@ -45,7 +47,7 @@
                       @if (card.summary) { <p class="caption__text">{{ card.summary }}</p> }
                       <p class="caption__meta">
                         <span class="caption__tags">{{ card.post.tags?.join(', ') }}</span>
-                        <span class="caption__month">{{ card.post.created_at | month: lang }}</span>
+                        <span class="caption__month">{{ card.post.created_at | month: lang : !!group.pinned }}</span>
                       </p>
                     </div>
                   </article>

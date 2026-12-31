@@ -16,7 +16,7 @@
       <li>
         <span class="cover">@if (thumb(p); as src) { <img [src]="src" alt="" loading="lazy" /> }</span>
         <div>
-          <strong>{{ p.title }}</strong>
+          <strong>{{ p.title }}</strong>@if (p.pinned != null) { <span class="pinned">Pinned</span> }
           <p>{{ date(p.created_at, { month: 'long', year: 'numeric' }) }}@if (p.tags?.length) {, {{ p.tags!.join(', ') }} }</p>
           <p>
             @if (missing(p); as what) { <span class="missing">Missing: {{ what }}. </span> }
@@ -24,6 +24,9 @@
           </p>
         </div>
         <div class="acts">
+          @if (p.category === 'project') {
+            <button type="button" [disabled]="pinning" (click)="togglePin(p)" [attr.aria-label]="(p.pinned == null ? 'Pin ' : 'Unpin ') + p.title">{{ p.pinned == null ? 'Pin' : 'Unpin' }}</button>
+          }
           <button type="button" (click)="edit(p)" [attr.aria-label]="'Edit ' + p.title">Edit</button>
           <button type="button" class="delete" (click)="remove(p)" [attr.aria-label]="'Delete ' + p.title">Delete</button>
         </div>

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS posts (
   created_by TEXT,
   updated_by TEXT,
   created_at INTEGER,
-  updated_at INTEGER
+  updated_at INTEGER,
+  pinned INTEGER
 );`;
   await env.PORTFOLIO.prepare(sql).run();
     } else {
@@ -132,6 +133,9 @@ export async function onRequestPut({ request, env }) {
   console.log('PUT request body:', body); // Debug log
   const { id, title, description, tags, images, category, created_at } = body;
   if (!id) return new Response(JSON.stringify({ error: 'Missing id' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+  // A body without `pinned` leaves it as it is; anything but a whole number unpins.
+  const setsPin = Object.hasOwn(body, 'pinned') ? 1 : 0;
+  const pinned = Number.isInteger(body.pinned) ? body.pinned : null;
 
   try {
     const now = Math.floor(Date.now() / 1000);
@@ -140,8 +144,8 @@ export async function onRequestPut({ request, env }) {
     if (createdAt && !isFinite(createdAt)) createdAt = undefined;
 
     await env.PORTFOLIO.prepare(
-      `UPDATE posts SET title = ?, description = ?, tags = ?, images = ?, category = ?, created_at = COALESCE(?, created_at), updated_by = ?, updated_at = ? WHERE id = ?`
-    ).bind(title || null, description || null, JSON.stringify(tags || []), JSON.stringify(images || []), category || null, createdAt || null, payload.username, now, id).run();
+      `UPDATE posts SET title = ?, description = ?, tags = ?, images = ?, category = ?, created_at = COALESCE(?, created_at), pinned = CASE WHEN ? THEN ? ELSE pinned END, updated_by = ?, updated_at = ? WHERE id = ?`
+    ).bind(title || null, description || null, JSON.stringify(tags || []), JSON.stringify(images || []), category || null, createdAt || null, setsPin, pinned, payload.username, now, id).run();
 
     return jsonOK({ success: true });
   } catch (e) {

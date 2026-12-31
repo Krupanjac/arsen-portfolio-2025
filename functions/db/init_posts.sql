@@ -9,5 +9,6 @@ CREATE TABLE IF NOT EXISTS posts (
   created_by TEXT,
   updated_by TEXT,
   created_at INTEGER,
-  updated_at INTEGER
+  updated_at INTEGER,
+  pinned INTEGER -- place among the pinned projects, NULL when not pinned
 );

@@ -124,6 +124,7 @@
 	li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding: 0.75rem 0; border-top: 1px solid var(--color-border); }
 	p { margin: 0; font-size: var(--text-label); line-height: 1.5; color: var(--color-text-muted); }
 	.missing { color: var(--color-sun); }
+	.pinned { margin-left: 0.5rem; font-size: var(--text-label); color: var(--color-accent-alt); }
 }
 .cover { height: 3rem; border-radius: 3px; overflow: hidden; background: var(--color-surface-alt); img { width: 100%; height: 100%; object-fit: cover; } }
 .acts { display: flex; button { padding: 0.5rem; font-size: var(--text-small); text-decoration: underline; cursor: pointer; } .delete { color: var(--color-sun); } }

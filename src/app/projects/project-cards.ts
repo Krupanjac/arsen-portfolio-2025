@@ -11,22 +11,31 @@ export interface ProjectCard {
 }
 
 export interface ProjectYear {
-  /** null for projects without a date; they come last. */
+  /** null for the pinned ones, and for projects without a date, which come last. */
   year: number | null;
+  /** The group at the top. Its projects aren't repeated under their years. */
+  pinned?: boolean;
   /** One to three cards each. */
   rows: ProjectCard[][];
 }
 
-/** Projects newest first, grouped by year. */
+/** The pinned projects in their own order, then the rest newest first, grouped by year. */
 export function projectYears(posts: BlogPost[]): ProjectYear[] {
   const years = new Map<number | null, ProjectCard[]>();
-  for (const post of [...posts].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))) {
+  const pinned = posts.filter((post) => post.pinned != null).sort((a, b) => a.pinned! - b.pinned!);
+  for (const post of posts.filter((p) => p.pinned == null).sort((a, b) => (b.created_at || 0) - (a.created_at || 0))) {
     const year = post.created_at ? new Date(post.created_at * 1000).getFullYear() : null;
-    const cover = post.images?.[0] || null;
-    const card = { post, cover, ratio: cover ? 16 / 9 : 1.6, summary: firstSentence(post.description) };
-    years.set(year, [...(years.get(year) ?? []), card]);
+    years.set(year, [...(years.get(year) ?? []), toCard(post)]);
   }
-  return [...years].map(([year, cards]) => ({ year, rows: rows(cards) }));
+  return [
+    ...(pinned.length ? [{ year: null, pinned: true, rows: rows(pinned.map(toCard)) }] : []),
+    ...[...years].map(([year, cards]) => ({ year, rows: rows(cards) })),
+  ];
+}
+
+function toCard(post: BlogPost): ProjectCard {
+  const cover = post.images?.[0] || null;
+  return { post, cover, ratio: cover ? 16 / 9 : 1.6, summary: firstSentence(post.description) };
 }
 
 /** Three to a row, newest first; what is left over ends the year. */
