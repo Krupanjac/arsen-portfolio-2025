@@ -69,7 +69,7 @@ All small, independent and low-risk. Check each item against PR #8 first; some w
 |---|---|---|---|
 | BUG-1 | Theme tokens are invisible to Tailwind, so about 50 class usages produce no CSS | High | S–M |
 | BUG-3 | ✅ (PR #8) Posts are fetched two or three times per page view | Med | S |
-| BUG-4 | Hardcoded English bypasses i18n | Med | S |
+| BUG-4 | Hardcoded English bypasses i18n (Projects and its viewer ✅) | Med | S |
 | BUG-5 | `insertedId` is always `null` | Low | S |
 | BUG-6 | Dead `/api/posts/init` path and DDL on every request | Low | S |
 | BUG-7 | Markup and dead-code cleanup | Low | S |
@@ -112,7 +112,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
 | PERF-4 | ✅ (PR #8) Load and subset fonts properly | Low | S |
 | A11Y-1 | Reduced motion everywhere | High | M |
-| A11Y-3 | Accessible dialogs (role, focus trap, focus return) | Med | M |
+| A11Y-3 | Accessible dialogs (role, focus trap, focus return); project viewer ✅ | Med | M |
 | A11Y-4 | Screen-reader-safe typing effect and tooltips | Med | S |
 | A11Y-5 | One `<h1>` and a proper heading outline | Low | S |
 | SEC-4 | Security headers (`public/_headers`), starting with CSP in report-only | Med | M |
@@ -169,7 +169,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 **BUG-4: Hardcoded English.** Med · S
 - **Evidence:**
   - `experience.component.html:44` reads "No experience experience entries yet." (with a typo).
-  - `projects.component.html:36` has "No project posts available yet.", and the card has an "Open" label.
+  - ✅ Projects and the project viewer: every label, image count and date now comes from the catalogs or `Intl` (the `month` pipe).
   - `tech-stack-wheel.component.html:26` has the ring hint.
   - The nav's Dashboard has "Signed in as" and "Sign out".
   - `blog-list` and the `alert()` calls in the nav and the admin editor are also English-only.
@@ -340,8 +340,9 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Fix:** remove all three globally, and use `select-none` only on decorative elements.
 
 **A11Y-3: Dialogs.** Med · M
-- **Evidence:** the Dashboard, resume viewer and project viewer have no `role="dialog"` or `aria-modal`, no focus trap, and don't return focus when they close. There are zero such attributes in the templates.
-- **Fix:** use `@angular/cdk/dialog`, or one shared dialog primitive.
+- **Evidence:** the Dashboard and the resume viewer have no `role="dialog"` or `aria-modal`, no focus trap, and don't return focus when they close.
+- ✅ The project viewer is a native modal `<dialog>`: named by its title, inert page behind it, Tab wraps inside, focus returns to the card.
+- **Fix:** move the other two to `<dialog>` the same way (`blog-modal.component.ts`).
 
 **A11Y-4: Typing effect and tooltips.** Med · S
 - **Evidence:**

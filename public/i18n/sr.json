@@ -185,10 +185,24 @@
   },
   "PROJECTS": {
     "LABEL": "Projekti/>",
+    "TITLE": "Arhiva projekata",
     "EMPTY": {
       "TITLE": "Ovde još nema objava",
       "BODY": "Tekstovi se dodaju kako rad postaje deljiv — alati za teren, eksperimenti sa šejderima i poneki post-mortem optimizacije. U međuvremenu, izvorni kod većine toga je javan.",
       "CTA": "Pogledaj repozitorijume"
+    },
+    "FAILED": {
+      "TITLE": "Projekti se nisu učitali",
+      "BODY": "Server nije odgovorio. Pokušaj ponovo ili pogledaj izvorni kod na GitHub-u.",
+      "RETRY": "Pokušaj ponovo"
+    },
+    "VIEWER": {
+      "CLOSE": "Zatvori projekat",
+      "PREVIOUS": "Prethodna slika",
+      "NEXT": "Sledeća slika",
+      "IMAGE_N": "Slika {{n}} od {{total}}",
+      "IMAGE_ALT": "{{title}}, slika {{n}} od {{total}}",
+      "FULL_SIZE": "Otvori sliku u punoj veličini"
     }
   },
   "EXPERIENCE": {

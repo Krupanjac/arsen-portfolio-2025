@@ -1,195 +1,153 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnDestroy, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MarkdownPipe } from '../shared/markdown.pipe';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { MarkdownBodyComponent } from '../shared/markdown-body.component';
+import { MonthPipe } from '../shared/month.pipe';
+import { ReliefComponent } from '../shared/relief.component';
 import { BlogPost } from '../blog.service';
 import { ImagekitService } from '../imagekit.service';
-import { trigger, transition, style, animate } from '@angular/animations';
 
+const SWIPE = 50; // px
+
+/**
+ * Project viewer: the images on a stage, the write-up beside them. A native modal <dialog>:
+ * the browser gives it the role, makes the page behind it inert and handles Escape. It is
+ * open for as long as it exists; the parent creates it with a post and removes it on `closeModal`.
+ */
 @Component({
   selector: 'app-blog-modal',
   standalone: true,
-  imports: [CommonModule, MarkdownPipe],
+  imports: [TranslateModule, MarkdownBodyComponent, MonthPipe, ReliefComponent],
   templateUrl: './blog-modal.component.html',
   styleUrls: ['./blog-modal.component.scss'],
-  animations: [
-    trigger('modalAnimation', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'scale(0.95)' }),
-        animate('200ms ease-out', style({ opacity: 1, transform: 'scale(1)' }))
-      ]),
-      transition(':leave', [
-        animate('200ms ease-in', style({ opacity: 0, transform: 'scale(0.95)' }))
-      ])
-    ])
-  ]
 })
-export class BlogModalComponent implements OnChanges, OnDestroy {
-  @Input() post: BlogPost | null = null;
-  @Input() visible: boolean = false;
+export class BlogModalComponent implements AfterViewInit, OnDestroy {
+  @Input({ required: true }) post!: BlogPost;
+  /** The first image as the page already has it, and its shape: shown until the large one arrives. */
+  @Input() preview = '';
+  @Input() previewRatio = 16 / 9;
+  /** Gets the focus back; otherwise whatever had it when the viewer opened does. */
+  @Input() returnFocusTo: HTMLElement | null = null;
   @Output() closeModal = new EventEmitter<void>();
+  /** The dialog is on screen, with its first image in place. */
+  @Output() opened = new EventEmitter<void>();
 
-  currentImageIndex: number = 0;
-  private _savedScrollY: number = 0;
-  // Measured natural size of the current image
-  private naturalWidth: number | null = null;
-  private naturalHeight: number | null = null;
-  // Computed display box size to fit viewport
-  imageBox = { width: 0, height: 0 };
-  // Touch/swipe support
-  private touchStartX: number | null = null;
-  private touchStartY: number | null = null;
-  private readonly swipeThreshold = 50; // px
+  @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild('title') private title!: ElementRef<HTMLElement>;
 
-  constructor(private imagekitService: ImagekitService) {}
+  index = 0;
+  /** The image whose full size has arrived. */
+  loaded = '';
+  /** A press that starts in the text and ends outside is a selection, not a wish to close. */
+  pressedOutside = false;
+  private ratios = new Map<string, number>();
+  private touch: { x: number; y: number } | null = null;
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['visible']) {
-      if (this.visible) {
-        this.lockScroll();
-  // compute an initial image box size
-  setTimeout(() => this.updateImageBox());
-      } else {
-        this.unlockScroll();
-      }
-    }
+  constructor(private imagekit: ImagekitService, private translate: TranslateService) {}
+
+  get images(): string[] {
+    return this.post.images ?? [];
+  }
+
+  get current(): string {
+    return this.images[this.index];
+  }
+
+  get lang(): string {
+    return this.translate.getCurrentLang();
+  }
+
+  get ratio(): number {
+    return this.ratios.get(this.current) ?? (this.index === 0 ? this.previewRatio : 16 / 9);
+  }
+
+  ngAfterViewInit(): void {
+    this.returnFocusTo ??= document.activeElement as HTMLElement | null;
+    // The page is locked in place, not pinned with position: fixed: the scroll position
+    // drives the renderer and the nav behind the viewer, and it must not jump to 0.
+    document.documentElement.style.overflow = 'hidden';
+    this.dialog.nativeElement.showModal();
+    this.title.nativeElement.focus({ preventScroll: true });
+    this.opened.emit();
   }
 
   ngOnDestroy(): void {
-    this.unlockScroll();
+    document.documentElement.style.overflow = '';
+    // Closed first: while it is modal, nothing outside it can take the focus.
+    this.dialog?.nativeElement.close();
+    this.returnFocusTo?.focus({ preventScroll: true });
   }
 
-  @HostListener('document:keydown', ['$event'])
-  onKeyDown(event: KeyboardEvent): void {
-    if (!this.visible) return;
+  // Closing -----------------------------------------------------------------
 
-    switch (event.key) {
-      case 'Escape':
-        this.close();
-        break;
-      case 'ArrowLeft':
-        this.prevImage();
-        break;
-      case 'ArrowRight':
-        this.nextImage();
-        break;
-    }
-  }
-
-  @HostListener('window:resize')
-  onResize() {
-    this.updateImageBox();
-  }
-
-  close(): void {
+  onCancel(event: Event): void {
+    event.preventDefault(); // the parent closes it, with the way back to the card
     this.closeModal.emit();
   }
 
-  nextImage(): void {
-    if (this.post?.images && this.currentImageIndex < this.post.images.length - 1) {
-      this.currentImageIndex++;
-      // reset size; will recompute on load
-      this.naturalWidth = this.naturalHeight = null;
+  onDialogClick(event: MouseEvent): void {
+    if (this.pressedOutside && event.target === this.dialog.nativeElement) this.closeModal.emit();
+  }
+
+  // Images ------------------------------------------------------------------
+
+  show(index: number): void {
+    const count = this.images.length;
+    if (count) this.index = (index + count) % count;
+  }
+
+  image(url: string, width: number): string {
+    return url.includes('ik.imagekit.io')
+      ? this.imagekit.getImageUrl(url, [{ w: `${width},c-at_max` }, { q: 82 }, { f: 'auto' }])
+      : url;
+  }
+
+  srcset(url: string): string | null {
+    return url.includes('ik.imagekit.io')
+      ? [640, 1000, 1600, 2200].map((width) => `${this.image(url, width)} ${width}w`).join(', ')
+      : null;
+  }
+
+  /** What stands in for the image until it loads. */
+  placeholder(url: string): string {
+    const src = (this.index === 0 && this.preview) || (this.images.length > 1 ? this.image(url, 160) : '');
+    return src ? `url("${src.replace(/["\\]/g, '\\$&')}")` : 'none';
+  }
+
+  measure(url: string, event: Event): void {
+    const { naturalWidth, naturalHeight } = event.target as HTMLImageElement;
+    if (naturalWidth && naturalHeight) this.ratios.set(url, naturalWidth / naturalHeight);
+  }
+
+  // Input -------------------------------------------------------------------
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (this.images.length < 2) return;
+      event.preventDefault();
+      this.show(this.index + (event.key === 'ArrowRight' ? 1 : -1));
+    } else if (event.key === 'Tab') {
+      this.keepFocusInside(event);
     }
   }
 
-  prevImage(): void {
-    if (this.currentImageIndex > 0) {
-      this.currentImageIndex--;
-      this.naturalWidth = this.naturalHeight = null;
-    }
+  /** Wraps Tab at both ends, so it doesn't leave for the browser's own controls. */
+  private keepFocusInside(event: KeyboardEvent): void {
+    const stops = Array.from(this.dialog.nativeElement.querySelectorAll<HTMLElement>('a[href], button, [tabindex="0"]'));
+    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    event.preventDefault();
+    (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
   }
 
-  goToImage(index: number): void {
-    if (!this.post?.images) return;
-    if (index < 0 || index >= this.post.images.length) return;
-    this.currentImageIndex = index;
-    this.naturalWidth = this.naturalHeight = null;
+  onTouchStart(event: TouchEvent): void {
+    this.touch = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
   }
 
-  // Get responsive image URLs for modal display
-  getModalImageUrls(imageUrl: string) {
-    if (!imageUrl) return { src: '', srcset: '', sizes: '' };
-    // If it's already an ImageKit URL, use the service to generate responsive version
-    if (imageUrl.includes('ik.imagekit.io')) {
-      return this.imagekitService.getModalImageUrls(imageUrl);
-    }
-    // Otherwise return the original URL
-    return { src: imageUrl, srcset: '', sizes: '' };
-  }
-
-  // Thumbnail URL (smaller, optimized)
-  getThumbUrl(imageUrl: string): string {
-    if (!imageUrl) return '';
-    if (imageUrl.includes('ik.imagekit.io')) {
-      return this.imagekitService.getPreviewImageUrls(imageUrl, { width: 160, height: 100, quality: 60 });
-    }
-    return imageUrl;
-  }
-
-  // On image load, capture natural size and compute display size
-  onImageLoad(e: Event) {
-    const img = e.target as HTMLImageElement;
-    if (!img) return;
-    this.naturalWidth = img.naturalWidth || null;
-    this.naturalHeight = img.naturalHeight || null;
-    this.updateImageBox();
-  }
-
-  // Calculate the image box to match the image aspect while fitting viewport
-  private updateImageBox() {
-    // Fallbacks if we don't yet know natural dims
-    const nw = this.naturalWidth ?? 1280;
-    const nh = this.naturalHeight ?? 720;
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-    // Modal padding/margins approximations
-    const maxW = Math.min(vw * 0.85, 1100);
-    const maxH = Math.min(vh * 0.7, 900);
-    const scale = Math.min(maxW / nw, maxH / nh, 1);
-    this.imageBox.width = Math.floor(nw * scale);
-    this.imageBox.height = Math.floor(nh * scale);
-  }
-
-  // Touch handlers for swipe navigation
-  onTouchStart(e: TouchEvent) {
-    if (e.touches.length !== 1) return;
-    this.touchStartX = e.touches[0].clientX;
-    this.touchStartY = e.touches[0].clientY;
-  }
-  onTouchEnd(e: TouchEvent) {
-    if (this.touchStartX == null || this.touchStartY == null) return;
-    const dx = (e.changedTouches[0]?.clientX || 0) - this.touchStartX;
-    const dy = (e.changedTouches[0]?.clientY || 0) - this.touchStartY;
-    // Only treat as swipe if mostly horizontal
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > this.swipeThreshold) {
-      if (dx < 0) this.nextImage(); else this.prevImage();
-    }
-    this.touchStartX = this.touchStartY = null;
-  }
-
-  onOverlayClick(event: Event): void {
-    if (event.target === event.currentTarget) {
-      this.close();
-    }
-  }
-
-  private lockScroll(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined') return;
-    try {
-      this._savedScrollY = window.scrollY || window.pageYOffset || 0;
-      document.body.style.top = `-${this._savedScrollY}px`;
-      document.body.classList.add('modal-open');
-    } catch {}
-  }
-
-  private unlockScroll(): void {
-    if (typeof document === 'undefined' || typeof window === 'undefined') return;
-    try {
-      document.body.classList.remove('modal-open');
-      const y = this._savedScrollY || 0;
-      document.body.style.top = '';
-      window.scrollTo(0, y);
-      this._savedScrollY = 0;
-    } catch {}
+  onTouchEnd(event: TouchEvent): void {
+    if (!this.touch) return;
+    const dx = event.changedTouches[0].clientX - this.touch.x;
+    const dy = event.changedTouches[0].clientY - this.touch.y;
+    this.touch = null;
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) this.show(this.index + (dx < 0 ? 1 : -1));
   }
 }

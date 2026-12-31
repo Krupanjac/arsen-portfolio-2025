@@ -1,0 +1,75 @@
+app-markdown-body {
+  display: block;
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+  user-select: text;
+
+  > div > :first-child { margin-top: 0; }
+  p, ul, ol, pre, table, blockquote { margin: 1rem 0 0; }
+  strong { font-weight: 600; color: var(--color-text); }
+
+  .md-h1, .md-h2, .md-h3, .md-h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+  /* `#` repeats the project's name; under the real title it reads as a subtitle. */
+  .md-h1 { margin: 2.5rem 0 0; font-size: 1.1875rem; font-weight: 500; color: var(--color-text-muted); }
+  .md-h2 { margin: 2.75rem 0 0; font-size: 1.4375rem; }
+  .md-h3 { margin: 2rem 0 0; font-size: 1.1875rem; }
+  .md-h4 { margin: 1.5rem 0 0; font-size: var(--text-body); }
+  :is(.md-h1, .md-h2, .md-h3, .md-h4) + * { margin-top: 0.625rem; }
+  .md-h1 + .md-h2 { margin-top: 1.75rem; }
+
+  a {
+    color: var(--color-accent-alt);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    &:hover { text-decoration-thickness: 2px; }
+  }
+
+  ul, ol { padding-left: 1.25rem; }
+  ul { list-style: none; }
+  ol { list-style: decimal; }
+  li { position: relative; margin-top: 0.375rem; }
+  li > :is(ul, ol) { margin-top: 0; }
+  ul > li::before {
+    content: '';
+    position: absolute;
+    left: -1.125rem;
+    top: 0.62em;
+    width: 0.375rem;
+    height: 0.375rem;
+    background: var(--color-accent-alt);
+  }
+  ul ul > li::before { height: 1px; top: 0.82em; width: 0.5rem; background: var(--color-text-faint); }
+
+  /* Between two parts a divider is a pause; before a heading, the heading is enough. */
+  hr { width: 3rem; margin: 2rem 0; border: 0; border-top: 1px solid var(--color-border-strong); }
+  hr:has(+ :is(.md-h1, .md-h2)) { display: none; }
+  hr + * { margin-top: 0; }
+  hr + .md-h2 { margin-top: 2.75rem; }
+
+  code { font-family: var(--font-mono); font-size: 0.86em; color: var(--color-text); background: color-mix(in srgb, var(--color-text) 7%, transparent); padding: 0.12em 0.35em; border-radius: 4px; }
+  pre {
+    padding: 1rem 1.125rem;
+    overflow-x: auto;
+    font-size: var(--text-label);
+    line-height: 1.6;
+    background: color-mix(in srgb, var(--color-text) 5%, transparent);
+    border-radius: var(--radius-plate);
+    code { padding: 0; background: none; font-size: inherit; }
+  }
+  blockquote { padding-left: 1rem; border-left: 2px solid var(--color-accent-alt); }
+  img { max-width: 100%; height: auto; border-radius: var(--radius-plate); }
+  table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: var(--text-small); }
+  :is(th, td) { padding: 0.4rem 1rem 0.4rem 0; text-align: left; border-bottom: 1px solid var(--color-border); }
+  th { color: var(--color-text); font-weight: 600; }
+}

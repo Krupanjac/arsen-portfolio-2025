@@ -1,62 +1,107 @@
-<div class="grid min-h-[70vh] grid-cols-[1fr] md:grid-cols-[20%_1fr]">
-  <!-- Mobile label under nav -->
-  <div class="md:hidden pt-14 px-4 pb-2 border-b border-divider">
+<!-- Mobile label under nav -->
+<div class="section-label-row md:hidden border-b border-divider">
   <p class="section-label"><span appTerminalTyping data-i18n-key="PROJECTS.LABEL">{{ 'PROJECTS.LABEL' | translate }}</span></p>
-  </div>
-  <!-- Left rail with vertical line -->
-  <app-rail [textClass]="'section-label whitespace-nowrap'">
-  <span appTerminalTyping data-i18n-key="PROJECTS.LABEL">{{ 'PROJECTS.LABEL' | translate }}</span>
+</div>
+
+<div class="section-grid">
+  <app-rail textClass="section-label whitespace-nowrap">
+    <span appTerminalTyping data-i18n-key="PROJECTS.LABEL">{{ 'PROJECTS.LABEL' | translate }}</span>
   </app-rail>
-  <!-- Projects grid -->
-  <div class="flex justify-center items-start py-10 px-4">
-    <div #grid class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-[92%] sm:w-[80%] md:w-[90%] mx-auto">
-      <div *ngFor="let post of blogPosts" class="project-card group border border-divider/60 rounded-xl overflow-hidden bg-gradient-to-br from-surface/60 via-surface/40 to-surface-alt/30 backdrop-blur-sm relative cursor-pointer transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-accent/60" (click)="openModal(post)">
-        <div class="relative aspect-video overflow-hidden">
-          <img *ngIf="post.images && post.images.length > 0" [src]="getPreviewImageUrl(post.images[0])" [alt]="post.title" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-70 group-hover:opacity-90 transition-opacity"></div>
-        </div>
-        <div class="p-4">
-          <h3 class="text-base font-semibold mb-1 line-clamp-1 text-primary group-hover:text-accent transition-colors">{{ post.title }}</h3>
-          <!-- Show tags instead of description -->
-          <div class="flex flex-wrap gap-1 mb-2">
-            <span *ngFor="let tag of (post.tags || []).slice(0,4)" class="px-2 py-0.5 bg-accent/80 text-white text-[10px] rounded-full tracking-wide uppercase">{{ tag }}</span>
-            <span *ngIf="post.tags && post.tags.length>4" class="px-2 py-0.5 bg-accent/40 text-white text-[10px] rounded-full">+{{ post.tags.length-4 }}</span>
+  <header class="archive-head">
+    <h2 class="section-title"><span appTerminalTyping data-i18n-key="PROJECTS.TITLE">{{ 'PROJECTS.TITLE' | translate }}</span></h2>
+  </header>
+</div>
+
+<!-- The archive runs down the rail: each year sits on it and stays in view while its projects pass. -->
+<div #archive [attr.aria-busy]="state === 'loading'">
+  @switch (state) {
+    @case ('ready') {
+      @for (group of years; track group.year; let i = $index) {
+        <section class="section-grid year" [attr.aria-labelledby]="group.year ? 'projects-' + group.year : null">
+          <div class="rail-cell">
+            @if (group.year) {
+              <h3 class="rail-mark" [id]="'projects-' + group.year">{{ group.year }}</h3>
+            }
           </div>
-          <div class="flex justify-between items-center text-[10px] text-faint">
-            <!-- created_at is stored as epoch seconds; multiply by 1000 for Angular date pipe -->
-            <span *ngIf="post.created_at">{{ (post.created_at * 1000) | date:'mediumDate' }}</span>
-            <span class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity text-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9.4 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9.4a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09c0 .69.4 1.31 1 1.51.61.21 1.28.05 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06c-.38.54-.54 1.21-.33 1.82.21.61.83 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.69 0-1.31.4-1.51 1Z"/></svg>Open</span>
+          <div class="year__rows">
+            @for (row of group.rows; track row[0].post.id) {
+              <div class="row" [class.row--solo]="row.length === 1" [style.--row]="rowRatio(row)">
+                @for (card of row; track card.post.id) {
+                  <article class="card" [style.--ratio]="card.ratio">
+                    <div class="plate">
+                      @if (card.cover; as cover) {
+                        <img class="plate__blur" [src]="image(cover, 64)" alt="" />
+                        <img class="plate__img" [src]="image(cover, 800)" [attr.srcset]="srcset(cover)" sizes="(min-width: 768px) 40vw, 92vw"
+                             alt="" loading="lazy" decoding="async" />
+                      } @else {
+                        <app-relief [seed]="card.post.title" />
+                      }
+                    </div>
+                    <div class="caption">
+                      <h4 class="caption__title">
+                        <button #button type="button" class="caption__open" aria-haspopup="dialog" (click)="openProject(card, button)">{{ card.post.title }}</button>
+                      </h4>
+                      @if (card.summary) { <p class="caption__text">{{ card.summary }}</p> }
+                      <p class="caption__meta">
+                        <span>{{ card.post.tags?.join(', ') }}</span>
+                        <span class="caption__month">{{ card.post.created_at | month: lang }}</span>
+                      </p>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
           </div>
+        </section>
+      }
+    }
+
+    @case ('loading') {
+      <div class="section-grid year" aria-hidden="true">
+        <div class="rail-cell"></div>
+        <div class="year__rows">
+          @for (row of placeholders; track $index) {
+            <div class="row" [class.row--solo]="row.length === 1" [style.--row]="rowRatio(row)">
+              @for (card of row; track $index) {
+                <div class="card" [style.--ratio]="card.ratio">
+                  <div class="plate"></div>
+                  <div class="caption caption--blank"></div>
+                </div>
+              }
+            </div>
+          }
         </div>
-        <div class="absolute inset-0 ring-1 ring-inset ring-accent/0 group-hover:ring-accent/30 rounded-xl pointer-events-none transition-colors"></div>
       </div>
-      
-      <!-- Empty state. A section that renders as one grey sentence in the
-           middle of a full viewport reads as a broken page, not an empty one. -->
-      <div *ngIf="blogPosts.length === 0" class="col-span-full flex flex-col items-start gap-4 py-14 border-t border-[var(--color-border)]">
-        <svg class="w-9 h-9 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z" />
-          <path d="m3 12 9 4.5L21 12" />
-          <path d="m3 16.5 9 4.5 9-4.5" />
-        </svg>
-        <h3 class="font-display text-xl font-semibold tracking-tight text-primary">{{ 'PROJECTS.EMPTY.TITLE' | translate }}</h3>
-        <p class="max-w-[52ch] text-sm leading-relaxed text-secondary">{{ 'PROJECTS.EMPTY.BODY' | translate }}</p>
-        <a href="https://github.com/Krupanjac" target="_blank" rel="noopener noreferrer"
-           class="mt-1 inline-flex items-center gap-2 font-mono text-sm text-accent hover:underline underline-offset-4">
-          {{ 'PROJECTS.EMPTY.CTA' | translate }}
-          <span aria-hidden="true">&#8599;</span>
-        </a>
+    }
+
+    @default {
+      <div class="section-grid year">
+        <div class="rail-cell"></div>
+        <div class="year__rows notice">
+          <h3 class="notice__title">{{ (state === 'failed' ? 'PROJECTS.FAILED.TITLE' : 'PROJECTS.EMPTY.TITLE') | translate }}</h3>
+          <p class="notice__text">{{ (state === 'failed' ? 'PROJECTS.FAILED.BODY' : 'PROJECTS.EMPTY.BODY') | translate }}</p>
+          <p class="notice__actions">
+            @if (state === 'failed') {
+              <button type="button" class="notice__action" (click)="load()">{{ 'PROJECTS.FAILED.RETRY' | translate }}</button>
+            }
+            <a class="notice__action" href="https://github.com/Krupanjac" target="_blank" rel="noopener noreferrer">{{ 'PROJECTS.EMPTY.CTA' | translate }}</a>
+          </p>
+        </div>
       </div>
-    </div>
-  </div>
+    }
+  }
 </div>
 
 <!-- Project viewer. Its code (the markdown renderer and sanitizer, mostly) loads when a
-     pointer reaches the grid or a card is opened. -->
-@defer (when modalVisible; prefetch on hover(grid); prefetch on interaction(grid)) {
-  <app-blog-modal
-    [post]="selectedPost"
-    [visible]="modalVisible"
-    (closeModal)="closeModal()">
-  </app-blog-modal>
+     pointer reaches the archive or a card is opened. -->
+@defer (when open; prefetch on hover(archive); prefetch on interaction(archive)) {
+  @if (open; as current) {
+    <app-blog-modal
+      [post]="current.card.post"
+      [preview]="current.preview"
+      [previewRatio]="current.card.ratio"
+      [returnFocusTo]="current.button"
+      (opened)="onViewerOpened()"
+      (closeModal)="closeProject()" />
+  }
 }

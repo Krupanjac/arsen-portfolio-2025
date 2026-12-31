@@ -34,7 +34,7 @@ src/app/layout/              page chrome: nav (scroll-spy, theme, language, Dash
 src/app/gfx/                 WebGL2 engine (context, shaders, frame timer, resolution scaler, render loop), palette.ts,
                              gpu-surface + frame-hud wrappers, shaders/*.frag.ts
 src/app/{home,experience,projects,about,contact}/   one folder per section
-src/app/shared/              appTerminalTyping, appTooltip, markdown pipes
+src/app/shared/              appTerminalTyping, appTooltip, markdown and month pipes, app-markdown-body, app-relief
 src/app/*.service.ts         BlogService (/api/posts), ImagekitService, PlayStateService, AuthService (unused)
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules
 src/testing/                 provideTestDeps() for component specs

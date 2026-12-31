@@ -12,6 +12,34 @@
   --font-body: 'Kpx Sans', 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, 'Cascadia Code', monospace;
 
+  /* Scale for everything below the hero. Type steps up by about 1.25 from the
+     17px body; the clamps run from a 390px phone to a 1500px desktop. Nothing
+     is set smaller than --text-label. */
+  --text-label: 0.8125rem;                                   /* 13: mono labels, dates, counters, tags */
+  --text-small: 0.9375rem;                                   /* 15: captions and secondary copy */
+  --text-body: 1.0625rem;                                    /* 17: paragraphs */
+  --text-lede: clamp(1.125rem, 1.04rem + 0.36vw, 1.375rem);  /* 18-22: the sentence under a section title */
+  --text-item: clamp(1.25rem, 1.18rem + 0.3vw, 1.4375rem);   /* 20-23: a project, a role, a capability */
+  --text-head: clamp(1.625rem, 1.43rem + 0.85vw, 2.25rem);   /* 26-36: a dialog's title, a year on the rail */
+  --text-title: clamp(2.125rem, 1.6rem + 2.15vw, 3.5rem);    /* 34-56: every section title */
+
+  /* Space. Three distances: between sections, between the blocks of one
+     section, and between the items of one block. */
+  --space-section: clamp(4rem, 3.1rem + 3.7vw, 6.5rem);
+  --space-block: clamp(2.5rem, 2rem + 2vw, 4rem);
+  --space-item: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+
+  /* Widths and controls */
+  --measure: 62ch;
+  --rail: 20%;
+  --nav-height: 4rem;        /* what a sticky element has to clear */
+  --gutter: 1.25rem;         /* content inset on a phone; wider beside the rail, see .section-body */
+  --content-max: 88rem;
+  --control: 2.75rem;        /* 44px: buttons */
+  --radius-plate: 4px;
+  --radius-control: 10px;
+  --radius-sheet: 14px;
+
   /* Light theme defaults — darker, non-gray text & stronger dividers for white backgrounds */
   --color-bg: #ffffff; /* plain white page background */
   --color-bg-alt: #fbfdff; /* subtle off-white */
@@ -28,6 +56,7 @@
   --color-accent-rgb: 72 34 104;
   --color-accent-alt: #5d2f8a;
   --color-accent-fill: var(--color-accent); /* under white text: buttons */
+  --color-stage: #e9e6f3; /* what an image is laid out on: no pure white, so white screenshots keep an edge */
   --color-terminal-bg: #000000e6;
   --color-terminal-green: #00ff00;
   --color-terminal-directive: #000000; /* typing cursor (light theme): black */
@@ -49,6 +78,13 @@
   --gfx-mist: #f1ecfb;
   --gfx-ink: var(--color-accent);
   --gfx-ink-alt: #a23b72;
+
+  /* Relief sheets (shared/relief): tint by elevation, valley to summit. */
+  --relief-low: #c3bbe6;
+  --relief-mid: #ddcfe9;
+  --relief-high: #fbeae4;
+  --relief-light: rgb(255 255 255 / 0.75);
+  --relief-shade: rgb(62 38 104 / 0.3);
 }
 
 :root[data-theme='dark'] {
@@ -70,6 +106,7 @@
   --color-accent-alt: #a78bfa;
   --color-accent-fill: #7c3aed; /* white on the accent itself is only 4.2:1 */
   --glow-accent: 0 0 10px rgba(var(--color-accent-rgb)/0.6), 0 0 24px rgba(var(--color-accent-rgb)/0.35);
+  --color-stage: #08090f;
   /* Terminal-typing: white text in dark mode */
   --color-terminal-directive: #ffffff;
 
@@ -86,6 +123,12 @@
   --gfx-mist: #4b3fb0;
   --gfx-ink: var(--color-accent-alt);
   --gfx-ink-alt: #f9a8d4;
+
+  --relief-low: #10142f;
+  --relief-mid: #41307f;
+  --relief-high: #c9799f;
+  --relief-light: rgb(214 188 255 / 0.28);
+  --relief-shade: rgb(3 3 12 / 0.55);
 }
 
 /* Global resets and custom styles */
@@ -300,6 +343,52 @@ body.modal-open {
   text-wrap: balance;
 }
 
+/* Section layout: the rail on the left from 768px up, content beside it.
+   .section-grid lays out one stretch of the page; stack several and the rail
+   stays one line. .rail-cell is the rail's side of a stretch and .rail-mark a
+   value on it (a year): it stays in view while its stretch passes, with a tick
+   across the line. On a phone the mark is a heading above the content. */
+.section-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.section-label-row { padding: 3.5rem var(--gutter) 0.5rem; }
+
+.rail-mark {
+  margin: 0;
+  padding: 0 var(--gutter) var(--space-item);
+  font-family: var(--font-display);
+  font-size: var(--text-head);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+@media (min-width: 768px) {
+  :root { --gutter: calc(0.9rem + 5%); }
+  .section-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
+  .rail-cell { border-right: 2px solid rgb(0 0 0 / 0.85); }
+  :root[data-theme='dark'] .rail-cell { border-color: rgb(255 255 255 / 0.12); }
+  .rail-mark {
+    position: sticky;
+    top: calc(var(--nav-height) + 1.5rem);
+    padding: 0 1.125rem 0 0;
+    text-align: right;
+  }
+  .rail-mark::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 1px);
+    right: -8px;
+    width: 14px;
+    height: 2px;
+    background: var(--color-accent-alt);
+  }
+}
+
 /* Content sections sit above the fixed renderer canvas. */
 main, section { position: relative; z-index: 1; }
 
@@ -312,6 +401,18 @@ main, section { position: relative; z-index: 1; }
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* A project's plate and the viewer's image are one element while the viewer opens or
+   closes (projects.component.ts), so the two pictures crop into each other. */
+::view-transition-group(project-plate) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1);
+}
+::view-transition-old(project-plate),
+::view-transition-new(project-plate) {
+  height: 100%;
+  object-fit: cover;
 }
 
 @media (prefers-reduced-motion: reduce) {

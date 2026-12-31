@@ -185,10 +185,24 @@
   },
   "PROJECTS": {
     "LABEL": "Projects/>",
+    "TITLE": "Project archive",
     "EMPTY": {
       "TITLE": "Nothing published here yet",
       "BODY": "Write-ups are added as work becomes shareable — terrain tooling, shader experiments, and the odd optimisation post-mortem. The source for most of it is public in the meantime.",
       "CTA": "Browse the repositories"
+    },
+    "FAILED": {
+      "TITLE": "The projects didn't load",
+      "BODY": "The server didn't answer. Try again, or see the source on GitHub.",
+      "RETRY": "Try again"
+    },
+    "VIEWER": {
+      "CLOSE": "Close project",
+      "PREVIOUS": "Previous image",
+      "NEXT": "Next image",
+      "IMAGE_N": "Image {{n}} of {{total}}",
+      "IMAGE_ALT": "{{title}}, image {{n}} of {{total}}",
+      "FULL_SIZE": "Open the full-size image"
     }
   },
   "EXPERIENCE": {

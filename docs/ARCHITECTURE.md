@@ -50,7 +50,7 @@ flowchart LR
 | `src/app/{home,experience,projects,about,contact}/` | One folder per page section |
 | `src/app/{admin-editor,login,blog-modal,resume-modal}/` | Dialog content: CMS editor, login form, project viewer, resume viewer |
 | `src/app/{admin,blog-list}/`, `auth.guard.ts`, `auth.service.ts` | Routed pages that never render, because there is no router outlet (see below) |
-| `src/app/shared/` | Directives and pipes: `appTerminalTyping`, `appTooltip`, `markdown`, `markdownInline` |
+| `src/app/shared/` | Directives, pipes and small components: `appTerminalTyping`, `appTooltip`, `markdown`, `markdownInline`, `month`, `<app-markdown-body>`, `<app-relief>` |
 | `src/styles.scss` | Tailwind import, theme tokens, helper classes, global rules |
 | `src/testing/` | `provideTestDeps()` for component specs |
 | `public/` | Copied as-is to the site root: `i18n/`, `_redirects`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `Arsen_Djurdjev_Resume.pdf` |
@@ -73,7 +73,7 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 | 2 | `#home` | `HomeComponent` + `TechStackWheelComponent` | i18n `HOME.*`; tech groups are hardcoded in `tech-stack-wheel.component.ts` |
 | 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
 | 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first |
-| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'` |
+| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
 | 6 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
 | 7 | `#contact` | `ContactComponent`, a terminal-style contact card | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
 | — | footer | `FooterComponent` | i18n `FOOTER.*` |
@@ -106,7 +106,9 @@ A help overlay lists these for 3 s after the control is pressed.
 | `GpuSurfaceComponent` (`gfx/gpu-surface`) | Wraps one `ShaderSurface` on a canvas, outside Angular's zone. Inputs `active` (start parked or running), `still` (hold the picture; `null` follows `prefers-reduced-motion`), `qualityLock`, `frameCap` and `powerPreference` (default `'default'`). Emits `ready` (capabilities), `firstFrame`, `stats` (about 6 times a second, and after each still frame) and `failed` |
 | `FrameHudComponent` (`gfx/frame-hud`) | Live frame time, FPS and a frame-history graph from the terrain surface; click to expand. Carries the renderer's play/pause button, and reads "paused" (plus "reduced motion" when that's why) instead of a stale frame rate. Goes `inert` and stops drawing while faded out. It's a fixed layer of its own (z-index 20) above the hero copy (z-10): inside the stage it sat under the copy and never got a click |
 | `TechStackWheelComponent` | Six groups on a ring (languages, frameworks, platform, tooling, AI, creative). Choosing one spawns its items as bodies in a small physics simulation driven by rAF. Labels come from `HOME.STACK.GROUPS.*.TITLE` and `HOME.STACK.ITEMS.<KEY>` |
-| `BlogModalComponent` | Project viewer: image carousel with ImageKit `srcset`, `Esc` and arrow keys, swipe, and the markdown description |
+| `ProjectsComponent` | The archive: `projectYears()` (`projects/project-cards.ts`) groups posts by year, two to a row; each year is a sticky mark on the rail. A row's plates split its width by the shape of their covers, which are read from 64 px versions before the placeholders are swapped out, so nothing reflows. `firstSentence()` takes the caption from the description without the markdown renderer. A project without images, or whose cover fails, gets an `<app-relief>`. Placeholder, empty and failed states are separate; the server renders the placeholders. Opening and closing run as a view transition in which the plate and the viewer's image are one element (`project-plate`); without support or with reduced motion the viewer just appears |
+| `BlogModalComponent` | Project viewer, a native modal `<dialog>` that exists only while it is open. Images on a stage that keeps its size (arrow keys, swipe, thumbnails, ImageKit `srcset`), the write-up beside it as `<app-markdown-body>`. Tab wraps inside, and focus goes back to the card. It locks the page with `overflow: hidden` on `<html>`, not `position: fixed`, because the scroll position drives the renderer and the nav |
+| `ReliefComponent` (`shared/relief`) | A survey sheet generated from a seed text: value noise, marching squares and `--relief-*` tints as inline SVG. Same text, same ground. Plain arithmetic, so it also renders on the server |
 | `AboutComponent` | Uses an `IntersectionObserver` to start a staggered `triggerTyping()` across every typing directive in the section, 120 ms apart |
 | `AdminEditorComponent` | CRUD for posts. Tags are entered as comma-separated text; category is a select; `created_at` is a `datetime-local` stored as epoch seconds; multiple images upload to ImageKit; markdown preview. Experience posts drop their images on save |
 | `LoginComponent` | Injects the Turnstile script on demand (the site key is hardcoded) and keeps submit disabled until a token arrives. On success it fires a `window` `auth:login` event, which the nav listens for, and navigates to `/admin`, which ends up back at `/` (see below) |
@@ -125,7 +127,7 @@ A help overlay lists these for 3 s after the control is pressed.
 |---|---|
 | `appTerminalTyping` | When the language changes, erases and retypes the element's text with a cursor. If the element has `data-i18n-key`, it reads the new translation from `TranslateService` directly, so it doesn't race the pipe. `triggerTyping(text)` is a one-shot reveal (used by About). It works through `innerHTML`, in the browser only: on the server its per-character timers held every render open (PERF-5) |
 | `appTooltip` | Appends a fixed-position bubble to `<body>` on hover or focus and toggles it on touch. Translates its text if it looks like a key. Injects its CSS once. Sets `tabindex="0"` on its host. Follows window scroll/resize outside Angular's zone, and only while a bubble is showing |
-| `markdown` / `markdownInline` pipes | `marked` (GFM, `breaks: true`), then DOMPurify in the browser. On the server only a regex strip runs, which is weaker, so it doesn't matter today only because posts never render on the server |
+| `markdown` / `markdownInline` pipes | `marked` (GFM, `breaks: true`), then DOMPurify in the browser. Headings start at `<h3>` and keep the author's level as a class (`md-h1`…), `---` is always a divider, pasted directory trees become code blocks, and links off the site open in a new tab. `<app-markdown-body>` adds the typography. On the server only a regex strip runs, which is weaker, so it doesn't matter today only because posts never render on the server |
 | `safeUrl` pipe | `bypassSecurityTrustResourceUrl`. Only used for the static resume path |
 
 ### Services
