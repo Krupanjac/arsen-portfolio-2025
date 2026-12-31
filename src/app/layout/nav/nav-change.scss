@@ -7,7 +7,7 @@
   content: '';
   position: absolute;
   inset: 0 0 -4rem;
-  background: radial-gradient(22rem 8rem at calc(100% - var(--side, 0px) - 3rem) 0, color-mix(in srgb, var(--color-bg) 60%, transparent), transparent);
+  background: radial-gradient(15rem 6.25rem at calc(100% - var(--side, 0px) - 3rem) 0, color-mix(in srgb, var(--color-bg) 60%, transparent), transparent);
 }
 .nav--landed .nav__ground::before { opacity: 0; }
 
