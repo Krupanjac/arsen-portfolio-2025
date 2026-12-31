@@ -49,7 +49,7 @@
 
 <section id="contact" *ngIf="!playState.isPlaying">
   <!-- Rendered again in the browser: Cloudflare rewrites the email address in the served HTML
-       (Email Address Obfuscation) wherever public/_headers doesn't say no-transform, and then
+       (Email Address Obfuscation) unless functions/index.js says no-transform, and then
        this DOM doesn't match what Angular prerendered. -->
   <app-contact ngSkipHydration></app-contact>
 </section>
