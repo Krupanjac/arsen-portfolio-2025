@@ -8,8 +8,8 @@
   <span appTerminalTyping data-i18n-key="PROJECTS.LABEL">{{ 'PROJECTS.LABEL' | translate }}</span>
   </app-rail>
   <!-- Projects grid -->
-  <div class="flex justify-center items-start py-10 md:-ml-[20%] pl-4">
-    <div #grid class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-[92%] sm:w-[80%] md:w-[70%] lg:w-[60%] mx-auto">
+  <div class="flex justify-center items-start py-10 px-4">
+    <div #grid class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-[92%] sm:w-[80%] md:w-[90%] mx-auto">
       <div *ngFor="let post of blogPosts" class="project-card group border border-divider/60 rounded-xl overflow-hidden bg-gradient-to-br from-surface/60 via-surface/40 to-surface-alt/30 backdrop-blur-sm relative cursor-pointer transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-accent/60" (click)="openModal(post)">
         <div class="relative aspect-video overflow-hidden">
           <img *ngIf="post.images && post.images.length > 0" [src]="getPreviewImageUrl(post.images[0])" [alt]="post.title" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />

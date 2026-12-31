@@ -236,6 +236,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     this.translate.use(lang).subscribe({
       next: () => {
         try { localStorage.setItem('lang', lang); } catch {}
+        // Same values as the boot script in index.html.
+        document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : 'en';
         finish();
       },
       error: () => {

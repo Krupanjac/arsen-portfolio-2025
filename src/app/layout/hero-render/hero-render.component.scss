@@ -23,6 +23,15 @@
   background-image: url('/stage/hero-terrain.light.webp');
 }
 
+/* Phones see only the middle of that picture, so they get just the middle. */
+@media (max-aspect-ratio: 16 / 25) {
+  .stage { background-image: url('/stage/portrait/hero-terrain.dark.webp'); }
+
+  :host-context(html:not([data-theme='dark'])) .stage {
+    background-image: url('/stage/portrait/hero-terrain.light.webp');
+  }
+}
+
 .stage__canvas {
   position: absolute;
   inset: 0;
