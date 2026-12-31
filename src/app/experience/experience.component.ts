@@ -3,7 +3,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
 import { MonthPipe } from '../shared/month.pipe';
-import { RailComponent } from '../layout/rail/rail.component';
 import { BlogService, BlogPost } from '../blog.service';
 
 interface ExperienceYear {
@@ -15,7 +14,7 @@ interface ExperienceYear {
 @Component({
   selector: 'app-experience',
   standalone: true,
-  imports: [TranslateModule, RailComponent, TerminalTypingDirective, MonthPipe],
+  imports: [TranslateModule, TerminalTypingDirective, MonthPipe],
   templateUrl: './experience.component.html',
   styleUrls: ['./experience.component.scss']
 })

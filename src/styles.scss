@@ -34,7 +34,7 @@
   --page: 73.75rem;
   --measure: 62ch;
   --rail: max(9.5rem, 50% - var(--page) / 2);
-  --nav-height: 3.5rem;      /* what a sticky element has to clear */
+  --nav-bar: 3.5rem;         /* the nav's bar along the bottom of a phone; nothing from a tablet up */
   --gutter: 1.25rem;         /* content inset on a phone; wider beside the rail, see .section-body */
   --content-max: calc(var(--page) - 2 * var(--gutter));
   --control: 2.75rem;        /* 44px: buttons */
@@ -166,7 +166,7 @@ html, body {
 html, body,
 .bg-surface, .bg-surface-alt, .bg-alt,
 .text-accent, .text-primary, .text-secondary, .text-muted, .text-faint,
-.border-base, .border-strong, .border-divider, .rail-separator,
+.border-base, .border-strong, .border-divider,
 body::-webkit-scrollbar-thumb, .terminal-output .copyable, .cursor,
 .glow-accent {
   transition: background-color .35s ease, color .35s ease,
@@ -203,13 +203,6 @@ a{
 /* Softened through the colour: an opacity here would fade everything inside the box too. */
 .border-divider { border-color: color-mix(in srgb, var(--color-border) 85%, transparent) !important; }
 :root[data-theme='dark'] .border-divider { border-color: color-mix(in srgb, var(--color-border) 55%, transparent) !important; }
-
-/* Strong vertical rail separator with adaptive contrast */
-.rail-separator { border-color: rgba(255,255,255,0.12) !important; }
-/* Light theme: strong black divider for maximum contrast */
-:root:not([data-theme='dark']) .rail-separator { border-color: rgba(0,0,0,0.85) !important; opacity: 1; }
-/* Dark theme: subtle whitish divider */
-:root[data-theme='dark'] .rail-separator { border-color: rgba(255,255,255,0.12) !important; opacity: 1; }
 
 /* Map old utility usages ONLY in dark mode (keep default Tailwind palette in light) */
 :root[data-theme='dark'] .text-gray-800,
@@ -328,14 +321,6 @@ body.modal-open {
 .tabular { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
 
 /* Section headings across the site share one treatment. */
-.section-label {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: var(--color-text-faint);
-}
-
 .section-title {
   font-family: var(--font-display);
   margin: 0;
@@ -349,15 +334,12 @@ body.modal-open {
 
 /* Section layout: the rail on the left from 768px up, content beside it.
    .section-grid lays out one stretch of the page; stack several and the rail
-   stays one line. .rail-cell is the rail's side of a stretch and .rail-mark a
-   value on it (a year): it stays in view while its stretch passes, with a tick
-   across the line. On a phone the mark is a heading above the content. */
+   stays one line. .rail-mark is the heading of a stretch (a year); the nav lists them
+   under their section. */
 .section-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-
-.section-label-row { padding: 2.5rem var(--gutter) 0.5rem; }
 
 /* The content side. .section-head alone when the content follows in stretches of its own. */
 .section-body { padding: var(--space-section) var(--gutter); }
@@ -397,31 +379,17 @@ body.modal-open {
   color: var(--color-text);
 }
 
-/* A word on the rail instead of a year: small enough for the rail's width. */
-.rail-mark--word { font-size: var(--text-item); font-weight: 600; letter-spacing: -0.02em; }
-
 @media (min-width: 768px) {
   .facts > div { grid-template-columns: var(--facts-name, 10rem) minmax(0, 1fr); align-items: baseline; }
   :root { --gutter: clamp(1.5rem, 0.6rem + 2.4vw, 3rem); } /* not a percentage: it has to mean the same at any depth */
-  .section-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
-  .rail-cell { border-right: 2px solid rgb(0 0 0 / 0.85); }
-  :root[data-theme='dark'] .rail-cell { border-color: rgb(255 255 255 / 0.12); }
-  .rail-mark {
-    position: sticky;
-    top: calc(var(--nav-height) + 1.5rem);
-    padding: 0 1.125rem 0 0;
-    text-align: right;
-  }
-  .rail-mark::after {
-    content: '';
-    position: absolute;
-    top: calc(50% - 1px);
-    right: -8px;
-    width: 14px;
-    height: 2px;
-    background: var(--color-accent-alt);
+  /* The margin belongs to the nav, and so does the line beside it. */
+  .section-grid {
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    > * { grid-column: 2; }
   }
 }
+
+@media (max-width: 767.98px) { body { padding-bottom: calc(var(--nav-bar) + env(safe-area-inset-bottom, 0px)); } }
 
 /* Content sections sit above the fixed renderer canvas. */
 main, section { position: relative; z-index: 1; }

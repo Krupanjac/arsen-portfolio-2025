@@ -27,24 +27,17 @@ describe('NavComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('lists the sections in page order, the same on desktop and mobile (BUG-9)', () => {
-    // Page order (app.component.html): #start, #home, #resume, #experience,
-    // #projects, #about, #contact. Home and the resume bridge have no link.
-    const order = ['start', 'experience', 'projects', 'about', 'contact'];
-    const el: HTMLElement = fixture.nativeElement;
-
-    const desktop = Array.from(el.querySelectorAll('.nav__links a')).map((a) => a.getAttribute('href'));
-    expect(desktop).toEqual(order.map((id) => `#${id}`));
-
-    component.isNavOpen = true;
-    fixture.detectChanges();
-    const mobile = Array.from(el.querySelectorAll('#mobile-nav a')).map((a) => a.textContent?.trim());
-    expect(mobile).toEqual(order.map((id) => `NAV.${id.toUpperCase()}`));
+  it('lists the sections in page order, the same in the bar, the column and the dock (BUG-9)', () => {
+    // Page order (app.component.html): #start, #home, #resume, #experience, #projects,
+    // #about, #contact. The name leads back to the start; the resume bridge has no link.
+    const order = ['home', 'experience', 'projects', 'about', 'contact'].map((id) => `#${id}`);
+    for (const links of ['.bar__link', '.nav__link', '.dock__link']) {
+      const listed = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll(links), (a) => a.getAttribute('href'));
+      expect(listed).withContext(links).toEqual(order);
+    }
   });
 
   it('takes every aria-label and title from the catalogs (R8-6)', () => {
-    component.isNavOpen = true;
-    fixture.detectChanges();
     const labelled = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[aria-label], [title]'));
     expect(labelled.length).toBeGreaterThan(0);
     for (const el of labelled) {
@@ -67,84 +60,75 @@ describe('NavComponent', () => {
     expect(zones).toEqual([false]);
   });
 
-  it('re-enters the zone only when its state has to change (R8-7)', () => {
-    const scrollY = spyOnProperty(window, 'scrollY').and.returnValue(0);
-    window.dispatchEvent(new Event('scroll'));
-    const run = spyOn(TestBed.inject(NgZone), 'run').and.callThrough();
-
-    window.dispatchEvent(new Event('scroll'));
-    expect(run).not.toHaveBeenCalled();
-
-    scrollY.and.returnValue(1000);
-    window.dispatchEvent(new Event('scroll'));
-    expect(run).toHaveBeenCalled();
-    expect(component.pastHero).toBeTrue();
-
-    // Further scrolling past the hero changes nothing, so stays outside.
-    run.calls.reset();
-    scrollY.and.returnValue(1400);
-    window.dispatchEvent(new Event('scroll'));
-    expect(run).not.toHaveBeenCalled();
-  });
-
   describe('on a page', () => {
     let page: HTMLElement;
-    const header = () => (fixture.nativeElement as HTMLElement).querySelector('header')!;
-    const marked = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.nav__links [aria-current]'), (a) => a.getAttribute('href'));
-    const scrollTo = (top: number) => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const marked = (inside = '.nav__index') => Array.from(el().querySelectorAll(`${inside} [aria-current]`), (a) => a.getAttribute('href'));
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const scroll = (top: number) => {
       window.scrollTo({ top, behavior: 'instant' });
       window.dispatchEvent(new Event('scroll'));
-      fixture.detectChanges();
     };
+    const scrollTo = (top: number) => { scroll(top); fixture.detectChanges(); };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       page = document.createElement('div');
       page.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%';
-      // The hero's name at 300, then a short, a very tall and two short sections.
+      // The hero's copy at 300, then a tall, a short, a very tall and two short sections.
       page.innerHTML = `
-        <section id="start" style="height: 900px; padding-top: 300px; box-sizing: border-box"><h1 style="margin: 0">Name</h1></section>
+        <section id="start" style="height: 900px; padding-top: 300px; box-sizing: border-box"><p class="hero-eyebrow">Copy</p></section>
         <section id="home" style="height: 700px"></section>
         <section id="experience" style="height: 200px"></section>
-        <section id="projects" style="height: 6000px"></section>
+        <section id="projects" style="height: 6000px">
+          <h3 class="rail-mark" id="projects-2026">2026</h3><h3 class="rail-mark" id="projects-2025" style="margin-top: 3000px">2025</h3>
+        </section>
         <section id="about" style="height: 200px"></section>
         <section id="contact" style="height: 150px"></section>`;
       document.body.append(page);
+      // The resize observer finds the page.
+      await frame();
+      await frame();
+      await frame();
     });
     afterEach(() => {
       page.remove();
       window.scrollTo({ top: 0, behavior: 'instant' });
     });
 
-    it('marks the section under the header, however tall or short it is', () => {
-      const seen = [0, 1550, 1800, 4500, 7000].map((y) => { scrollTo(y); return marked().join(); });
-      expect(seen).toEqual(['#start', '#experience', '#projects', '#projects', '#projects']);
-      scrollTo(99999);
-      expect(marked()).toEqual(['#contact']);
+    it('marks the section being read, however tall or short it is, and none in the hero', () => {
+      const seen = [0, 900, 1550, 99999].map((y) => { scrollTo(y); return marked().join(); });
+      expect(seen).toEqual(['', '#home', '#experience', '#contact']);
     });
 
-    it('marks nothing in a section without a link', () => {
-      scrollTo(100);
-      expect(marked()).toEqual(['#start']);
-      scrollTo(1000);
-      expect(marked()).toEqual([]);
+    it('marks the year under its section, in the column and in the dock', () => {
+      scrollTo(2500);
+      expect(component.activeMark).toBe('projects-2026');
+      expect(marked('.dock')).toEqual(['#projects-2026', '#projects']);
+      scrollTo(6000);
+      expect(component.activeMark).toBe('projects-2025');
     });
 
-    it('changes where the name in the hero would reach it, and back a little later', () => {
-      const states = [150, 250, 150, 90].map((y) => { scrollTo(y); return header().classList.contains('nav--landed'); });
-      expect(states).toEqual([false, true, true, false]);
+    it('re-enters the zone only when its state has to change (R8-7)', () => {
+      scrollTo(2500);
+      const run = spyOn(TestBed.inject(NgZone), 'run').and.callThrough();
+      // Without the fixture's detectChanges(), which runs in the zone itself.
+      scroll(2600);
+      expect(run).not.toHaveBeenCalled();
+      scroll(6000);
+      expect(run).toHaveBeenCalled();
     });
 
     it('keeps its state while the dashboard pins the page', () => {
       scrollTo(3000);
       document.body.classList.add('modal-open');
       scrollTo(0);
-      expect(header().classList).toContain('nav--landed');
-      expect(marked()).toEqual(['#projects']);
+      expect(component.activeId).toBe('projects');
       document.body.classList.remove('modal-open');
     });
   });
 
   it('starts over the hero, as the server renders it', () => {
-    expect((fixture.nativeElement as HTMLElement).querySelector('header')!.classList).not.toContain('nav--landed');
+    expect((fixture.nativeElement as HTMLElement).classList).not.toContain('out');
+    expect(component.docked).toBeFalse();
   });
 });

@@ -148,6 +148,10 @@
   outline-offset: 2px;
 }
 
+/* The copy stands on the page's own grid: the margin to the left of it is the nav's. */
+.hero-copy { padding: 6rem var(--gutter) calc(var(--nav-bar) + 5rem); }
+@media (min-width: 768px) { .hero-copy { padding: 11rem var(--gutter) 5rem calc(var(--rail) + var(--gutter)); } }
+
 /* Scroll cue: a drawn rail rather than a bouncing chevron. Quieter, and it
    reads as a measurement mark, which suits the rest of the page. */
 .hero-scroll {

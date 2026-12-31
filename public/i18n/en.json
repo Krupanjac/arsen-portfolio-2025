@@ -1,16 +1,15 @@
 {
   "NAV": {
-    "START": "Start/",
-    "PROJECTS": "Projects/",
-    "EXPERIENCE": "Experience/",
-    "ABOUT": "About/",
-    "CONTACT": "Contact/",
+    "SKILLS": "Skills",
+    "PROJECTS": "Projects",
+    "EXPERIENCE": "Experience",
+    "ABOUT": "About",
+    "CONTACT": "Contact",
     "LANG": {
       "EN": "English",
       "SR": "Serbian"
     },
     "SECTIONS_LABEL": "Sections",
-    "MENU_TOGGLE": "Toggle navigation",
     "DASHBOARD_OPEN": "Open dashboard",
     "DASHBOARD_CLOSE": "Close",
     "SWITCH_TO_EN": "SR, switch language to English",
@@ -19,7 +18,6 @@
     "THEME_TO_DARK": "Switch to dark theme"
   },
   "ABOUT": {
-    "LABEL": "About/>",
     "TITLE": "I’m Arsen, a software engineer from Serbia.",
     "P1": "I write rendering and terrain code, and the tools that go with it. I also build whole web platforms, from the database up.",
     "P2": "I got into this through games. I also built up and led an Arma 3 community of more than 150 people.",
@@ -47,7 +45,6 @@
     }
   },
   "CONTACT": {
-    "LABEL": "Contact/>",
     "COMPOSE": "Compose email",
     "COMPOSE_LABEL": "Compose email to {{email}}",
     "COPY_LABEL": "Copy email address {{email}} to clipboard",
@@ -61,7 +58,6 @@
     "LOCATION_TEXT": "Belgrade, Serbia (CET), remote or hybrid"
   },
   "HOME": {
-    "LABEL": "Home/>",
     "TITLE": "What I work on",
     "SUBTITLE": "Most of it has to run in real time, on whatever computer or phone you happen to have.",
     "STACK": {
@@ -125,7 +121,6 @@
   },
   "PROJECTS": {
     "PINNED": "Pinned",
-    "LABEL": "Projects/>",
     "TITLE": "Project archive",
     "EMPTY": {
       "TITLE": "Nothing here yet",
@@ -147,7 +142,6 @@
     }
   },
   "EXPERIENCE": {
-    "LABEL": "Experience/>",
     "TITLE": "Work and education",
     "EMPTY": {
       "TITLE": "This list is empty right now",
@@ -209,7 +203,6 @@
     "SCROLL": "Scroll to content"
   },
   "FOOTER": {
-    "LABEL": "Footer/>",
     "BACK_TO_TOP": "Back to top",
     "EMAIL": "Email",
     "GITHUB": "GitHub"

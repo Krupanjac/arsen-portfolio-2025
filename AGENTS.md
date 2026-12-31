@@ -30,7 +30,7 @@ Arsen Đurđev's portfolio, **krupanjac.dev**. It's an Angular 19 single-page si
 ```
 src/app/app.component.html   the whole page: #start #home #resume #experience #projects #about #contact, then the footer
 src/app/layout/              page chrome: nav (scroll-spy, theme, language, Dashboard modal), hero, hero-render (the
-                             WebGL2 stage), play button (fullscreen renderer), rail, footer
+                             WebGL2 stage), play button (fullscreen renderer), footer
 src/app/gfx/                 WebGL2 engine (context, shaders, frame timer, resolution scaler, render loop), palette.ts,
                              gpu-surface + frame-hud wrappers, shaders/*.frag.ts
 src/app/{home,experience,projects,about,contact}/   one folder per section

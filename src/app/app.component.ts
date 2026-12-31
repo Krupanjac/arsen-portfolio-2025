@@ -12,7 +12,6 @@ import { AboutComponent } from './about/about.component';
 import { PlayStateService } from './play-state.service';
 import { VisitsService } from './visits.service';
 import { PlayButtonComponent } from './layout/play-button/play-button.component';
-import { RailComponent } from './layout/rail/rail.component';
 import { ResumeModalComponent } from './resume-modal/resume-modal.component';
 import { FooterComponent } from './layout/footer/footer.component';
 
@@ -31,7 +30,7 @@ import { FooterComponent } from './layout/footer/footer.component';
   AboutComponent,
   PlayButtonComponent,
   ResumeModalComponent,
-  RailComponent,
+  
   FooterComponent
   ],
   templateUrl: './app.component.html',

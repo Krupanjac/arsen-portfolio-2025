@@ -2,7 +2,6 @@ import { ChangeDetectorRef, Component, Inject, NgZone, OnInit, PLATFORM_ID } fro
 import { isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
-import { RailComponent } from '../layout/rail/rail.component';
 import { VisitsService } from '../visits.service';
 import { BlogService } from '../blog.service';
 import { BlogModalComponent } from '../blog-modal/blog-modal.component';
@@ -27,7 +26,7 @@ interface OpenProject {
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [TranslateModule, RailComponent, TerminalTypingDirective, ReliefComponent, MonthPipe, BlogModalComponent],
+  imports: [TranslateModule, TerminalTypingDirective, ReliefComponent, MonthPipe, BlogModalComponent],
   templateUrl: './projects.component.html',
   styleUrls: ['./projects.component.scss']
 })
