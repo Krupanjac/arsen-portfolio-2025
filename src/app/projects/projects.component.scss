@@ -9,7 +9,7 @@
    so a wide screenshot stays wide and a game window stays narrow. The height is the one
    at which they fit uncropped, within limits. */
 .row {
-  --height: clamp(23cqi, (100cqi - 2rem) / var(--row), 34cqi);
+  --height: clamp(23cqi, (100cqi - 2rem) / var(--row), 38cqi);
   display: flex;
   align-items: flex-start;
   gap: clamp(1rem, 2.6cqi, 2rem);
