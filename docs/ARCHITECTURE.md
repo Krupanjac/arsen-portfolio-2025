@@ -50,7 +50,7 @@ flowchart LR
 | `src/app/{home,experience,projects,about,contact}/` | One folder per page section |
 | `src/app/{admin-editor,login,blog-modal,resume-modal}/` | Dialog content: CMS editor, login form, project viewer, resume viewer |
 | `src/app/{admin,blog-list}/`, `auth.guard.ts`, `auth.service.ts` | Routed pages that never render, because there is no router outlet (see below) |
-| `src/app/shared/` | Directives and pipes: `appTerminalTyping`, `appTooltip`, `markdown`, `markdownInline` |
+| `src/app/shared/` | Directives, pipes and small components: `appTerminalTyping`, `appTooltip`, `markdown`, `markdownInline`, `month`, `<app-markdown-body>`, `<app-relief>` |
 | `src/styles.scss` | Tailwind import, theme tokens, helper classes, global rules |
 | `src/testing/` | `provideTestDeps()` for component specs |
 | `public/` | Copied as-is to the site root: `i18n/`, `_redirects`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `Arsen_Djurdjev_Resume.pdf` |
@@ -70,12 +70,12 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 | # | Anchor | Component | Content comes from |
 |---|---|---|---|
 | 1 | `#start` | `HeroComponent`, which mounts `HeroRenderComponent`: a fixed full-viewport WebGL2 stage behind the whole page | i18n `HERO.*`, social links in the template |
-| 2 | `#home` | `HomeComponent` + `TechStackWheelComponent` | i18n `HOME.*`; tech groups are hardcoded in `tech-stack-wheel.component.ts` |
+| 2 | `#home` | `HomeComponent` + `TechStackComponent` | i18n `HOME.*`; the groups and their logos are listed in `tech-stack.component.ts` |
 | 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
-| 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first |
-| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'` |
-| 6 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
-| 7 | `#contact` | `ContactComponent`, a terminal-style contact card | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
+| 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first, by year on the rail |
+| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
+| 6 | `#about` | `AboutComponent`: who he is, and a table of what he works on | i18n `ABOUT.*` |
+| 7 | `#contact` | `ContactComponent`: a button and a table of addresses | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
 | — | footer | `FooterComponent` | i18n `FOOTER.*` |
 
 Overlays:
@@ -100,14 +100,16 @@ A help overlay lists these for 3 s after the control is pressed.
 
 | Component | Notes |
 |---|---|
-| `NavComponent` (`layout/nav`) | Fixed header. Scroll-spy uses an `IntersectionObserver` over every `section[id]`. Smooth scrolling is its own rAF ease that stops on wheel/touch/key input. Language toggle (en/sr) has a 1 s cooldown and is saved in `localStorage.lang`. Theme toggle sets `data-theme` on `<html>` (dark by default) and saves it in `localStorage.theme`. Hosts the Dashboard modal and checks the session with a direct `fetch('/api/session')`. |
+| `NavComponent` (`layout/nav`) | Fixed header, one set of elements in two states. Over the hero it is bare text laid out like the hero; from where the hero's name would run under it (72 px of hysteresis on the way back) it is ground standing on the page's grid, with the links as the stops of a route. Everything is laid out for the second state and the first one is only transforms, so the change moves `transform`, `clip-path` and `opacity` and nothing reflows. `nav-change.scss` holds the change; it applies once `.nav--armed` is set after `load`, so a page reloaded part-way down doesn't play it. One scroll listener outside the zone reads the section tops, marks the section that crosses a reading line under the header (`route.ts`: independent of section height, and the line glides to the bottom edge over the last half screen), and re-enters the zone only when the state or the marked link changes. Sections without a link (`#home`, `#resume`) mark nothing. Under reduced motion the new state fades in where it stands (`.nav--changed`). Smooth scrolling is its own rAF ease that stops on wheel/touch/key input. Language toggle (en/sr) has a 1 s cooldown and is saved in `localStorage.lang`. Theme toggle sets `data-theme` on `<html>` (dark by default) and saves it in `localStorage.theme`. Hosts the Dashboard modal and checks the session with a direct `fetch('/api/session')`. |
 | `HeroComponent` | Name scramble: every 2.6 s one glyph of "Đurđev" flips briefly. Also the discipline line, social links, the resume button (emits `openResumeModal`) and a scroll hint. Mounts the render stage |
 | `HeroRenderComponent` (`layout/hero-render`) | The stage: a still, then the terrain surface, contour-field surface and frame HUD (see [Startup](#renderer)). Smooths pointer and scroll input, re-reads the palette when `data-theme` changes, parks the terrain past 1.35 viewport heights, fades into the page through the `--stage-veil` CSS variable, and owns the fullscreen keys and the play/pause state (`MotionPreference`) |
 | `GpuSurfaceComponent` (`gfx/gpu-surface`) | Wraps one `ShaderSurface` on a canvas, outside Angular's zone. Inputs `active` (start parked or running), `still` (hold the picture; `null` follows `prefers-reduced-motion`), `qualityLock`, `frameCap` and `powerPreference` (default `'default'`). Emits `ready` (capabilities), `firstFrame`, `stats` (about 6 times a second, and after each still frame) and `failed` |
 | `FrameHudComponent` (`gfx/frame-hud`) | Live frame time, FPS and a frame-history graph from the terrain surface; click to expand. Carries the renderer's play/pause button, and reads "paused" (plus "reduced motion" when that's why) instead of a stale frame rate. Goes `inert` and stops drawing while faded out. It's a fixed layer of its own (z-index 20) above the hero copy (z-10): inside the stage it sat under the copy and never got a click |
-| `TechStackWheelComponent` | Six groups on a ring (languages, frameworks, platform, tooling, AI, creative). Choosing one spawns its items as bodies in a small physics simulation driven by rAF. Labels come from `HOME.STACK.GROUPS.*.TITLE` and `HOME.STACK.ITEMS.<KEY>` |
-| `BlogModalComponent` | Project viewer: image carousel with ImageKit `srcset`, `Esc` and arrow keys, swipe, and the markdown description |
-| `AboutComponent` | Uses an `IntersectionObserver` to start a staggered `triggerTyping()` across every typing directive in the section, 120 ms apart |
+| `TechStackComponent` | One row per group, each item with its logo from `public/stack` (Devicon, MIT; Linux and Ollama from Simple Icons, CC0) or a line icon where there is no logo. Names come from `HOME.STACK.GROUPS.*` and `HOME.STACK.ITEMS.*` |
+| `ProjectsComponent` | The archive: `projectYears()` (`projects/project-cards.ts`) groups posts by year, three to a row; each year is a sticky mark on the rail. A row's plates split its width by the shape of their covers, which are read from 64 px versions before the placeholders are swapped out, so nothing reflows. A cover without an ImageKit variant, such as `/posts/x.webp`, is taken as 16:9 until it loads: any other shape moves the rows a little. `firstSentence()` takes the caption from the description without the markdown renderer. A project without images, or whose cover fails, gets an `<app-relief>`. Placeholder, empty and failed states are separate; the server renders the placeholders. Opening and closing run as a view transition in which the plate and the viewer's image are one element (`project-plate`); without support or with reduced motion the viewer just appears |
+| `BlogModalComponent` | Project viewer, a native modal `<dialog>` that exists only while it is open. Images on a stage that keeps its size (arrow keys, swipe, thumbnails, ImageKit `srcset`), the write-up beside it as `<app-markdown-body>`; the window is as tall as the longer of the two. Tab wraps inside, and focus goes back to the card. It locks the page with `overflow: hidden` on `<html>`, not `position: fixed`, because the scroll position drives the renderer and the nav |
+| `RouteComponent` (`layout/nav/route.component`) | The land under the links (along the whole bar on a phone): a ridge with one stretch per link, cut from the same ground as the reliefs, lit as far as the reader has come. The hero's sun rises behind it when the nav lands and marks the place. From 768 px up it can be pressed or dragged to travel (`onTravel` → `NavComponent.travelTo()`, which solves the reading line the other way round with `scrollFor()`); it is `aria-hidden`, because the links do the same for the keyboard. Written straight to the DOM |
+| `ReliefComponent` (`shared/relief`) | A survey sheet generated from a seed text: value noise, marching squares and `--relief-*` tints as inline SVG. Same text, same ground. Plain arithmetic, so it also renders on the server |
 | `AdminEditorComponent` | CRUD for posts. Tags are entered as comma-separated text; category is a select; `created_at` is a `datetime-local` stored as epoch seconds; multiple images upload to ImageKit; markdown preview. Experience posts drop their images on save |
 | `LoginComponent` | Injects the Turnstile script on demand (the site key is hardcoded) and keeps submit disabled until a token arrives. On success it fires a `window` `auth:login` event, which the nav listens for, and navigates to `/admin`, which ends up back at `/` (see below) |
 
@@ -123,9 +125,9 @@ A help overlay lists these for 3 s after the control is pressed.
 
 | Piece | Behaviour |
 |---|---|
-| `appTerminalTyping` | When the language changes, erases and retypes the element's text with a cursor. If the element has `data-i18n-key`, it reads the new translation from `TranslateService` directly, so it doesn't race the pipe. `triggerTyping(text)` is a one-shot reveal (used by About). It works through `innerHTML`, in the browser only: on the server its per-character timers held every render open (PERF-5) |
+| `appTerminalTyping` | When the language changes, erases and retypes the element's text with a cursor. If the element has `data-i18n-key`, it reads the new translation from `TranslateService` directly, so it doesn't race the pipe. `triggerTyping(text)` is a one-shot reveal (nothing uses it now). It works through `innerHTML`, in the browser only: on the server its per-character timers held every render open (PERF-5) |
 | `appTooltip` | Appends a fixed-position bubble to `<body>` on hover or focus and toggles it on touch. Translates its text if it looks like a key. Injects its CSS once. Sets `tabindex="0"` on its host. Follows window scroll/resize outside Angular's zone, and only while a bubble is showing |
-| `markdown` / `markdownInline` pipes | `marked` (GFM, `breaks: true`), then DOMPurify in the browser. On the server only a regex strip runs, which is weaker, so it doesn't matter today only because posts never render on the server |
+| `markdown` / `markdownInline` pipes | `marked` (GFM, `breaks: true`), then DOMPurify in the browser. Headings start at `<h3>` and keep the author's level as a class (`md-h1`…), `---` is always a divider, pasted directory trees become code blocks, a line that is only links becomes a row of buttons (`md-links`), and links off the site open in a new tab. `<app-markdown-body>` adds the typography. On the server only a regex strip runs, which is weaker, so it doesn't matter today only because posts never render on the server |
 | `safeUrl` pipe | `bypassSecurityTrustResourceUrl`. Only used for the static resume path |
 
 ### Services
@@ -144,16 +146,21 @@ A help overlay lists these for 3 s after the control is pressed.
 - **Theme tokens** are CSS custom properties: light values on `:root`, dark values on `:root[data-theme='dark']`. They are `--color-bg`, `--color-surface`, `--color-text`, `--color-accent`, `--color-accent-rgb` and friends.
 - **Hand-written helpers** turn tokens into classes, all with `!important`: `.text-accent`, `.text-primary`, `.text-secondary`, `.text-muted`, `.text-faint`, `.bg-surface`, `.bg-surface-alt`, `.border-base`, `.border-divider`, `.rail-separator`. Because Tailwind never sees the tokens, utilities such as `bg-accent/80`, `ring-accent` or `from-surface/70` silently produce nothing (ROADMAP BUG-1).
 - **Type:** Space Grotesk (display), IBM Plex Sans (body) and JetBrains Mono (measurements, paths) from Google Fonts, exposed as `--font-display`, `--font-body` and `--font-mono`.
+- **Scale (everything below the hero).** Also tokens in `src/styles.scss`; use them instead of new numbers:
+  - Type: `--text-label` (12 px, the floor: nothing is smaller), `--text-small` (14), `--text-body` (16), `--text-lede` (16–18), `--text-item` (17–19, the name of a thing in a list), `--text-head` (20–25, a dialog's title or a year on the rail), `--text-title` (28–40, every section title).
+  - Space: `--space-section` (48–72), `--space-block` (28–40, between the blocks of a section), `--space-item` (16–20).
+  - Widths and parts: `--page` (1180 px, the hero's column, which everything below keeps), `--rail`, `--gutter`, `--measure`, `--content-max`, `--nav-height`, `--control` (44 px), `--radius-plate`, `--radius-control`, `--radius-sheet`.
+  - Classes: `.section-grid` (rail + content; stack several and the rail stays one line), `.section-label-row` (the label on phones), `.section-body` or `.section-head`, `.section-title`, `.section-lede`, and `.rail-cell` with `.rail-mark` for a value that rides on the rail, such as a year. A `<dl class="facts">` is a table of names and texts (tech stack, About, Contact).
 - **Renderer palette:** the `--gfx-*` tokens, also in `src/styles.scss` (see [Renderer](#renderer)).
 - **Theme rules inside component stylesheets** must use `:host-context(html[data-theme='dark'])` / `:host-context(html:not([data-theme='dark']))`. A `:root[...] .x` selector never matches there, because emulated encapsulation tags the `:root` compound with the component attribute; that's how the hero's light-theme scrim was silently dead.
 - **Global rules:** `user-select: none` on `html, body`, `a { cursor: default }`, and hidden scrollbars.
-- **Section layout:** a two-column grid, a 20 % `RailComponent` label column plus content at 90 % of its own column, which collapses to a single column with a mobile label below `md`.
+- **Section layout:** a two-column grid, a `RailComponent` label column in the margin left of the page (`--rail`, at least 9.5rem) plus the content, which ends where the hero's column does. It collapses to a single column with a mobile label below `md`.
 
 ### Internationalisation
 
 - ngx-translate v17 with `TranslateHttpLoader` (`/i18n/{lang}.json`). Default `en`; the choice is saved in `localStorage.lang`. `<html lang>` follows it (`en`, `sr-Latn`). The prerendered page carries the English catalog in Angular's transfer state, so English boots without a request; for Serbian the head script preloads `sr.json`.
-- `public/i18n/en.json` and `sr.json` hold 192 keys each, grouped `NAV`, `HERO`, `HOME`, `ABOUT`, `CONTACT`, `PROJECTS`, `EXPERIENCE`, `PLAY`, `HELP`, `HUD`, `LOGIN`, `RESUME`, `TOOLTIP`, `FOOTER`. Serbian is Latin script. Section labels use a terminal motif (`Kontakt/>`, `Projekti/`).
-- `npm run check:i18n` enforces parity, non-empty values, matching `{{params}}`, and that every key used in `src/` exists. It warns about unused keys (60 today). Keys built at runtime (`HOME.STACK.ITEMS.` + key) are allowed for in `DYNAMIC_PREFIXES`.
+- `public/i18n/en.json` and `sr.json` hold 147 keys each, grouped `NAV`, `HERO`, `HOME`, `ABOUT`, `CONTACT`, `PROJECTS`, `EXPERIENCE`, `PLAY`, `HELP`, `HUD`, `LOGIN`, `RESUME`, `TOOLTIP`, `FOOTER`. Serbian is Latin script. Section labels use a terminal motif (`Kontakt/>`, `Projekti/`).
+- `npm run check:i18n` enforces parity, non-empty values, matching `{{params}}`, and that every key used in `src/` exists. It warns about unused keys (6 today). Keys built at runtime (`HOME.STACK.ITEMS.` + key and the like) are allowed for in `DYNAMIC_PREFIXES`.
 
 ### Renderer
 
@@ -289,7 +296,7 @@ One table, defined in `migrations/0001_create_posts.sql`. The same DDL is also c
 | `title` | TEXT NOT NULL | |
 | `description` | TEXT | Markdown |
 | `tags` | TEXT | JSON array of strings |
-| `images` | TEXT | JSON array of URLs, usually ImageKit |
+| `images` | TEXT | JSON array of URLs: ImageKit ones get sized variants, any other (`/posts/x.webp`, in `public/posts/`) is used as it is |
 | `category` | TEXT | `'project'` or `'experience'`, not enforced |
 | `created_by`, `updated_by` | TEXT | Username taken from the JWT |
 | `created_at`, `updated_at` | INTEGER | Epoch **seconds**; `created_at` can be edited and doubles as the display date |
@@ -320,7 +327,7 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 |---|---|
 | `npm run check:i18n` | Locale parity, empty values, `{{param}}` mismatches, keys used but not defined |
 | `npm run check:shaders` | GLSL compile and link errors, in real WebGL2 (headless Chrome, SwiftShader) |
-| `npm run test:ci` | 143 Jasmine tests across 23 spec files, in headless Chrome: component smoke tests, the renderer engine (scaler, frame timer, render loop, colour parsing, uniform snapshots, the motion preference, and real-WebGL2 surfaces that go pending where WebGL2 is missing), the HUD, hero, nav and contact behaviour, and the palette. Specs use `provideTestDeps()` |
+| `npm run test:ci` | 178 Jasmine tests across 27 spec files, in headless Chrome: component smoke tests, the renderer engine (scaler, frame timer, render loop, colour parsing, uniform snapshots, the motion preference, and real-WebGL2 surfaces that go pending where WebGL2 is missing), the HUD, hero, nav and contact behaviour, and the palette. Specs use `provideTestDeps()` |
 | `npm run build` | Template type checks (`strictTemplates`), budgets, and SSR-unsafe code (prerender runs in Node) |
 | `npm run verify` | All four, in that order. CI (`.github/workflows/ci.yml`) runs it on every PR and on pushes to `master` |
 | Claude Code hook | `.claude/hooks/post-edit.mjs` runs the i18n check after each edit |

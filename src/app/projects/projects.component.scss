@@ -1,0 +1,210 @@
+.year__rows {
+  container-type: inline-size;
+  box-sizing: border-box;
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  padding: 0 var(--gutter) var(--space-block);
+  display: grid;
+  gap: var(--space-block);
+}
+
+/* A row's plates share one height, and each is as wide as its image makes it: a wide
+   screenshot stays wide and a game window stays narrow. Three wide ones fill the page;
+   the upper limit keeps the other rows as low as that, so they end early. */
+.row {
+  --gap: 1.5rem;
+  --height: clamp(14cqi, (100cqi - (var(--cards) - 1) * var(--gap)) / var(--row), 20cqi);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+}
+
+.card {
+  position: relative;
+  flex: 0 1 auto;
+  width: calc(var(--height) * var(--ratio));
+  min-width: 11.5rem;
+}
+
+.plate {
+  position: relative;
+  height: var(--height);
+  border-radius: var(--radius-plate);
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+
+/* The edge a white or a black screenshot needs on a page of the same colour. */
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.plate__blur,
+.plate__img,
+.plate app-relief {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.plate__blur,
+.plate__img {
+  object-fit: cover;
+}
+
+/* A little over size: some covers carry a dark frame of their own. */
+.plate__img { transform: scale(1.025); }
+.plate__blur { filter: blur(12px); transform: scale(1.1); }
+
+/* One project in its row: the caption sits beside the plate instead of under it. */
+.row--solo .card {
+  flex: 1;
+  width: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: inherit;
+}
+
+.row--solo .plate {
+  flex: none;
+  width: min(var(--height) * var(--ratio), 60%);
+}
+
+.row--solo .caption {
+  flex: 1;
+  padding-top: 0;
+  max-width: 26rem;
+}
+
+/* Caption ------------------------------------------------------------------ */
+
+.caption { padding-top: 0.75rem; }
+
+.caption--blank { min-height: 7.5rem; }
+
+.caption__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+/* The title is the control and the whole card is its target. */
+.caption__open {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.caption__open::after { content: ''; position: absolute; inset: 0; }
+.caption__open:focus-visible { outline: none; }
+
+.caption__text {
+  margin: 0.25rem 0 0;
+  max-width: 30rem;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.caption__meta {
+  margin: 0.5rem 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--color-text-faint);
+}
+.caption__month { flex: none; font-family: var(--font-mono); }
+
+/* Neatline: the thin frame a map sheet has outside its edge. It opens around the
+   plate under the pointer, and it is the focus ring. */
+.plate {
+  outline: 1px solid transparent;
+  outline-offset: 0;
+  transition: outline-offset 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), outline-color 0.22s ease;
+}
+
+@media (hover: hover) {
+  .card:hover .plate { outline-color: var(--color-accent-alt); outline-offset: 5px; }
+  .card:hover .caption__open { color: var(--color-accent-alt); }
+}
+.card:has(:focus-visible) .plate { outline: 2px solid var(--color-accent-alt); outline-offset: 5px; }
+.card:has(:focus-visible) .caption__open { color: var(--color-accent-alt); }
+
+/* Empty and failed --------------------------------------------------------- */
+
+.notice { gap: 0; }
+.notice__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-item);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+.notice__text { margin: 0.5rem 0 0; max-width: var(--measure); font-size: var(--text-body); line-height: 1.6; color: var(--color-text-muted); }
+.notice__actions { margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.notice__action {
+  min-height: 1.75rem;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-accent-alt);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* A tablet has no room for three across: the first leads and the other two share a row. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .row--trio {
+    flex-wrap: wrap;
+    row-gap: var(--space-block);
+    --height: min((100cqi - var(--gap)) / var(--tail), 46cqi);
+    .card:first-child { --height: min(100cqi / var(--ratio), 56cqi); flex: 0 0 100%; }
+    .card:first-child .plate { width: calc(var(--height) * var(--ratio)); max-width: 100%; }
+  }
+  .row--solo { --height: 30cqi; }
+}
+
+/* Phone: a list. The first project of a year gets the width of the screen, the rest a
+   thumbnail with the text beside it, so sixteen projects aren't sixteen screens. */
+@media (max-width: 767px) {
+  .year__rows { gap: 1.25rem; }
+  .row { flex-direction: column; align-items: stretch; gap: 1.25rem; }
+  .card,
+  .row--solo .card {
+    display: grid;
+    grid-template-columns: 38% minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    width: auto;
+    min-width: 0;
+  }
+  .plate,
+  .row--solo .plate { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .caption,
+  .row--solo .caption { padding-top: 0; max-width: none; }
+  .caption__tags { display: none; }
+  .caption--blank { min-height: 0; }
+
+  .row:first-child .card:first-child {
+    display: block;
+    .plate { aspect-ratio: max(var(--ratio), 1.25); }
+    .caption { padding-top: 0.75rem; }
+    .caption__tags { display: inline; }
+    .caption--blank { min-height: 6rem; }
+  }
+}

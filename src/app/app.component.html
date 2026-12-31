@@ -18,21 +18,18 @@
 </section>
 
 <!-- Home content now its own section below the fold -->
-<section id="home" class="min-h-screen" *ngIf="!playState.isPlaying">
+<section id="home" *ngIf="!playState.isPlaying">
   <app-home></app-home>
 </section>
 
 <!-- Resume CTA bridging section -->
 <section id="resume" *ngIf="!playState.isPlaying" class="bg-transparent">
-  <div class="grid grid-cols-1 md:grid-cols-[20%_1fr] items-stretch h-28 md:h-32">
+  <div class="section-grid">
     <!-- Left rail for continuity -->
     <app-rail></app-rail>
-    <!-- Button content -->
-    <div class="flex h-full items-center justify-center md:-ml-[20%] pl-4">
-      <div class="w-[92%] sm:w-[80%] md:w-[70%] lg:w-[60%] mx-auto flex justify-center">
+    <div class="px-[var(--gutter)] pb-[var(--space-section)]">
   <!-- Play button moved here (swapped with CV button). Note: now hidden during play mode with the section. -->
   <app-play-button></app-play-button>
-      </div>
     </div>
   </div>
 </section>
@@ -42,19 +39,19 @@
   <app-resume-modal [visible]="resumeVisible" (close)="closeResumeModal()"></app-resume-modal>
 }
 
-<section id="experience" class="min-h-screen" *ngIf="!playState.isPlaying">
+<section id="experience" *ngIf="!playState.isPlaying">
   <app-experience></app-experience>
 </section>
 
-<section id="projects" class="min-h-screen" *ngIf="!playState.isPlaying">
+<section id="projects" *ngIf="!playState.isPlaying">
   <app-projects></app-projects>
 </section>
 
-<section id="about" class="min-h-screen" *ngIf="!playState.isPlaying">
+<section id="about" *ngIf="!playState.isPlaying">
   <app-about></app-about>
 </section>
 
-<section id="contact" class="min-h-screen" *ngIf="!playState.isPlaying">
+<section id="contact" *ngIf="!playState.isPlaying">
   <!-- Rendered again in the browser: Cloudflare rewrites the email address in the served HTML
        (Email Address Obfuscation), so this DOM never matches what Angular prerendered. -->
   <app-contact ngSkipHydration></app-contact>

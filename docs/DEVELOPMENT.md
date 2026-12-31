@@ -118,10 +118,10 @@ To make a strong secret: `node -e "console.log(require('crypto').randomBytes(48)
 
   Changes go live immediately, but they're fetched in the browser, so they don't appear in the prerendered HTML (ROADMAP SEO-1).
 - **Resume.** Replace `public/Arsen_Djurdjev_Resume.pdf` and keep the filename: `/resume`, `/cv`, the modal, the sitemap and `robots.txt` all point at it. Then bump `<lastmod>` in `public/sitemap.xml`.
-- **Tech stack wheel.** For each item:
-  1. Edit the groups in `tech-stack-wheel.component.ts`.
+- **Tech stack.** For each item:
+  1. Edit the groups in `tech-stack.component.ts`.
   2. Add `HOME.STACK.ITEMS.<KEY>` to both catalogs.
-  3. Add an icon case to the template.
+  3. Put its logo in `public/stack` as an SVG, or give it a line icon.
 - **Copy.** Edit `public/i18n/*.json`; see the `i18n-copy` playbook (`.claude/skills/i18n-copy/SKILL.md`).
 
 ## Git and PR workflow

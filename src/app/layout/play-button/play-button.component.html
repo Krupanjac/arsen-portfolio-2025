@@ -1,4 +1,4 @@
-<div class="flex justify-center items-center py-8 relative" [class.pointer-events-none]="playStateService.isPlaying">
+<div class="flex justify-center items-center relative" [class.pointer-events-none]="playStateService.isPlaying">
   <div class="relative inline-block z-10" [class.opacity-0]="playStateService.isPlaying" [class.scale-75]="playStateService.isPlaying" [class.translate-y-4]="playStateService.isPlaying" [class.pointer-events-none]="playStateService.isPlaying" style="transition:all .6s cubic-bezier(.4,0,.2,1)">
     <button
       (click)="onPlay()"
@@ -22,25 +22,25 @@
     <ng-container *ngIf="!isCompact; else compactTpl">
       <div class="help-menu-full-inner">
         <div class="flex items-center gap-3 mb-4">
-          <span class="text-base font-semibold tracking-wide">{{ 'HELP.TITLE' | translate }}</span>
-          <span class="text-xs opacity-70">{{ 'HELP.TIP' | translate }}</span>
+          <span class="text-[length:var(--text-body)] font-semibold">{{ 'HELP.TITLE' | translate }}</span>
+          <span class="text-[length:var(--text-label)] opacity-80">{{ 'HELP.TIP' | translate }}</span>
         </div>
         <div class="grid sm:grid-cols-2 gap-3">
           <div *ngFor="let c of commandKeys" class="flex items-center gap-3 text-sm bg-white/5 rounded-lg px-3 py-2 border border-white/10">
-            <kbd class="inline-flex min-w-9 justify-center items-center px-2 py-1 rounded-md bg-white/10 border border-white/20 font-mono text-[12px] font-medium tracking-wide">
+            <kbd class="inline-flex min-w-9 justify-center items-center px-2 py-1 rounded-md bg-white/10 border border-white/20 font-mono text-[length:var(--text-label)] font-medium">
               {{ c.key }}
             </kbd>
-            <span class="opacity-85 text-[13px]">{{ c.label | translate }}</span>
+            <span class="opacity-85 text-[length:var(--text-label)]">{{ c.label | translate }}</span>
           </div>
         </div>
       </div>
     </ng-container>
     <ng-template #compactTpl>
       <div class="help-menu-compact-inner">
-        <div class="font-semibold text-[12px] mb-1 tracking-wide">{{ 'HELP.TITLE' | translate }}</div>
+        <div class="font-semibold mb-1.5">{{ 'HELP.TITLE' | translate }}</div>
         <div class="flex flex-wrap gap-2">
           <div *ngFor="let c of commandKeys" class="flex items-center gap-1">
-            <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-[10px] font-medium shadow-inner">{{ c.key }}</kbd>
+            <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono font-medium shadow-inner">{{ c.key }}</kbd>
             <span class="opacity-80">{{ c.label | translate }}</span>
           </div>
         </div>

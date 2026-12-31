@@ -1,14 +1,68 @@
 import { Pipe, PipeTransform, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { marked } from 'marked';
+import { Marked, Tokens } from 'marked';
 import DOMPurify from 'dompurify';
 
-// Configure marked once
-marked.setOptions({
+const marked = new Marked({
   gfm: true,
   breaks: true, // convert single newlines to <br>
+  tokenizer: {
+    // Posts use `---` as a divider and often write it right under a paragraph, where
+    // Markdown would turn that whole paragraph into a heading. Headings are `#` only.
+    lheading: () => undefined,
+  },
+  renderer: {
+    // A line that is only links is what the reader does next: the site, the source.
+    paragraph({ tokens }: Tokens.Paragraph) {
+      const only = tokens.every((token) => token.type === 'link' || token.type === 'br' || /^[\s·|,]*$/.test(token.raw));
+      return only && tokens.some((token) => token.type === 'link')
+        ? `<p class="md-links">${this.parser.parseInline(tokens.filter((token) => token.type === 'link'))}</p>\n`
+        : false;
+    },
+    // The tag is the outline level, the class is what the author wrote (`#`, `##`…).
+    heading({ tokens, depth, level = depth }: Tokens.Heading & { level?: number }) {
+      return `<h${level} class="md-h${depth}">${this.parser.parseInline(tokens)}</h${level}>\n`;
+    },
+    link({ href, title, tokens }: Tokens.Link) {
+      const attr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      const away = /^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a href="${attr(href)}"${title ? ` title="${attr(title)}"` : ''}${away}>${this.parser.parseInline(tokens)}</a>`;
+    },
+  },
 });
+
+/** Markdown to HTML with its headings moved below the page's own `<h2>`, whichever level they start at. */
+function renderBlocks(value: string): string {
+  const tokens = marked.lexer(fenceTrees(value));
+  const headings = tokens.filter((token): token is Tokens.Heading => token.type === 'heading');
+  const top = Math.min(...headings.map((heading) => heading.depth));
+  for (const heading of headings) Object.assign(heading, { level: Math.min(heading.depth - top + 3, 6) });
+  return marked.parser(tokens);
+}
+
+/** Puts a pasted directory tree (├── … └── …) in a code block: its columns only line up in one. */
+export function fenceTrees(value: string): string {
+  const isTree = (line = '') => /^[\s│|]*[├└]/.test(line);
+  const out: string[] = [];
+  let code = false;
+  let tree = false;
+  for (const line of value.split(/\r?\n/)) {
+    if (!tree && /^\s*(```|~~~)/.test(line)) code = !code;
+    if (!code && !tree && isTree(line)) {
+      // The folder the tree hangs from belongs inside.
+      const root = /^\S+\/$/.test(out[out.length - 1] ?? '') ? out.pop()! : null;
+      out.push('', '```', ...(root ? [root] : []));
+      tree = true;
+    } else if (tree && !isTree(line)) {
+      out.push('```');
+      tree = false;
+    }
+    out.push(line);
+  }
+  if (tree) out.push('```');
+  return out.join('\n');
+}
 
 @Pipe({
   name: 'markdown',
@@ -25,8 +79,7 @@ export class MarkdownPipe implements PipeTransform {
 
     let html = '';
     try {
-      // marked.parse may be typed as Promise<string> | string; force sync usage
-      html = marked.parse(value) as unknown as string;
+      html = renderBlocks(value);
     } catch {
       // Fallback: escape and preserve newlines if marked fails
       const escaped = value
@@ -40,8 +93,8 @@ export class MarkdownPipe implements PipeTransform {
     let clean = html;
     try {
       if (isPlatformBrowser(this.platformId)) {
-        // Use DOMPurify with default safe list
-        clean = DOMPurify.sanitize(html);
+        // The default safe list, plus `target` for links that leave the site
+        clean = DOMPurify.sanitize(html, { ADD_ATTR: ['target'] });
       } else if (isPlatformServer(this.platformId)) {
         // Basic server-side sanitation to avoid XSS during SSR
         clean = html

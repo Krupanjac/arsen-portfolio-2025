@@ -35,7 +35,7 @@ describe('ContactComponent', () => {
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.contact-cta')?.getAttribute('aria-label')).toBe(`compose → ${component.email}`);
-    expect(el.querySelector('.contact-copy')?.getAttribute('aria-label')).toBe(`copy → ${component.email}`);
+    expect(el.querySelector('.contact__write')?.getAttribute('aria-label')).toBe(`compose → ${component.email}`);
+    expect(el.querySelector('.contact__copy')?.getAttribute('aria-label')).toBe(`copy → ${component.email}`);
   });
 });

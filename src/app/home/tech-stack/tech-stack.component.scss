@@ -1,0 +1,18 @@
+.stack__title {
+  margin: 0 0 var(--space-item);
+  font-family: var(--font-display);
+  font-size: var(--text-head);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+.items { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.625rem 1.5rem; }
+.items li { display: flex; align-items: center; gap: 0.5rem; line-height: 1.5rem; white-space: nowrap; color: var(--color-text); }
+.items img, .items svg, .mark { flex: none; width: 20px; height: 20px; object-fit: contain; }
+.items svg { color: var(--color-accent-alt); }
+.mark { background: currentColor; mask: center / contain no-repeat; }
+
+/* Rows line up by their tops: a logo has no baseline to share with the name. */
+@media (min-width: 768px) { .facts > div { align-items: start; } }

@@ -34,7 +34,7 @@ src/app/layout/              page chrome: nav (scroll-spy, theme, language, Dash
 src/app/gfx/                 WebGL2 engine (context, shaders, frame timer, resolution scaler, render loop), palette.ts,
                              gpu-surface + frame-hud wrappers, shaders/*.frag.ts
 src/app/{home,experience,projects,about,contact}/   one folder per section
-src/app/shared/              appTerminalTyping, appTooltip, markdown pipes
+src/app/shared/              appTerminalTyping, appTooltip, markdown and month pipes, app-markdown-body, app-relief
 src/app/*.service.ts         BlogService (/api/posts), ImagekitService, PlayStateService, AuthService (unused)
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules
 src/testing/                 provideTestDeps() for component specs
@@ -63,6 +63,7 @@ scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), su
 12. **The page is hydrated.** Don't touch prerendered DOM before Angular has. A component that prints an email address needs `ngSkipHydration`, because Cloudflare rewrites addresses in the production HTML.
 13. **The hero still is a render.** After changing the terrain shader, the `--gfx-*` palette or `SCENE_START_S`, run `npm run render:stage`.
 14. **Shader colours come from the palette.** Scene colours are the `--gfx-*` tokens in `src/styles.scss`, fed in by `gfx/palette.ts`. Don't hardcode hues in GLSL. Add a token (plus its fallback in `palette.ts`), or reuse one. Uniforms a shader doesn't declare are ignored, so passing the whole palette is fine.
+15. **Sizes come from the scale.** Below the hero, type, spacing and widths are the `--text-*`, `--space-*` and layout tokens in `src/styles.scss`, and a section is built from `.section-grid` and its helpers (list in `docs/ARCHITECTURE.md`). Nothing goes below `--text-label` (13 px).
 
 ## Definition of done
 

@@ -69,7 +69,7 @@ All small, independent and low-risk. Check each item against PR #8 first; some w
 |---|---|---|---|
 | BUG-1 | Theme tokens are invisible to Tailwind, so about 50 class usages produce no CSS | High | S–M |
 | BUG-3 | ✅ (PR #8) Posts are fetched two or three times per page view | Med | S |
-| BUG-4 | Hardcoded English bypasses i18n | Med | S |
+| BUG-4 | Hardcoded English bypasses i18n (Projects and its viewer ✅) | Med | S |
 | BUG-5 | `insertedId` is always `null` | Low | S |
 | BUG-6 | Dead `/api/posts/init` path and DDL on every request | Low | S |
 | BUG-7 | Markup and dead-code cleanup | Low | S |
@@ -112,7 +112,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
 | PERF-4 | ✅ (PR #8) Load and subset fonts properly | Low | S |
 | A11Y-1 | Reduced motion everywhere | High | M |
-| A11Y-3 | Accessible dialogs (role, focus trap, focus return) | Med | M |
+| A11Y-3 | Accessible dialogs (role, focus trap, focus return); project viewer ✅ | Med | M |
 | A11Y-4 | Screen-reader-safe typing effect and tooltips | Med | S |
 | A11Y-5 | One `<h1>` and a proper heading outline | Low | S |
 | SEC-4 | Security headers (`public/_headers`), starting with CSP in report-only | Med | M |
@@ -142,8 +142,9 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Evidence:**
   - The tokens are declared as CSS variables on `:root` and `:root[data-theme='dark']` (`src/styles.scss:8`, `:31`) instead of in a Tailwind `@theme` block, so Tailwind v4 never generates their utilities.
   - The production CSS contains no `.bg-accent*`, `.ring-accent*`, `.from-surface*`, `.shadow-accent*` or `.bg-danger`.
-  - About 50 usages in templates are affected: the tag pills (`bg-accent/80 text-white`) in Projects and Experience, the login submit button (`bg-accent`), Sign out (`bg-danger`), the focus rings (`ring-accent`), the timeline dots, and the card gradients.
-- **Effect:** pills and buttons are white text on no background, invisible in the light theme. Focus rings fall back to the current text colour.
+  - ✅ Projects and Experience no longer use any of them.
+  - The remaining usages: the login submit button (`bg-accent`), Sign out (`bg-danger`) and the focus rings (`ring-accent`).
+- **Effect:** those buttons are white text on no background, invisible in the light theme. Focus rings fall back to the current text colour.
 - **Fix:**
   1. Declare the light-theme colour tokens inside `@theme { … }` (same `--color-*` names) and keep the `[data-theme='dark']` overrides. Tailwind's utilities reference the variables, so runtime theming keeps working.
   2. Add `--color-danger`. Keep `--color-accent-rgb` outside `@theme`; it isn't a colour.
@@ -168,9 +169,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **BUG-4: Hardcoded English.** Med · S
 - **Evidence:**
-  - `experience.component.html:44` reads "No experience experience entries yet." (with a typo).
-  - `projects.component.html:36` has "No project posts available yet.", and the card has an "Open" label.
-  - `tech-stack-wheel.component.html:26` has the ring hint.
+  - ✅ Projects and the project viewer: every label, image count and date now comes from the catalogs or `Intl` (the `month` pipe).
+  - ✅ The tech wheel's hint and close label, and the footer's rail label.
   - The nav's Dashboard has "Signed in as" and "Sign out".
   - `blog-list` and the `alert()` calls in the nav and the admin editor are also English-only.
 - **Fix:** move it all into the catalogs. PR #8 rewrites both empty states, so do whatever remains after it.
@@ -310,7 +310,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Evidence:**
   - The star field's rAF loop runs inside Angular's zone (no `runOutsideAngular`; only the tech wheel uses it), so app-wide change detection runs on every frame.
   - `appTooltip` listens to `window:scroll` and `window:resize` on every instance (`tooltip.directive.ts:89-90`), 16–25 of them at runtime.
-  - The nav, hero and footer scroll handlers also run in the zone.
+  - The footer's scroll handler also runs in the zone.
 - **Fix:**
   - `provideZoneChangeDetection({ eventCoalescing: true, runCoalescing: true })`, a one-line change.
   - Move animation loops outside the zone.
@@ -339,8 +339,9 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Fix:** remove all three globally, and use `select-none` only on decorative elements.
 
 **A11Y-3: Dialogs.** Med · M
-- **Evidence:** the Dashboard, resume viewer and project viewer have no `role="dialog"` or `aria-modal`, no focus trap, and don't return focus when they close. There are zero such attributes in the templates.
-- **Fix:** use `@angular/cdk/dialog`, or one shared dialog primitive.
+- **Evidence:** the Dashboard and the resume viewer have no `role="dialog"` or `aria-modal`, no focus trap, and don't return focus when they close.
+- ✅ The project viewer is a native modal `<dialog>`: named by its title, inert page behind it, Tab wraps inside, focus returns to the card.
+- **Fix:** move the other two to `<dialog>` the same way (`blog-modal.component.ts`).
 
 **A11Y-4: Typing effect and tooltips.** Med · S
 - **Evidence:**
@@ -351,8 +352,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Tooltips: link the bubble through `aria-describedby`.
 
 **A11Y-5: Headings.** Low · S
-- **Evidence:** the prerendered page has five `<h1>`s; the hero alone has three.
-- **Fix:** one `<h1>` for the name, and an `<h2>` per section.
+- ✅ Every section has an `<h2>`, with years and entries as `<h3>` and `<h4>` under it.
+- **Still open:** one `<h1>` for the name (check the hero).
 
 ### Developer experience
 

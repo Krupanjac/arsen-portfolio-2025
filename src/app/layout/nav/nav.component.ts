@@ -1,20 +1,22 @@
-import { Component, AfterViewInit, OnDestroy, OnInit, NgZone, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, AfterViewInit, ElementRef, OnDestroy, OnInit, NgZone, Inject, PLATFORM_ID, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LoginComponent } from '../../login/login.component';
 import { AdminEditorComponent } from '../../admin-editor/admin-editor.component';
+import { Position, locate, readingLine, rise, scrollFor } from './route';
+import { RouteComponent } from './route.component';
 
 @Component({
   selector: 'app-nav',
   standalone: true,
   // LoginComponent and AdminEditorComponent sit in @defer blocks: only the owner opens
   // them, and they bring forms, the markdown editor and the ImageKit SDK along.
-  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, AdminEditorComponent],
+  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, AdminEditorComponent, RouteComponent],
   // No custom providers
   templateUrl: './nav.component.html',
-  styleUrls: ['./nav.component.scss']
+  styleUrls: ['./nav.component.scss', './nav-change.scss', './nav-menu.scss']
 })
 export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   // Dashboard / auth state
@@ -24,13 +26,15 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   isNavOpen = false;
   isLangLoading = false;
   activeId: string | null = null;
-  private observer: IntersectionObserver | null = null;
   private scrollAnimationId: number | null = null;
   private isUserInteracting = false;
   theme: 'light' | 'dark' = 'dark';
-  /** Drives the nav's backdrop: transparent over the hero, solid once past it. */
-  scrolled = false;
+  /** Over the hero the nav is bare text on the renderer; past it, it becomes ground with a route on it. */
+  pastHero = false;
+  /** It has changed since the page loaded, so its new state may fade in under reduced motion. */
+  changed = false;
   private navScrollListener: (() => void) | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   /**
    * Single source of truth for the section links. The template previously
@@ -44,6 +48,15 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     { id: 'about', key: 'NAV.ABOUT' },
     { id: 'contact', key: 'NAV.CONTACT' },
   ];
+  @ViewChild(RouteComponent) private route?: RouteComponent;
+  /**
+   * The skylines that rise one after another when the hero ends, named after the hills around
+   * Krupanj. Each is a line of colour with ground right behind it.
+   */
+  readonly strata = ['Jagodnja', 'Boranja', 'Sokolske planine'].flatMap((hill, i) => [
+    { ...rise(hill), wait: i * 120 },
+    { ...rise(hill), wait: i * 120 + 28 },
+  ]);
   private authListener: ((ev: Event) => void) | null = null;
   private keydownListener: ((ev: KeyboardEvent) => void) | null = null;
   private _savedScrollY = 0;
@@ -57,6 +70,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     private translate: TranslateService,
     private router: Router,
     private zone: NgZone,
+    private host: ElementRef<HTMLElement>,
     @Inject(PLATFORM_ID) platformId: Object,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
@@ -83,16 +97,14 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     // check current session on init
     try { this.checkSession(); } catch {}
     if (this.isBrowser) {
-      // Outside the zone: a listener registered inside it runs change
-      // detection for the whole app on every scroll event (R8-7). The
-      // backdrop only changes when `scrolled` flips, so re-enter only then.
-      const listener = () => {
-        const next = (window.scrollY || 0) > 24;
-        if (next !== this.scrolled) this.zone.run(() => { this.scrolled = next; });
-      };
+      // Outside the zone: a listener registered inside it runs change detection for the
+      // whole app on every scroll event (R8-7). It re-enters only when the nav's state or
+      // the marked link changes; the walk along the ridge is written straight to the DOM.
+      const listener = () => this.onScroll();
       this.navScrollListener = listener;
       this.zone.runOutsideAngular(() => {
         window.addEventListener('scroll', listener, { passive: true });
+        window.addEventListener('resize', listener, { passive: true });
       });
       listener();
     }
@@ -211,8 +223,25 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    // Initialize intersection observer after view is ready
-    this.initSectionObserver();
+    if (!this.isBrowser) return;
+    if (this.route) this.route.onTravel = (place, jump) => this.travelTo(place, jump);
+    this.zone.runOutsideAngular(() => {
+      requestAnimationFrame(() => this.onScroll());
+      // Posts arrive and sections grow without anybody scrolling.
+      this.resizeObserver = new ResizeObserver(() => {
+        this.placeLinks();
+        this.onScroll();
+      });
+      this.resizeObserver.observe(document.body);
+      // Its size follows the language and the font.
+      const links = this.host.nativeElement.querySelector('.nav__links');
+      if (links) this.resizeObserver.observe(links);
+      // A page opened part-way down has its state before it may animate: the browser
+      // restores the scroll position by the time everything is loaded.
+      const arm = () => requestAnimationFrame(() => requestAnimationFrame(() => this.header?.classList.add('nav--armed')));
+      if (document.readyState === 'complete') arm();
+      else window.addEventListener('load', arm, { once: true });
+    });
   }
 
   // (initial placeholder ngOnDestroy removed; final version at bottom consolidates cleanup)
@@ -270,11 +299,9 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const el = document.getElementById(id);
     if (!el) return;
 
-    const header = document.querySelector('header');
-    const headerHeight = header instanceof HTMLElement ? header.offsetHeight : 0;
     const gap = 8;
     const rectTop = el.getBoundingClientRect().top + window.scrollY;
-    const targetY = Math.max(rectTop - headerHeight - gap, 0);
+    const targetY = Math.max(rectTop - this.headerHeight - gap, 0);
 
     this.animateScrollTo(targetY);
     // Optimistically set active state
@@ -286,6 +313,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   onNavigateMobile(event: Event, id: string) {
     if (event) { event.preventDefault(); }
     this.toggleNav();
+    // The link goes away with the menu; the button that opened it stays.
+    this.host.nativeElement.querySelector<HTMLElement>('[aria-controls="mobile-nav"]')?.focus({ preventScroll: true });
     const closeDelay = 250; // allow dropdown close animation (ms)
     setTimeout(() => this.onNavigate(event, id), closeDelay);
   }
@@ -308,7 +337,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     // Reduced motion: go straight there instead of animating the page.
     const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (Math.abs(distance) < 2 || reducedMotion) {
-      window.scrollTo(0, targetY);
+      window.scrollTo({ top: targetY, behavior: 'instant' });
       return;
     }
 
@@ -331,12 +360,14 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const eased = easeInOutCubic(progress);
-      window.scrollTo(0, startY + distance * eased);
+      // Past the page's own scroll-behavior: smooth, which would ease every step once more.
+      window.scrollTo({ top: startY + distance * eased, behavior: 'instant' });
       if (progress < 1) {
         this.scrollAnimationId = requestAnimationFrame(step);
       } else {
         this.scrollAnimationId = null;
         cleanup();
+        this.onScroll();
       }
     };
 
@@ -356,46 +387,93 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     });
   }
 
-  private initSectionObserver() {
-    if (!this.isBrowser) return;
+  private get header(): HTMLElement | null {
+    return this.host.nativeElement.querySelector('header');
+  }
 
-    // Determine header height for rootMargin so sections account for fixed header
-    const header = document.querySelector('header');
-    const headerHeight = header instanceof HTMLElement ? header.offsetHeight : 0;
+  private get headerHeight(): number {
+    return this.header?.offsetHeight ?? 0;
+  }
 
-    const options: IntersectionObserverInit = {
-      root: null,
-      rootMargin: `-${headerHeight + 8}px 0px -40% 0px`,
-      threshold: [0.1, 0.25, 0.5, 0.75]
-    };
+  /** Runs outside the zone. Reads first, then writes, so a scroll event costs no extra layout. */
+  private onScroll(): void {
+    // The dashboard pins the page with position: fixed, which reads as scrollY 0.
+    if (document.body.classList.contains('modal-open')) return;
 
-    // Same deal as the scroll listener: observe outside the zone and come back
-    // in only when the highlighted section actually changes.
-    this.observer = this.zone.runOutsideAngular(() => new IntersectionObserver((entries) => {
-      // Choose the most visible entry that's intersecting
-      const visible = entries.filter(e => e.isIntersecting);
-      if (visible.length === 0) return;
-      visible.sort((a, b) => (b.intersectionRatio - a.intersectionRatio));
-      const topEntry = visible[0];
-      const id = topEntry.target.getAttribute('id');
-      if (id && id !== this.activeId) {
-        this.zone.run(() => { this.activeId = id; });
-      }
-    }, options));
+    const past = this.isPastHero();
+    const position = this.locateReader();
+    // On the way to a clicked link that link stays marked, not everything it passes.
+    const linked = this.sections.some(({ id }) => id === position?.id);
+    const activeId = this.scrollAnimationId !== null || !position ? this.activeId : linked ? position.id : null;
 
-    const sections = document.querySelectorAll('section[id]');
-    sections.forEach(s => this.observer?.observe(s));
+    if (past !== this.pastHero || activeId !== this.activeId) {
+      this.zone.run(() => {
+        this.changed ||= past !== this.pastHero && !!this.header?.classList.contains('nav--armed');
+        this.pastHero = past;
+        this.activeId = activeId;
+      });
+    }
+    if (position) this.route?.walk(position);
+  }
+
+  /**
+   * The hero ends for the nav where the name in it would run under the links. Coming back
+   * takes 72px more, so the nav doesn't flip to and fro at the edge.
+   */
+  private isPastHero(): boolean {
+    const y = window.scrollY || 0;
+    if (y <= 24) return false;
+    const name = document.querySelector('#start h1');
+    const top = name ? name.getBoundingClientRect().top : window.innerHeight * 0.3 - y;
+    return top < this.headerHeight + 56 + (this.pastHero ? 72 : 0);
+  }
+
+  private get sectionTops() {
+    return Array.from(document.querySelectorAll('section[id]'), (el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
+  }
+
+  /** A press on the ridge goes there, a drag keeps up with the pointer. Outside the zone, like the scrolling it causes. */
+  private travelTo({ stretch, progress }: { stretch: number; progress: number }, jump: boolean): void {
+    const y = window.scrollY || 0;
+    const pageHeight = document.documentElement.scrollHeight;
+    const stops = this.sectionTops.filter(({ id }) => this.sections.some((linked) => linked.id === id));
+    const from = (stops[stretch]?.top ?? 0) + y;
+    const to = stops[stretch + 1] ? stops[stretch + 1].top + y : pageHeight;
+    const target = scrollFor(from + (to - from) * progress, this.headerHeight, window.innerHeight, pageHeight - window.innerHeight);
+    if (jump) return this.animateScrollTo(target);
+    if (this.scrollAnimationId !== null) cancelAnimationFrame(this.scrollAnimationId);
+    this.scrollAnimationId = null;
+    window.scrollTo({ top: target, behavior: 'instant' });
+  }
+
+  private locateReader(): Position | null {
+    const sections = this.sectionTops;
+    if (!sections.length) return null;
+    const pageEnd = document.documentElement.scrollHeight - (window.scrollY || 0);
+    const line = readingLine(this.headerHeight, window.innerHeight, pageEnd - window.innerHeight);
+    return locate(sections, this.sections.map(({ id }) => id), line, pageEnd);
+  }
+
+  /**
+   * Past the hero the links are the stops of the route: each gets an equal share of the free
+   * width after it. They only move by a transform, so their own layout is never touched.
+   */
+  private placeLinks(): void {
+    const links = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.nav__link'));
+    const width = this.host.nativeElement.querySelector<HTMLElement>('.nav__route')?.clientWidth ?? 0;
+    const widths = links.map((link) => link.offsetWidth);
+    const space = Math.max(width - widths.reduce((sum, w) => sum + w, 0), 0) / links.length;
+    links.forEach((link, i) => link.style.setProperty('--shift', `${Math.round(i * space)}px`));
+    this.route?.fit(widths.map((w) => w && w + space));
   }
 
   ngOnDestroy(): void {
     if (this.navScrollListener) {
-      try { window.removeEventListener('scroll', this.navScrollListener); } catch {}
+      window.removeEventListener('scroll', this.navScrollListener);
+      window.removeEventListener('resize', this.navScrollListener);
       this.navScrollListener = null;
     }
-    if (this.observer) {
-      this.observer.disconnect();
-      this.observer = null;
-    }
+    this.resizeObserver?.disconnect();
     if (this.scrollAnimationId !== null) {
       cancelAnimationFrame(this.scrollAnimationId);
       this.scrollAnimationId = null;

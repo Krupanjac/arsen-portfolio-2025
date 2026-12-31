@@ -1,6 +1,6 @@
 import ImageKit from 'imagekit-javascript';
 
-import { transformedUrl } from './imagekit.service';
+import { ImagekitService, transformedUrl } from './imagekit.service';
 
 const HOST = 'https://ik.imagekit.io/s74ck0v3rfl0w';
 
@@ -22,5 +22,15 @@ describe('transformedUrl', () => {
 
   it('leaves the URL alone without transformations', () => {
     expect(transformedUrl(`${HOST}/a.png`, [])).toBe(`${HOST}/a.png`);
+  });
+});
+
+describe('ImagekitService', () => {
+  it('sizes ImageKit images and leaves any other alone', () => {
+    const service = new ImagekitService(null as never);
+    expect(service.sized(`${HOST}/a.png`, 800)).toBe(`${HOST}/a.png?tr=w-800,c-at_max:q-75:f-auto`);
+    expect(service.srcset(`${HOST}/a.png`, [400, 800])?.split(', ').map((part) => part.split(' ')[1])).toEqual(['400w', '800w']);
+    expect(service.sized('/posts/wigma.webp', 800)).toBe('/posts/wigma.webp');
+    expect(service.srcset('/posts/wigma.webp', [400, 800])).toBeNull();
   });
 });
