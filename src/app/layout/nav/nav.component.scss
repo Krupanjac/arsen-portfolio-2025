@@ -5,6 +5,7 @@
 
 .nav {
   --edge: 24px;                                   /* the bar's side on a phone */
+  --rise: -11px;                                  /* the links make room for the land */
   container-type: inline-size;
   position: fixed;
   inset: 0 0 auto;
@@ -64,7 +65,7 @@
 .nav__link[aria-current] .nav__text::after { transform: scaleX(1); }
 .nav--landed .nav__link[aria-current] .nav__text::after { transform: scaleX(0); }
 .nav--landed .nav__link[aria-current] { color: var(--color-accent-alt); }
-.nav--landed .nav__text { transform: translateY(-9px); }
+.nav--landed .nav__text { transform: translateY(var(--rise)); }
 .nav__link:focus-visible { outline-offset: -8px; }
 
 .nav__tools { display: flex; align-items: center; gap: 2px; }
@@ -96,7 +97,7 @@
 .nav__narrow { min-width: 44px; height: 44px; svg { width: 21px; height: 21px; } }
 .nav__wide { display: none; }
 
-.nav__route { position: absolute; inset: auto 0 4px; height: 11px; }
+.nav__route { position: absolute; inset: auto 0 0; height: 15px; }
 
 /* From here on there is a rail to stand by ----------------------------------- */
 
@@ -105,7 +106,9 @@
     --pad: 7px;
     --inset: 12px;                                 /* content edge, inside the page's */
     --rail-gap: 18px;
-    --side: max(24px, 50cqw - 590px);              /* the hero's edge */
+    --side: max(24px, 50cqw - var(--page) / 2);    /* the hero's edge */
+    --line: max(9.5rem, 50cqw - var(--page) / 2);  /* the rail, in the bar's own units */
+    --end: max(var(--inset), 50cqw - var(--page) / 2); /* the tools end where the page does */
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr) auto;
     padding: 0;
@@ -119,13 +122,14 @@
   .nav__links { display: flex; justify-self: start; }
   .nav__link { margin-left: calc(-1 * var(--pad)); margin-right: var(--pad); }
   .nav--landed .nav__link { transform: translateX(var(--shift, 0)); }
-  .nav__route { position: relative; inset: auto; align-self: end; height: 17px; margin-bottom: 8px; }
-  .nav__tools { margin: 0 var(--inset) 0 1.5rem; }
+  /* Tall enough to take hold of; the land itself fills the lower part. */
+  .nav__route { position: relative; inset: auto; align-self: end; height: 22px; }
+  .nav__tools { margin: 0 var(--end) 0 1.5rem; }
 
   .nav:not(.nav--landed) {
-    .nav__brand { transform: translateX(calc(var(--side) - 20cqw + var(--rail-gap) + 100%)); }
-    .nav__links { transform: translateX(calc(30cqw - var(--inset) - 50%)); }
-    .nav__tools { transform: translateX(calc(var(--inset) - var(--side))); }
+    .nav__brand { transform: translateX(calc(var(--side) - var(--line) + var(--rail-gap) + 100%)); }
+    .nav__links { transform: translateX(calc(50cqw - var(--line) - var(--inset) - 50%)); }
+    .nav__tools { transform: translateX(calc(var(--end) - var(--side))); }
   }
 
   .nav__rail {
@@ -143,5 +147,4 @@
 
 @media (min-width: 1024px) {
   .nav { --pad: 11px; --inset: var(--gutter); }
-  .nav__brand { font-size: 17px; }
 }

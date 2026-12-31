@@ -5,7 +5,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LoginComponent } from '../../login/login.component';
 import { AdminEditorComponent } from '../../admin-editor/admin-editor.component';
-import { Position, locate, readingLine, rise } from './route';
+import { Position, locate, readingLine, rise, scrollFor } from './route';
 import { RouteComponent } from './route.component';
 
 @Component({
@@ -31,6 +31,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   theme: 'light' | 'dark' = 'dark';
   /** Over the hero the nav is bare text on the renderer; past it, it becomes ground with a route on it. */
   pastHero = false;
+  /** It has changed since the page loaded, so its new state may fade in under reduced motion. */
+  changed = false;
   private navScrollListener: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -222,6 +224,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (!this.isBrowser) return;
+    if (this.route) this.route.onTravel = (place, jump) => this.travelTo(place, jump);
     this.zone.runOutsideAngular(() => {
       requestAnimationFrame(() => this.onScroll());
       // Posts arrive and sections grow without anybody scrolling.
@@ -405,6 +408,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
 
     if (past !== this.pastHero || activeId !== this.activeId) {
       this.zone.run(() => {
+        this.changed ||= past !== this.pastHero && !!this.header?.classList.contains('nav--armed');
         this.pastHero = past;
         this.activeId = activeId;
       });
@@ -424,8 +428,26 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     return top < this.headerHeight + 56 + (this.pastHero ? 72 : 0);
   }
 
+  private get sectionTops() {
+    return Array.from(document.querySelectorAll('section[id]'), (el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
+  }
+
+  /** A press on the ridge goes there, a drag keeps up with the pointer. Outside the zone, like the scrolling it causes. */
+  private travelTo({ stretch, progress }: { stretch: number; progress: number }, jump: boolean): void {
+    const y = window.scrollY || 0;
+    const pageHeight = document.documentElement.scrollHeight;
+    const stops = this.sectionTops.filter(({ id }) => this.sections.some((linked) => linked.id === id));
+    const from = (stops[stretch]?.top ?? 0) + y;
+    const to = stops[stretch + 1] ? stops[stretch + 1].top + y : pageHeight;
+    const target = scrollFor(from + (to - from) * progress, this.headerHeight, window.innerHeight, pageHeight - window.innerHeight);
+    if (jump) return this.animateScrollTo(target);
+    if (this.scrollAnimationId !== null) cancelAnimationFrame(this.scrollAnimationId);
+    this.scrollAnimationId = null;
+    window.scrollTo({ top: target, behavior: 'instant' });
+  }
+
   private locateReader(): Position | null {
-    const sections = Array.from(document.querySelectorAll('section[id]'), (el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
+    const sections = this.sectionTops;
     if (!sections.length) return null;
     const pageEnd = document.documentElement.scrollHeight - (window.scrollY || 0);
     const line = readingLine(this.headerHeight, window.innerHeight, pageEnd - window.innerHeight);

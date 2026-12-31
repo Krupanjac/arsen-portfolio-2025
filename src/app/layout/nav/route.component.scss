@@ -1,42 +1,69 @@
-:host { display: flex; pointer-events: none; }
-
-.stretch {
-  position: relative;
-  flex: 1 1 0;
-  /* Drawn from the first stop to the last when the nav lands, see nav.component.scss. */
-  clip-path: inset(-10px 100% -10px 0);
-  :host-context(.nav--landed) & { clip-path: inset(-10px); }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  path { fill: none; stroke: color-mix(in srgb, var(--color-text) 32%, transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+/* Back to front: the far range, the sun, the near land in shade, the near land in light. The
+   near land is opaque, so the sun stands behind it. The whole strip is uncovered from the
+   first stop to the last when the nav lands. */
+:host {
+  --fade: linear-gradient(90deg, transparent, #000 10px calc(100% - 28px), transparent);
+  pointer-events: none;
+  touch-action: none; /* a finger drags the sun here, not the page */
+  clip-path: inset(-2rem 100% 0 -1rem);
 }
-.here { z-index: 1; }
+:host-context(.nav--landed) { clip-path: inset(-2rem -1rem 0); }
 
-.walked {
-  clip-path: inset(-4px calc(100% - var(--at, 0) * 100%) -4px 0);
-  path { stroke: var(--color-accent-alt); stroke-width: 2; }
-}
-
-/* As wide as the stretch, so a share of itself is a share of the way. */
-.marker {
+/* The land has no edges, it fades out. The sun in front of the sky must not fade with it. */
+svg {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transform: translate(calc(var(--at, 0) * 100%), calc(var(--height, 0) * -100%));
-  &::before {
-    content: '';
-    position: absolute;
-    left: -4px;
-    bottom: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-text);
-    box-shadow: 0 0 0 2px var(--color-stage);
-  }
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  mask-image: var(--fade);
 }
-.here .marker { opacity: 1; }
+
+.far path { fill: color-mix(in srgb, var(--color-accent) 16%, var(--color-stage)); }
+
+.land { fill: color-mix(in srgb, var(--color-accent) 24%, var(--color-stage)); }
+.ridge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 34%, transparent);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+/* Lit up to the sun, and the light falls off just before it. */
+.near--lit {
+  mask-image: var(--fade), linear-gradient(90deg, #000 calc(var(--at, 0) * 100% - 18px), transparent calc(var(--at, 0) * 100% + 2px));
+  mask-composite: intersect;
+  .land { fill: color-mix(in srgb, var(--color-accent) 62%, var(--color-stage)); }
+  .ridge { stroke: var(--color-accent-alt); stroke-width: 2; }
+}
+
+/* As wide and as tall as the strip, so a share of itself is a share of the way. */
+.way {
+  position: absolute;
+  inset: 0;
+  transform: translate(calc(var(--at, 0) * 100%), calc(var(--height, 0) * -100%));
+}
+.sun {
+  position: absolute;
+  left: -7px;
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-sun);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--color-sun) 45%, transparent);
+  /* Below the horizon until the nav lands. */
+  transform: translateY(26px);
+}
+:host-context(.nav--landed) .sun { transform: none; }
+
+@media (min-width: 768px) {
+  :host-context(.nav--landed) { pointer-events: auto; cursor: grab; }
+  :host-context(.nav--landed):hover .sun { transform: translateY(-1px) scale(1.2); }
+  :host(.dragged) { cursor: grabbing; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  :host-context(.nav--armed) .stretch { transition: clip-path 0.15s linear; }
-  :host-context(.nav--armed.nav--landed) .stretch { transition: clip-path 0.17s linear calc(0.5s + var(--i) * 0.15s); }
+  :host-context(.nav--armed) { transition: clip-path 0.3s ease; }
+  :host-context(.nav--armed) .sun { transition: transform 0.25s ease; }
+  :host-context(.nav--armed.nav--landed) { transition: clip-path 0.75s cubic-bezier(0.4, 0.1, 0.5, 1) 0.5s; }
 }

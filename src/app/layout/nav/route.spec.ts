@@ -1,4 +1,4 @@
-import { heightAt, locate, readingLine, ridgePath, ridges, rise } from './route';
+import { heightAt, locate, placeAt, readingLine, ridgePath, ridges, rise, scrollFor, shareAt } from './route';
 
 describe('the reading line', () => {
   const LINKED = ['start', 'projects', 'contact'];
@@ -26,18 +26,40 @@ describe('the reading line', () => {
   });
 });
 
+describe('travelling along the ridge', () => {
+  it('turns a point on the strip into a place on the page and back', () => {
+    const widths = [100, 300, 100];
+    for (const share of [0, 0.1, 0.2, 0.5, 0.93, 1]) {
+      const { stretch, progress } = placeAt(widths, share);
+      expect(shareAt(widths, stretch, progress)).toBeCloseTo(share, 6);
+    }
+    expect(placeAt(widths, -1)).toEqual({ stretch: 0, progress: 0 });
+    expect(placeAt(widths, 2)).toEqual({ stretch: 2, progress: 1 });
+  });
+
+  it('scrolls to where the reading line meets that place, up to the very end of the page', () => {
+    const [header, viewport, maxScroll] = [56, 900, 7000];
+    for (const y of [400, 3000, 6700, 7300, 7900]) {
+      const scroll = scrollFor(y, header, viewport, maxScroll);
+      expect(scroll + readingLine(header, viewport, maxScroll - scroll)).toBeCloseTo(y, 6);
+    }
+    expect(scrollFor(0, header, viewport, maxScroll)).toBe(0);
+  });
+});
+
 describe('the ridge', () => {
   it('is one line: every stretch starts where the last one ended', () => {
     const all = ridges(5);
     expect(all.length).toBe(5);
     for (let i = 1; i < all.length; i++) expect(all[i][0]).toBe(all[i - 1].at(-1)!);
-    expect(Math.min(...all.flat())).toBe(0);
-    expect(Math.max(...all.flat())).toBe(1);
+    expect(Math.min(...all.flat())).toBe(0.25);
+    expect(Math.max(...all.flat())).toBeCloseTo(0.93, 6);
   });
 
   it('gives the height anywhere along a stretch, both ends included', () => {
     expect([0, 0.25, 0.5, 1].map((at) => heightAt([0, 1, 0.5], at))).toEqual([0, 0.5, 1, 0.5]);
-    expect(ridgePath([0, 1, 0.5])).toBe('M0 100L50 0L100 50');
+    expect(ridgePath([[0, 1, 0.5]], [1])).toBe('M0 100L500 0L1000 50');
+    expect(ridgePath([[0, 1], [1, 0]], [3, 1])).toBe('M0 100L750 0L1000 100');
   });
 
   it('rises between two outlines with the same points, or the browser could not blend them', () => {

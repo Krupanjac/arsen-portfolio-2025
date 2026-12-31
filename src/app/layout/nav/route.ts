@@ -26,6 +26,18 @@ export function readingLine(header: number, viewport: number, scrollLeft: number
   return scrollLeft >= glide ? rest : rest + (viewport - rest) * (1 - Math.max(scrollLeft, 0) / glide);
 }
 
+/**
+ * The scroll position that puts the reading line on `y`, a height on the whole page: what
+ * readingLine() does, solved the other way round.
+ */
+export function scrollFor(y: number, header: number, viewport: number, maxScroll: number): number {
+  const rest = header + 40;
+  const glide = viewport / 2;
+  const beyond = y - (maxScroll - glide + rest);
+  const scroll = beyond <= 0 ? y - rest : maxScroll - glide + beyond / (1 + (viewport - rest) / glide);
+  return Math.min(Math.max(scroll, 0), maxScroll);
+}
+
 export function locate(sections: SectionTop[], linked: ReadonlyArray<string>, line: number, pageEnd: number): Position {
   const passed = (all: SectionTop[]) => all.filter(({ top }) => top <= line).length - 1;
   const stops = sections.filter(({ id }) => linked.includes(id));
@@ -46,13 +58,39 @@ const STEPS = 16;
 
 /** One cut through the ground in as many stretches as there are links; each starts at the height where the last one ended. */
 export function ridges(count: number): number[][] {
-  const heights = profile('Krupanjac', count * STEPS + 1, 1 / 9);
+  // Never down to the bar's edge, so there is land all the way; never quite to the top, where half the line would be cut off.
+  const heights = profile('Krupanjac', count * STEPS + 1, 1 / 9).map((h) => 0.25 + h * 0.68);
   return Array.from({ length: count }, (_, i) => heights.slice(i * STEPS, (i + 1) * STEPS + 1));
 }
 
-/** A stretch as a path in a 100 x 100 box. */
-export function ridgePath(heights: number[]): string {
-  return 'M' + heights.map((h, i) => `${(i * 100) / (heights.length - 1)} ${Math.round(100 - h * 100)}`).join('L');
+/** The ridge as a line in a 1000 x 100 box, each stretch taking the share of the width that `widths` gives it. */
+export function ridgePath(ridges: number[][], widths: number[]): string {
+  const points = ridges.flatMap((heights, i) => heights.slice(i ? 1 : 0).map((h, at) => {
+    const progress = (at + (i ? 1 : 0)) / (heights.length - 1);
+    return `${+(shareAt(widths, i, progress) * 1000).toFixed(1)} ${Math.round(100 - h * 100)}`;
+  }));
+  return 'M' + points.join('L');
+}
+
+/** The ground under a ridge, down to well below the box: what is in the box covers what stands behind it. */
+export function land(ridges: number[][] | number[], widths: number[] = [1]): string {
+  const all = Array.isArray(ridges[0]) ? (ridges as number[][]) : [ridges as number[]];
+  return `${ridgePath(all, widths)}V300H0Z`;
+}
+
+/** Where along the whole strip a place in one stretch is, 0 to 1. */
+export function shareAt(widths: number[], stretch: number, progress: number): number {
+  const before = widths.slice(0, stretch).reduce((sum, w) => sum + w, 0);
+  return (before + widths[stretch] * progress) / widths.reduce((sum, w) => sum + w, 0);
+}
+
+/** The way back: which place a share of the strip is. */
+export function placeAt(widths: number[], share: number): { stretch: number; progress: number } {
+  let left = Math.min(Math.max(share, 0), 1) * widths.reduce((sum, w) => sum + w, 0);
+  for (let stretch = 0; ; stretch++) {
+    if (left <= widths[stretch] || stretch === widths.length - 1) return { stretch, progress: Math.min(left / widths[stretch], 1) };
+    left -= widths[stretch];
+  }
 }
 
 /** The height at `progress` along the ridge, for whatever walks on it. */

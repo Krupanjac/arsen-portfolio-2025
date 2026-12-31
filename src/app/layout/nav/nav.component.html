@@ -1,5 +1,5 @@
 <!-- One set of elements for both states: what changes is where they stand and what is under them. -->
-<header class="nav" [class.nav--landed]="pastHero || isNavOpen">
+<header class="nav" [class.nav--landed]="pastHero || isNavOpen" [class.nav--changed]="changed">
   <div class="nav__ground" aria-hidden="true">
     @for (skyline of strata; track $index) {
       <div class="nav__stratum" [style.--wait.ms]="skyline.wait" [style.--low]="skyline.low" [style.--high]="skyline.high"></div>

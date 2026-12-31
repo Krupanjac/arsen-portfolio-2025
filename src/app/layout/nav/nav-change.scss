@@ -31,7 +31,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .nav--armed {
     .nav__stratum { transition: clip-path 0.5s cubic-bezier(0.5, 0, 0.7, 0.8) calc((268ms - var(--wait)) * 0.6); }
-    .nav__brand, .nav__links, .nav__link, .nav__tools { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1); }
+    .nav__brand, .nav__links, .nav__tools { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1); }
+    .nav__link { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1), color 0.2s ease; }
     .nav__text { transition: transform 0.35s ease; &::after { transition: transform 0.25s ease; } }
     .nav__rail { transition: transform 0.3s ease; }
     .nav__ground::before { transition: opacity 0.3s ease; }
@@ -39,8 +40,21 @@
   }
   .nav--armed.nav--landed {
     .nav__stratum { transition: clip-path 0.9s cubic-bezier(0.35, 0.15, 0.4, 1) var(--wait); }
-    .nav__brand, .nav__links, .nav__link, .nav__tools { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s; }
+    .nav__brand, .nav__links, .nav__tools { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s; }
+    .nav__link { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s, color 0.2s ease; }
     .nav__text { transition: transform 0.4s ease calc(0.5s + var(--i) * 0.12s); }
     .nav__rail { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) 0.45s; }
   }
 }
+
+/* Without motion nothing travels: the new state fades in where it stands. styles.scss cuts
+   every animation to nothing under reduced motion; a change of opacity may keep its time.
+   Not inside a media query, because Angular scopes the names of the keyframes but misses
+   them where they are used in one: with motion the fade is switched off instead. */
+.nav--changed { .nav__ground, .nav__brand, .nav__links, .nav__route, .nav__tools { animation: nav-back 0.35s ease; animation-duration: 0.35s !important; } }
+.nav--changed.nav--landed { .nav__ground, .nav__brand, .nav__links, .nav__route, .nav__tools { animation-name: nav-landed; } }
+@media (prefers-reduced-motion: no-preference) {
+  .nav--changed { .nav__ground, .nav__brand, .nav__links, .nav__route, .nav__tools { animation: none !important; } }
+}
+@keyframes nav-landed { from { opacity: 0; } }
+@keyframes nav-back { from { opacity: 0; } }
