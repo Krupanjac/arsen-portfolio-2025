@@ -38,7 +38,7 @@ export class ProjectsComponent implements OnInit {
 
   /** Plate shapes that hold the section's height while the posts load. */
   readonly placeholders: ReadonlyArray<ReadonlyArray<{ ratio: number }>> = [
-    [2.07, 2.07], [1.78], [0.95, 1.78], [1.78], [1.6], [0.83],
+    [1.78, 1.6, 1.78], [1.78, 1.78, 1.82], [2.01, 1.78, 2.07], [1.78], [0.95, 1.78, 1.78], [1.6], [0.83, 1.34],
   ].map((row) => row.map((ratio) => ({ ratio })));
 
   private viewerOpened: (() => void) | null = null;

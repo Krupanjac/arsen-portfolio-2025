@@ -1,6 +1,6 @@
 <div class="wheel-wrapper w-full flex justify-center" (mouseleave)="handleWheelLeave()">
   <div #wheelRoot
-    class="wheel relative w-full max-w-[34rem] aspect-square rounded-full border border-[var(--color-border-strong)] bg-[color-mix(in_srgb,var(--color-surface)_60%,transparent)] backdrop-blur-md will-change-transform animate-[wheelEnter_0.8s_cubic-bezier(.4,.18,.2,1)_0.05s_both]" [class.wheel--active]="activeGroup">
+    class="wheel relative w-full max-w-[25rem] aspect-square rounded-full border border-[var(--color-border-strong)] bg-[color-mix(in_srgb,var(--color-surface)_60%,transparent)] backdrop-blur-md will-change-transform animate-[wheelEnter_0.8s_cubic-bezier(.4,.18,.2,1)_0.05s_both]" [class.wheel--active]="activeGroup">
     <button
       *ngFor="let pos of groupPositions(); let i = index"
   class="group-node absolute z-20 flex flex-col items-center justify-center rounded-full bg-[var(--color-surface)] border border-[var(--color-border-strong)] cursor-pointer transition-all duration-500 ease-[cubic-bezier(.4,.18,.2,1)] w-14 h-14 md:w-14 md:h-14 opacity-0 will-change-transform select-none"
@@ -19,7 +19,7 @@
     </button>
 
     <div class="center pointer-events-none absolute inset-0 rounded-full flex items-center justify-center transition-colors duration-500" [class.center--active]="activeIndex()!==null">
-      <div class="center__inner pointer-events-auto relative w-[62%] max-w-[360px] text-center min-h-[240px] flex flex-col items-center justify-center">
+      <div class="center__inner pointer-events-auto relative w-[62%] max-w-[360px] text-center min-h-[200px] flex flex-col items-center justify-center">
         <div class="intro animate-[fadeSlide_.6s_ease_.15s_both]" *ngIf="!activeGroup">
           <p class="placeholder font-semibold bg-clip-text text-transparent bg-[linear-gradient(90deg,var(--color-text),var(--color-accent-alt))] m-0 mb-2 text-[length:var(--text-head)] font-display" data-i18n-key="HOME.STACK.TITLE">{{ 'HOME.STACK.TITLE' | translate }}</p>
           <p class="subtitle m-0 text-[length:var(--text-small)] leading-[1.45] text-secondary" data-i18n-key="HOME.STACK.SUBTITLE">{{ 'HOME.STACK.SUBTITLE' | translate }}</p>

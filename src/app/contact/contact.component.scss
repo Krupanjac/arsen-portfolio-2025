@@ -1,4 +1,4 @@
-.contact { padding-block: calc(var(--space-section) * 1.35); }
+.contact { padding-block: var(--space-section); }
 
 /* Primary action: same button as the hero's résumé CTA, same wording rule —
    one label per intent. */

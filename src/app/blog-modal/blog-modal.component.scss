@@ -136,8 +136,8 @@ app-markdown-body { margin-top: 1.75rem; }
 
   /* As tall as its text or its first image needs, whichever is more, up to the window. */
   .sheet {
-    --wide: min(100vw - 2 * var(--pad-x), 108rem);
-    --pane: clamp(26rem, 37vw, 39rem);
+    --wide: min(100vw - 2 * var(--pad-x), 76rem);
+    --pane: clamp(22rem, 32vw, 27rem);
     width: var(--wide);
     height: auto;
     min-height: min(100%, (var(--wide) - var(--pane) - 3.5rem) / var(--cover) + 7rem);

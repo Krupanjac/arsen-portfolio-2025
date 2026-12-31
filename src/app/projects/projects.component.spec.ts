@@ -92,17 +92,17 @@ describe('projectYears', () => {
   it('sorts by date and puts undated projects last', () => {
     const years = projectYears([...POSTS, { id: 6, title: 'Undated' }]);
     expect(years.map(({ year }) => year)).toEqual([2025, 2024, 2018, null]);
-    expect(years[0].rows.map((row) => row.map(({ post }) => post.id))).toEqual([[2, 4], [5]]);
+    expect(years[0].rows.map((row) => row.map(({ post }) => post.id))).toEqual([[2, 4, 5]]);
   });
 });
 
 describe('the rows of a year', () => {
-  it('take turns between pairs and single projects', () => {
+  it('are three wide, and the last one holds the rest', () => {
     const shape = (count: number) => {
       const posts = Array.from({ length: count }, (_, i) => ({ id: i + 1, title: `P${i}`, created_at: Date.UTC(2026, 5, 20 - i, 12) / 1000 }));
       return projectYears(posts)[0].rows.map((row) => row.length).join('');
     };
-    expect([1, 2, 3, 4, 5, 6, 7].map(shape)).toEqual(['1', '2', '21', '121', '212', '2121', '12121']);
+    expect([1, 2, 3, 4, 5, 6, 7].map(shape)).toEqual(['1', '2', '3', '31', '32', '33', '331']);
   });
 });
 

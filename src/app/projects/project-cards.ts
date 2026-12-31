@@ -13,7 +13,7 @@ export interface ProjectCard {
 export interface ProjectYear {
   /** null for projects without a date; they come last. */
   year: number | null;
-  /** One or two cards each. */
+  /** One to three cards each. */
   rows: ProjectCard[][];
 }
 
@@ -29,18 +29,9 @@ export function projectYears(posts: BlogPost[]): ProjectYear[] {
   return [...years].map(([year, cards]) => ({ year, rows: rows(cards) }));
 }
 
-/**
- * Pairs and single projects take turns, so a full year of same-shaped screenshots
- * doesn't turn into a grid: 3 is 2+1, 4 is 1+2+1, 5 is 2+1+2.
- */
+/** Three to a row, newest first; what is left over ends the year. */
 function rows<T>(cards: T[]): T[][] {
-  const out: T[][] = [];
-  let size = cards.length % 3 === 1 ? 1 : 2;
-  for (let i = 0; i < cards.length; size = 3 - size) {
-    out.push(cards.slice(i, i + size));
-    i += size;
-  }
-  return out;
+  return Array.from({ length: Math.ceil(cards.length / 3) }, (_, i) => cards.slice(i * 3, i * 3 + 3));
 }
 
 /**

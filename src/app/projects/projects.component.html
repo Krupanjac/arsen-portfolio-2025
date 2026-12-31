@@ -25,14 +25,14 @@
           </div>
           <div class="year__rows">
             @for (row of group.rows; track row[0].post.id) {
-              <!-- Every second single project of a year has its picture on the right. -->
-              <div class="row" [class.row--solo]="row.length === 1" [class.row--flip]="$index > 1" [style.--row]="rowRatio(row)">
+              <div class="row" [class.row--solo]="row.length === 1" [class.row--trio]="row.length === 3"
+                   [style.--cards]="row.length" [style.--row]="rowRatio(row)" [style.--tail]="rowRatio(row.slice(1))">
                 @for (card of row; track card.post.id) {
                   <article class="card" [style.--ratio]="card.ratio">
                     <div class="plate">
                       @if (card.cover; as cover) {
                         @if (tiny(cover); as src) { <img class="plate__blur" [src]="src" alt="" /> }
-                        <img class="plate__img" [src]="image(cover, 800)" [attr.srcset]="srcset(cover)" sizes="(min-width: 768px) 40vw, 92vw"
+                        <img class="plate__img" [src]="image(cover, 800)" [attr.srcset]="srcset(cover)" sizes="(min-width: 1100px) 32rem, (min-width: 768px) 70vw, 92vw"
                              alt="" loading="lazy" decoding="async" (load)="onCover(card, $event)" (error)="dropCover(card)" />
                       } @else {
                         <app-relief [seed]="card.post.title" />
@@ -44,7 +44,7 @@
                       </h4>
                       @if (card.summary) { <p class="caption__text">{{ card.summary }}</p> }
                       <p class="caption__meta">
-                        <span>{{ card.post.tags?.join(', ') }}</span>
+                        <span class="caption__tags">{{ card.post.tags?.join(', ') }}</span>
                         <span class="caption__month">{{ card.post.created_at | month: lang }}</span>
                       </p>
                     </div>
@@ -62,7 +62,8 @@
         <div class="rail-cell"></div>
         <div class="year__rows">
           @for (row of placeholders; track $index) {
-            <div class="row" [class.row--solo]="row.length === 1" [style.--row]="rowRatio(row)">
+            <div class="row" [class.row--solo]="row.length === 1" [class.row--trio]="row.length === 3"
+                 [style.--cards]="row.length" [style.--row]="rowRatio(row)" [style.--tail]="rowRatio(row.slice(1))">
               @for (card of row; track $index) {
                 <div class="card" [style.--ratio]="card.ratio">
                   <div class="plate"></div>
