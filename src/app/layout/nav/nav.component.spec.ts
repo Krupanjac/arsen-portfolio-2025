@@ -67,7 +67,7 @@ describe('NavComponent', () => {
     expect(zones).toEqual([false]);
   });
 
-  it('re-enters the zone only when the backdrop has to change (R8-7)', () => {
+  it('re-enters the zone only when its state has to change (R8-7)', () => {
     const scrollY = spyOnProperty(window, 'scrollY').and.returnValue(0);
     window.dispatchEvent(new Event('scroll'));
     const run = spyOn(TestBed.inject(NgZone), 'run').and.callThrough();
@@ -75,15 +75,76 @@ describe('NavComponent', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(run).not.toHaveBeenCalled();
 
-    scrollY.and.returnValue(100);
+    scrollY.and.returnValue(1000);
     window.dispatchEvent(new Event('scroll'));
     expect(run).toHaveBeenCalled();
-    expect(component.scrolled).toBeTrue();
+    expect(component.pastHero).toBeTrue();
 
-    // Further scrolling past the threshold changes nothing, so stays outside.
+    // Further scrolling past the hero changes nothing, so stays outside.
     run.calls.reset();
-    scrollY.and.returnValue(400);
+    scrollY.and.returnValue(1400);
     window.dispatchEvent(new Event('scroll'));
     expect(run).not.toHaveBeenCalled();
+  });
+
+  describe('on a page', () => {
+    let page: HTMLElement;
+    const header = () => (fixture.nativeElement as HTMLElement).querySelector('header')!;
+    const marked = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.nav__links [aria-current]'), (a) => a.getAttribute('href'));
+    const scrollTo = (top: number) => {
+      window.scrollTo({ top, behavior: 'instant' });
+      window.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      page = document.createElement('div');
+      page.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%';
+      // The hero's name at 300, then a short, a very tall and two short sections.
+      page.innerHTML = `
+        <section id="start" style="height: 900px; padding-top: 300px; box-sizing: border-box"><h1 style="margin: 0">Name</h1></section>
+        <section id="home" style="height: 700px"></section>
+        <section id="experience" style="height: 200px"></section>
+        <section id="projects" style="height: 6000px"></section>
+        <section id="about" style="height: 200px"></section>
+        <section id="contact" style="height: 150px"></section>`;
+      document.body.append(page);
+    });
+    afterEach(() => {
+      page.remove();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+
+    it('marks the section under the header, however tall or short it is', () => {
+      const seen = [0, 1550, 1800, 4500, 7000].map((y) => { scrollTo(y); return marked().join(); });
+      expect(seen).toEqual(['#start', '#experience', '#projects', '#projects', '#projects']);
+      scrollTo(99999);
+      expect(marked()).toEqual(['#contact']);
+    });
+
+    it('marks nothing in a section without a link', () => {
+      scrollTo(100);
+      expect(marked()).toEqual(['#start']);
+      scrollTo(1000);
+      expect(marked()).toEqual([]);
+    });
+
+    it('changes where the name in the hero would reach it, and back a little later', () => {
+      const states = [150, 250, 150, 90].map((y) => { scrollTo(y); return header().classList.contains('nav--landed'); });
+      expect(states).toEqual([false, true, true, false]);
+    });
+
+    it('keeps its state while the dashboard pins the page', () => {
+      scrollTo(3000);
+      document.body.classList.add('modal-open');
+      scrollTo(0);
+      expect(header().classList).toContain('nav--landed');
+      expect(marked()).toEqual(['#projects']);
+      document.body.classList.remove('modal-open');
+    });
+  });
+
+  it('starts over the hero, as the server renders it', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('header')!.classList).not.toContain('nav--landed');
   });
 });

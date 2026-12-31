@@ -384,7 +384,7 @@ body.modal-open {
 }
 
 @media (min-width: 768px) {
-  :root { --gutter: calc(0.9rem + 5%); }
+  :root { --gutter: calc(0.9rem + 4vw); } /* not a percentage: it has to mean the same at any depth */
   .section-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
   .rail-cell { border-right: 2px solid rgb(0 0 0 / 0.85); }
   :root[data-theme='dark'] .rail-cell { border-color: rgb(255 255 255 / 0.12); }

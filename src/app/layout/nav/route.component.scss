@@ -1,0 +1,42 @@
+:host { display: flex; pointer-events: none; }
+
+.stretch {
+  position: relative;
+  flex: 1 1 0;
+  /* Drawn from the first stop to the last when the nav lands, see nav.component.scss. */
+  clip-path: inset(-10px 100% -10px 0);
+  :host-context(.nav--landed) & { clip-path: inset(-10px); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  path { fill: none; stroke: color-mix(in srgb, var(--color-text) 32%, transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+}
+.here { z-index: 1; }
+
+.walked {
+  clip-path: inset(-4px calc(100% - var(--at, 0) * 100%) -4px 0);
+  path { stroke: var(--color-accent-alt); stroke-width: 2; }
+}
+
+/* As wide as the stretch, so a share of itself is a share of the way. */
+.marker {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translate(calc(var(--at, 0) * 100%), calc(var(--height, 0) * -100%));
+  &::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-text);
+    box-shadow: 0 0 0 2px var(--color-stage);
+  }
+}
+.here .marker { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(.nav--armed) .stretch { transition: clip-path 0.15s linear; }
+  :host-context(.nav--armed.nav--landed) .stretch { transition: clip-path 0.17s linear calc(0.5s + var(--i) * 0.15s); }
+}

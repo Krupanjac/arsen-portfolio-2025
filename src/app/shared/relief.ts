@@ -42,6 +42,15 @@ export function relief(seed: string, cols = 46, rows = 30): ReliefBand[] {
   return bands;
 }
 
+/** Heights, 0 to 1, along a straight cut through the ground of `seed`; `step` is how far apart they are taken. */
+export function profile(seed: string, points: number, step = 0.09): number[] {
+  const noise = seededNoise(seed);
+  const heights = Array.from({ length: points }, (_, i) => ground(noise, i * step, 0.5));
+  const min = Math.min(...heights);
+  const max = Math.max(...heights);
+  return heights.map((h) => (h - min) / (max - min || 1));
+}
+
 type Noise = (x: number, y: number) => number;
 
 /** Value noise on an integer lattice, hashed with the seed. */

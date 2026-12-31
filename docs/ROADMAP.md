@@ -310,7 +310,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Evidence:**
   - The star field's rAF loop runs inside Angular's zone (no `runOutsideAngular`; only the tech wheel uses it), so app-wide change detection runs on every frame.
   - `appTooltip` listens to `window:scroll` and `window:resize` on every instance (`tooltip.directive.ts:89-90`), 16–25 of them at runtime.
-  - The nav, hero and footer scroll handlers also run in the zone.
+  - The footer's scroll handler also runs in the zone.
 - **Fix:**
   - `provideZoneChangeDetection({ eventCoalescing: true, runCoalescing: true })`, a one-line change.
   - Move animation loops outside the zone.
