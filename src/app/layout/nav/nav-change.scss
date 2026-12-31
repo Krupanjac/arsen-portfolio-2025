@@ -25,13 +25,32 @@
 
 .nav__rail { display: none; }
 
+/* As on a printed map, a line breaks around a name: the words and tools carry a halo of ground
+   colour while the skylines pass behind them. On the ground itself it cannot be seen. */
+.nav__brand, .nav__links, .nav__lang { text-shadow: 0 0 3px transparent, 0 0 3px transparent, 0 0 4px transparent, 0 0 4px transparent, 0 0 5px transparent, 0 0 6px transparent; }
+.nav--landed { .nav__brand, .nav__links, .nav__lang {
+  --halo: var(--color-stage);
+  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo), 0 0 4px var(--halo), 0 0 5px var(--halo), 0 0 6px var(--halo);
+} }
+.nav__tools .nav__icon-btn { position: relative; svg { position: relative; } }
+.nav__tools .nav__icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: radial-gradient(closest-side, var(--color-stage) 35%, transparent);
+  opacity: 0;
+}
+.nav--landed .nav__tools .nav__icon-btn:not(:hover)::before { opacity: 1; }
+
 /* The change. Armed once the page has loaded: a page opened part-way down is simply there.
    Down: the skylines go up one after the other, everything slides to its place on the grid,
    and the route is drawn from the first stop to the last. Up: the same, shorter. */
 @media (prefers-reduced-motion: no-preference) {
   .nav--armed {
     .nav__stratum { transition: clip-path 0.5s cubic-bezier(0.5, 0, 0.7, 0.8) calc((268ms - var(--wait)) * 0.6); }
-    .nav__brand, .nav__links, .nav__tools { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1); }
+    .nav__brand, .nav__links, .nav__tools { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1), text-shadow 0.2s ease 0.45s; }
+    .nav__lang { transition: color 0.2s ease, background-color 0.2s ease, text-shadow 0.2s ease 0.45s; }
+    .nav__icon-btn::before { transition: opacity 0.2s ease 0.45s; }
     .nav__link { transition: transform 0.6s cubic-bezier(0.6, 0, 0.2, 1), color 0.2s ease; }
     .nav__text { transition: transform 0.35s ease; &::after { transition: transform 0.25s ease; } }
     .nav__rail { transition: transform 0.3s ease; }
@@ -40,7 +59,9 @@
   }
   .nav--armed.nav--landed {
     .nav__stratum { transition: clip-path 0.9s cubic-bezier(0.35, 0.15, 0.4, 1) var(--wait); }
-    .nav__brand, .nav__links, .nav__tools { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s; }
+    .nav__brand, .nav__links, .nav__tools { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s, text-shadow 0.15s ease; }
+    .nav__lang { transition: color 0.2s ease, background-color 0.2s ease, text-shadow 0.15s ease; }
+    .nav__icon-btn::before { transition: opacity 0.12s ease 0.1s; }
     .nav__link { transition: transform 0.85s cubic-bezier(0.4, 0, 0.1, 1) 0.1s, color 0.2s ease; }
     .nav__text { transition: transform 0.4s ease calc(0.5s + var(--i) * 0.12s); }
     .nav__rail { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) 0.45s; }
