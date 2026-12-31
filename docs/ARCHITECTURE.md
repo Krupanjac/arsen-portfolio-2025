@@ -72,11 +72,14 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 | 1 | `#start` | `HeroComponent`, which mounts `HeroRenderComponent`: a fixed full-viewport WebGL2 stage behind the whole page | i18n `HERO.*`, social links in the template |
 | 2 | `#home` | `HomeComponent` + `TechStackWheelComponent` | i18n `HOME.*`; tech groups are hardcoded in `tech-stack-wheel.component.ts` |
 | 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
-| 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first, by year on the rail |
-| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
-| 6 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
-| 7 | `#contact` | `ContactComponent`, a terminal-style contact card | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
+| 4 | `#work` | `WorkSectionComponent` with `ClipComponent` and `MountainsComponent`: Wonder, current work, the rebuilt projects | i18n `WORK.*`; names and links in `work.component.ts`; pictures and the clip in `public/work/` |
+| 5 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first, by year on the rail |
+| 6 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
+| 7 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
+| 8 | `#contact` | `ContactComponent`, a terminal-style contact card | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
 | — | footer | `FooterComponent` | i18n `FOOTER.*` |
+
+The `#work` section is written by hand and prerendered, unlike Projects and Experience, which the CMS owns. Its pictures are lazy, and `ClipComponent` downloads its video only when it is about to play: on screen, and not under reduced motion unless the visitor presses play.
 
 Overlays:
 
