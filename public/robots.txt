@@ -48,8 +48,8 @@ Allow: /$
 Allow: /assets/
 Allow: /i18n/
 
-# PDF resume is intentionally indexable (served at /Arsen_Djurdjev_Resume.pdf). The /resume and /cv
-# Angular client routes just redirect to it client-side, so only the actual PDF needs indexing.
+# PDF resume is intentionally indexable (served at /Arsen_Djurdjev_Resume.pdf). /resume and /cv are
+# 301 redirects to it (public/_redirects), so only the actual PDF needs indexing.
 
 # Sitemap
 Sitemap: https://krupanjac.dev/sitemap.xml
