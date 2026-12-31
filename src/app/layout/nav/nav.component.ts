@@ -39,7 +39,6 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
    */
   readonly sections: ReadonlyArray<{ id: string; key: string }> = [
     { id: 'start', key: 'NAV.START' },
-    { id: 'work', key: 'NAV.WORK' },
     { id: 'experience', key: 'NAV.EXPERIENCE' },
     { id: 'projects', key: 'NAV.PROJECTS' },
     { id: 'about', key: 'NAV.ABOUT' },
@@ -367,8 +366,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const options: IntersectionObserverInit = {
       root: null,
       rootMargin: `-${headerHeight + 8}px 0px -40% 0px`,
-      // 0 as well: a section many screens tall never shows a tenth of itself at once.
-      threshold: [0, 0.1, 0.25, 0.5, 0.75]
+      threshold: [0.1, 0.25, 0.5, 0.75]
     };
 
     // Same deal as the scroll listener: observe outside the zone and come back
