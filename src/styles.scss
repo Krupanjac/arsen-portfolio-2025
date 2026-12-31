@@ -27,6 +27,7 @@
   --color-accent: #482268; /* brand purple */
   --color-accent-rgb: 72 34 104;
   --color-accent-alt: #5d2f8a;
+  --color-accent-fill: var(--color-accent); /* under white text: buttons */
   --color-terminal-bg: #000000e6;
   --color-terminal-green: #00ff00;
   --color-terminal-directive: #000000; /* typing cursor (light theme): black */
@@ -67,6 +68,7 @@
   --color-accent: #8b5cf6;
   --color-accent-rgb: 139 92 246;
   --color-accent-alt: #a78bfa;
+  --color-accent-fill: #7c3aed; /* white on the accent itself is only 4.2:1 */
   --glow-accent: 0 0 10px rgba(var(--color-accent-rgb)/0.6), 0 0 24px rgba(var(--color-accent-rgb)/0.35);
   /* Terminal-typing: white text in dark mode */
   --color-terminal-directive: #ffffff;
@@ -151,9 +153,9 @@ a{
 .border-base { border-color: var(--color-border) !important; }
 .border-strong { border-color: var(--color-border-strong) !important; }
 .border-accent { border-color: var(--color-accent) !important; }
-.border-divider { border-color: var(--color-border) !important; }
-:root[data-theme='dark'] .border-divider { opacity: .55; }
-:root:not([data-theme='dark']) .border-divider { opacity: .85; }
+/* Softened through the colour: an opacity here would fade everything inside the box too. */
+.border-divider { border-color: color-mix(in srgb, var(--color-border) 85%, transparent) !important; }
+:root[data-theme='dark'] .border-divider { border-color: color-mix(in srgb, var(--color-border) 55%, transparent) !important; }
 
 /* Strong vertical rail separator with adaptive contrast */
 .rail-separator { border-color: rgba(255,255,255,0.12) !important; }

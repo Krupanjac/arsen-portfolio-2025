@@ -1,22 +1,34 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import ImageKit from 'imagekit-javascript';
+
+// Both are public by design; uploads are signed by /api/imagekit-auth.
+const PUBLIC_KEY = 'public_rsStEc0SEr7GBqnLskS9MganslE=';
+const URL_ENDPOINT = 'https://ik.imagekit.io/s74ck0v3rfl0w';
+
+/** One transformation step, e.g. `{ w: 400 }`; the keys are ImageKit's own short names. */
+type Transformation = Record<string, string | number>;
+
+/**
+ * `src` with its transformations, as the SDK's url() writes it. The site only ever
+ * needs this one string, so the SDK itself loads with the first upload.
+ */
+export function transformedUrl(src: string, steps: Transformation[]): string {
+  const url = new URL(src, `${URL_ENDPOINT}/`);
+  if (!steps.length) return url.href;
+  const tr = steps.flatMap((step) => Object.entries(step).map(([key, value]) => `${key}-${value}`)).join(':');
+  // Appended by hand: searchParams would escape the colons ImageKit splits on.
+  return `${url.href}${url.search ? '&' : '?'}tr=${tr}`;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class ImagekitService {
-  private imagekit: any;
+  constructor(private http: HttpClient) {}
 
-  constructor(private http: HttpClient) {
-    // Initialize ImageKit with public key only
-    this.imagekit = new ImageKit({
-      publicKey: 'public_rsStEc0SEr7GBqnLskS9MganslE=', // Replace with actual public key
-      urlEndpoint: 'https://ik.imagekit.io/s74ck0v3rfl0w' // Replace with actual URL endpoint
-    });
-  }
-
-  uploadImage(file: File, fileName?: string): Promise<any> {
+  async uploadImage(file: File, fileName?: string): Promise<any> {
+    const { default: ImageKit } = await import('imagekit-javascript');
+    const imagekit = new ImageKit({ publicKey: PUBLIC_KEY, urlEndpoint: URL_ENDPOINT });
     return new Promise((resolve, reject) => {
       // First get authentication parameters from our server
       const headers = {
@@ -34,7 +46,7 @@ export class ImagekitService {
             expire: auth.expire
           };
 
-          this.imagekit.upload(uploadOptions, (error: any, result: any) => {
+          imagekit.upload(uploadOptions, (error: any, result: any) => {
             if (error) {
               reject(error);
             } else {
@@ -50,10 +62,7 @@ export class ImagekitService {
   }
 
   getImageUrl(fileId: string, transformations?: any): string {
-    return this.imagekit.url({
-      src: fileId,
-      transformation: transformations || []
-    });
+    return transformedUrl(fileId, transformations || []);
   }
 
   // Generate responsive image URLs for different device sizes
@@ -76,36 +85,10 @@ export class ImagekitService {
       format = 'auto'
     } = options || {};
 
-    // Base transformations
-    const baseTransformations = [
-      { q: quality },
-      { f: format }
-    ];
-
-    // Generate URLs for different sizes
-    const mobileUrl = this.imagekit.url({
-      src: fileId,
-      transformation: [
-        ...baseTransformations,
-        { w: mobileWidth }
-      ]
-    });
-
-    const tabletUrl = this.imagekit.url({
-      src: fileId,
-      transformation: [
-        ...baseTransformations,
-        { w: tabletWidth }
-      ]
-    });
-
-    const desktopUrl = this.imagekit.url({
-      src: fileId,
-      transformation: [
-        ...baseTransformations,
-        { w: desktopWidth }
-      ]
-    });
+    const at = (width: number) => transformedUrl(fileId, [{ q: quality }, { f: format }, { w: width }]);
+    const mobileUrl = at(mobileWidth);
+    const tabletUrl = at(tabletWidth);
+    const desktopUrl = at(desktopWidth);
 
     return {
       src: desktopUrl, // Default/fallback
@@ -157,15 +140,12 @@ export class ImagekitService {
       format = 'auto'
     } = options || {};
 
-    return this.imagekit.url({
-      src: fileId,
-      transformation: [
+    return transformedUrl(fileId, [
         { w: width },
         { h: height },
         { c: 'at_max' }, // Crop to fit
         { q: quality },
         { f: format }
-      ]
-    });
+      ]);
   }
 }

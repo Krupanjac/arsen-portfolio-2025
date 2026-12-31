@@ -73,7 +73,9 @@
       <button [attr.aria-label]="'NAV.DASHBOARD_CLOSE' | translate" class="absolute top-3 right-3 text-sm text-secondary hover:opacity-90" (click)="closeDashboard()">✕</button>
 
       <div *ngIf="!isAuthenticated">
-        <app-login></app-login>
+        @defer (on immediate) {
+          <app-login></app-login>
+        }
       </div>
 
       <div *ngIf="isAuthenticated">
@@ -82,7 +84,9 @@
         
         <!-- Admin Editor Component -->
         <div class="mb-4">
-          <app-admin-editor></app-admin-editor>
+          @defer (on immediate) {
+            <app-admin-editor></app-admin-editor>
+          }
         </div>
         
         <button (click)="onLogout()" class="px-3 py-2 bg-danger text-white rounded">Sign out</button>

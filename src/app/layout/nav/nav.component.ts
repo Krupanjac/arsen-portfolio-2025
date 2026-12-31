@@ -2,7 +2,6 @@ import { Component, AfterViewInit, OnDestroy, OnInit, NgZone, Inject, PLATFORM_I
 import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LoginComponent } from '../../login/login.component';
 import { AdminEditorComponent } from '../../admin-editor/admin-editor.component';
@@ -10,7 +9,9 @@ import { AdminEditorComponent } from '../../admin-editor/admin-editor.component'
 @Component({
   selector: 'app-nav',
   standalone: true,
-  imports: [RouterModule, CommonModule, TranslateModule, FormsModule, LoginComponent, AdminEditorComponent],
+  // LoginComponent and AdminEditorComponent sit in @defer blocks: only the owner opens
+  // them, and they bring forms, the markdown editor and the ImageKit SDK along.
+  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, AdminEditorComponent],
   // No custom providers
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.scss']
@@ -20,8 +21,6 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   isDashboardOpen = false;
   isAuthenticated = false;
   username: string | null = null;
-  loginUsername = '';
-  loginPassword = '';
   isNavOpen = false;
   isLangLoading = false;
   activeId: string | null = null;
@@ -162,27 +161,6 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     } catch (e) {
       this.isAuthenticated = false;
       this.username = null;
-    }
-  }
-
-  async onLogin(event: Event) {
-    if (event) { event.preventDefault(); }
-    try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: this.loginUsername, password: this.loginPassword })
-      });
-      if (!res.ok) {
-        // simple error feedback
-        alert('Invalid credentials');
-        return;
-      }
-      // cookie is set by server (HttpOnly). Refresh session state.
-      await this.checkSession();
-    } catch (e) {
-      alert('Login failed');
     }
   }
 
