@@ -124,6 +124,7 @@
     }
   },
   "PROJECTS": {
+    "PINNED": "Izdvojeno",
     "LABEL": "Projekti/>",
     "TITLE": "Arhiva projekata",
     "EMPTY": {

@@ -73,7 +73,7 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 | 2 | `#home` | `HomeComponent` + `TechStackComponent` | i18n `HOME.*`; the groups and their logos are listed in `tech-stack.component.ts` |
 | 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
 | 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first, by year on the rail |
-| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
+| 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`: the pinned ones first, the rest grouped by year |
 | 6 | `#about` | `AboutComponent`: who he is, and a table of what he works on | i18n `ABOUT.*` |
 | 7 | `#contact` | `ContactComponent`: a button and a table of addresses | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
 | — | footer | `FooterComponent` | i18n `FOOTER.*` |
@@ -305,6 +305,7 @@ Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for 
 | `images` | TEXT | JSON array of URLs: ImageKit ones get sized variants, any other (`/posts/x.webp`, in `public/posts/`) is used as it is |
 | `category` | TEXT | `'project'` or `'experience'`, not enforced |
 | `created_by`, `updated_by` | TEXT | Username taken from the JWT |
+| `pinned` | INTEGER | Place among the pinned projects, lowest first; NULL when not pinned (`0003_pin_posts.sql`). `PUT` without it leaves it alone |
 | `created_at`, `updated_at` | INTEGER | Epoch **seconds**; `created_at` can be edited and doubles as the display date |
 
 The frontend type is `BlogPost` in `blog.service.ts`.

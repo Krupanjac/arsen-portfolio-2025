@@ -124,6 +124,7 @@
     }
   },
   "PROJECTS": {
+    "PINNED": "Pinned",
     "LABEL": "Projects/>",
     "TITLE": "Project archive",
     "EMPTY": {

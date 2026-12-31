@@ -22,6 +22,7 @@ export class AdminEditorComponent implements OnInit {
   filter = '';
   search = '';
   error = '';
+  pinning = false;
   editing: BlogPost | null = null;
   loading = false;
   tagsText = '';
@@ -105,6 +106,17 @@ export class AdminEditorComponent implements OnInit {
         this.reload();
       },
       error: () => { this.error = NOT_SAVED; },
+    });
+  }
+
+  /** Pinned projects lead the archive in the order they were pinned: a new one goes to the end. */
+  togglePin(p: BlogPost) {
+    const last = Math.max(0, ...this.posts.map((post) => post.pinned ?? 0));
+    this.error = '';
+    this.pinning = true;
+    this.svc.update({ ...p, pinned: p.pinned == null ? last + 1 : null }).subscribe({
+      next: () => { this.pinning = false; this.reload(); },
+      error: () => { this.pinning = false; this.error = NOT_SAVED; },
     });
   }
 

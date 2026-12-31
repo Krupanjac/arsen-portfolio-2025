@@ -11,6 +11,8 @@ export interface BlogPost {
   created_by?: string;
   created_at?: number;
   updated_at?: number | null;
+  /** Place among the pinned projects, lowest first; null when it isn't pinned. */
+  pinned?: number | null;
   category?: 'project' | 'experience'; // New category field
 }
 

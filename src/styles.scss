@@ -397,6 +397,9 @@ body.modal-open {
   color: var(--color-text);
 }
 
+/* A word on the rail instead of a year: small enough for the rail's width. */
+.rail-mark--word { font-size: var(--text-item); font-weight: 600; letter-spacing: -0.02em; }
+
 @media (min-width: 768px) {
   .facts > div { grid-template-columns: var(--facts-name, 10rem) minmax(0, 1fr); align-items: baseline; }
   :root { --gutter: clamp(1.5rem, 0.6rem + 2.4vw, 3rem); } /* not a percentage: it has to mean the same at any depth */
