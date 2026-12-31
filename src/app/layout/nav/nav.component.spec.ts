@@ -28,9 +28,9 @@ describe('NavComponent', () => {
   });
 
   it('lists the sections in page order, the same on desktop and mobile (BUG-9)', () => {
-    // Page order (app.component.html): #start, #home, #resume, #work, #experience,
+    // Page order (app.component.html): #start, #home, #resume, #experience,
     // #projects, #about, #contact. Home and the resume bridge have no link.
-    const order = ['start', 'work', 'experience', 'projects', 'about', 'contact'];
+    const order = ['start', 'experience', 'projects', 'about', 'contact'];
     const el: HTMLElement = fixture.nativeElement;
 
     const desktop = Array.from(el.querySelectorAll('.nav__links a')).map((a) => a.getAttribute('href'));

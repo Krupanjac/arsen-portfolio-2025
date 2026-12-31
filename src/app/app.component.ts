@@ -8,7 +8,6 @@ import { ContactComponent } from './contact/contact.component';
 import { HomeComponent } from './home/home.component';
 import { ProjectsComponent } from './projects/projects.component';
 import { WorkComponent } from './experience/experience.component';
-import { WorkSectionComponent } from './work/work.component';
 import { AboutComponent } from './about/about.component';
 import { PlayStateService } from './play-state.service';
 import { PlayButtonComponent } from './layout/play-button/play-button.component';
@@ -28,7 +27,6 @@ import { FooterComponent } from './layout/footer/footer.component';
     HomeComponent,
     ProjectsComponent,
     WorkComponent,
-    WorkSectionComponent,
   AboutComponent,
   PlayButtonComponent,
   ResumeModalComponent,
