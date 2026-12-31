@@ -142,8 +142,9 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Evidence:**
   - The tokens are declared as CSS variables on `:root` and `:root[data-theme='dark']` (`src/styles.scss:8`, `:31`) instead of in a Tailwind `@theme` block, so Tailwind v4 never generates their utilities.
   - The production CSS contains no `.bg-accent*`, `.ring-accent*`, `.from-surface*`, `.shadow-accent*` or `.bg-danger`.
-  - About 50 usages in templates are affected: the tag pills (`bg-accent/80 text-white`) in Projects and Experience, the login submit button (`bg-accent`), Sign out (`bg-danger`), the focus rings (`ring-accent`), the timeline dots, and the card gradients.
-- **Effect:** pills and buttons are white text on no background, invisible in the light theme. Focus rings fall back to the current text colour.
+  - ✅ Projects and Experience no longer use any of them.
+  - The remaining usages: the login submit button (`bg-accent`), Sign out (`bg-danger`) and the focus rings (`ring-accent`).
+- **Effect:** those buttons are white text on no background, invisible in the light theme. Focus rings fall back to the current text colour.
 - **Fix:**
   1. Declare the light-theme colour tokens inside `@theme { … }` (same `--color-*` names) and keep the `[data-theme='dark']` overrides. Tailwind's utilities reference the variables, so runtime theming keeps working.
   2. Add `--color-danger`. Keep `--color-accent-rgb` outside `@theme`; it isn't a colour.
@@ -168,9 +169,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 **BUG-4: Hardcoded English.** Med · S
 - **Evidence:**
-  - `experience.component.html:44` reads "No experience experience entries yet." (with a typo).
   - ✅ Projects and the project viewer: every label, image count and date now comes from the catalogs or `Intl` (the `month` pipe).
-  - `tech-stack-wheel.component.html:26` has the ring hint.
+  - ✅ The tech wheel's hint and close label, and the footer's rail label.
   - The nav's Dashboard has "Signed in as" and "Sign out".
   - `blog-list` and the `alert()` calls in the nav and the admin editor are also English-only.
 - **Fix:** move it all into the catalogs. PR #8 rewrites both empty states, so do whatever remains after it.
@@ -353,8 +353,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - Tooltips: link the bubble through `aria-describedby`.
 
 **A11Y-5: Headings.** Low · S
-- **Evidence:** the prerendered page has five `<h1>`s; the hero alone has three.
-- **Fix:** one `<h1>` for the name, and an `<h2>` per section.
+- ✅ Every section has an `<h2>`, with years and entries as `<h3>` and `<h4>` under it.
+- **Still open:** one `<h1>` for the name (check the hero).
 
 ### Developer experience
 

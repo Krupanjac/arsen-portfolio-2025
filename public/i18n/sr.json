@@ -99,6 +99,8 @@
     "STACK": {
       "TITLE": "$stek",
       "SUBTITLE": "Neke od tehnologija, alata i kreativnih oblasti sa kojima radim.",
+      "HINT": "Izaberi grupu na prstenu da vidiš šta je u njoj",
+      "CLOSE": "Zatvori grupu",
       "GROUPS": {
         "LANGUAGES": {
           "TITLE": "$jezici"
@@ -207,6 +209,7 @@
   },
   "EXPERIENCE": {
     "LABEL": "Iskustvo/>",
+    "TITLE": "Rad i obrazovanje",
     "EMPTY": {
       "TITLE": "Vremenska linija se prepravlja",
       "BODY": "Uloge i ugovori se prebacuju u novi format. Biografija ima punu istoriju, sa datumima.",
@@ -269,6 +272,7 @@
     "SCROLL": "Skrol do sadržaja"
   },
   "FOOTER": {
+    "LABEL": "Podnožje/>",
     "BACK_TO_TOP": "Nazad na vrh",
     "EMAIL": "E‑pošta",
     "GITHUB": "GitHub"

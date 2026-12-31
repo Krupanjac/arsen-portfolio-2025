@@ -99,6 +99,8 @@
     "STACK": {
       "TITLE": "$stack",
       "SUBTITLE": "Some of the technologies, tools & creative domains I experience with.",
+      "HINT": "Choose a group on the ring to see what is in it",
+      "CLOSE": "Close group",
       "GROUPS": {
         "LANGUAGES": {
           "TITLE": "$languages"
@@ -207,6 +209,7 @@
   },
   "EXPERIENCE": {
     "LABEL": "Experience/>",
+    "TITLE": "Work and education",
     "EMPTY": {
       "TITLE": "Timeline is being rebuilt",
       "BODY": "Roles and contracts are moving over to the new format. The résumé has the full history, dates included.",
@@ -269,6 +272,7 @@
     "SCROLL": "Scroll to content"
   },
   "FOOTER": {
+    "LABEL": "Footer/>",
     "BACK_TO_TOP": "Back to top",
     "EMAIL": "Email",
     "GITHUB": "GitHub"

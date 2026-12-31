@@ -116,7 +116,7 @@ export class TechStackWheelComponent implements AfterViewInit, OnDestroy {
 
   // Precompute polar positions for group anchors
   groupPositions = computed(() => {
-    const rPercent = 46; // slightly further out for smaller nodes
+    const rPercent = 50; // on the ring itself
     const count = this.groups.length;
     return this.groups.map((g, i) => {
       const angle = (i / count) * Math.PI * 2 - Math.PI / 2; // start at top

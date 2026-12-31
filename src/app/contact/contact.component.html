@@ -1,25 +1,20 @@
 <!-- Contact: one statement, one primary action. The card that used to hold a
      heading and a sentence was decoration, so it is gone. -->
-<div class="grid min-h-[70vh] grid-cols-1 md:grid-cols-[20%_1fr]">
-  <!-- Mobile label under nav -->
-  <div class="md:hidden pt-14 px-4 pb-2 border-b border-divider">
-    <p class="section-label whitespace-nowrap overflow-hidden text-ellipsis">
-      <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
-    </p>
-  </div>
+<div class="section-label-row md:hidden border-b border-divider">
+  <p class="section-label">
+    <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
+  </p>
+</div>
 
-  <!-- Left rail -->
-  <div class="hidden md:flex border-r-2 rail-separator items-start justify-end pr-4 py-4">
-    <p class="section-label whitespace-nowrap">
-      <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
-    </p>
-  </div>
+<div class="section-grid">
+  <app-rail textClass="section-label whitespace-nowrap">
+    <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
+  </app-rail>
 
-  <!-- Content -->
-  <div class="flex justify-center items-start py-20 md:py-32 px-4">
-    <div class="w-[92%] sm:w-[86%] md:w-[90%] mx-auto flex flex-col items-start">
-      <h2 class="contact-title reveal-up" style="animation-delay:60ms">{{ 'CONTACT.TITLE' | translate }}</h2>
-      <p class="mt-5 max-w-[52ch] text-base md:text-lg leading-relaxed text-secondary reveal-up" style="animation-delay:120ms">{{ 'CONTACT.SUBTITLE' | translate }}</p>
+  <!-- The last thing on the page gets a little more air than the rest. -->
+  <div class="section-body contact flex flex-col items-start">
+      <h2 class="section-title max-w-[18ch] reveal-up" style="animation-delay:60ms">{{ 'CONTACT.TITLE' | translate }}</h2>
+      <p class="section-lede reveal-up" style="animation-delay:120ms">{{ 'CONTACT.SUBTITLE' | translate }}</p>
 
       <div class="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 reveal-up" style="animation-delay:180ms">
         <!-- Primary -->
@@ -53,7 +48,6 @@
           <span>in/arsendjurdjev</span>
         </a>
       </div>
-    </div>
   </div>
 
   <!-- Copy feedback toast -->

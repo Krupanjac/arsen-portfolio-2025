@@ -2,6 +2,7 @@
 import { Component, ChangeDetectorRef, ElementRef, Renderer2, ViewEncapsulation, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { RailComponent } from '../layout/rail/rail.component';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
 import { TooltipDirective } from '../shared/tooltip.directive';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -9,7 +10,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [CommonModule, TranslateModule, TerminalTypingDirective, TooltipDirective],
+  imports: [CommonModule, TranslateModule, RailComponent, TerminalTypingDirective, TooltipDirective],
   templateUrl: './contact.component.html',
   styleUrls: ['./contact.component.scss'],
   encapsulation: ViewEncapsulation.None,

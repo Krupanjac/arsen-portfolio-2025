@@ -1,15 +1,65 @@
-// Timeline subtle animations
-:host ::ng-deep .group:hover h3 { color: var(--accent, #ff5500); }
-
-.group {
-	transition: transform 0.3s ease, filter 0.3s ease;
-	will-change: transform;
+.entries {
+  padding: 0 var(--gutter) var(--space-block);
+  display: grid;
+  gap: var(--space-block);
 }
 
-.group:hover > div {
-	filter: brightness(1.05);
+.entry { max-width: var(--content-max); }
+
+.entry__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-item);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.group, .group * { transition: none !important; }
+.entry__text {
+  margin: 0.5rem 0 0;
+  max-width: var(--measure);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  white-space: pre-line;
+}
+
+.entry__meta {
+  margin: 0.625rem 0 0;
+  display: flex;
+  gap: 1rem;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--color-text-faint);
+}
+/* The tags are typed in every case there is. */
+.entry__tags { text-transform: lowercase; }
+.entry__month { font-family: var(--font-mono); }
+
+.entries__link {
+  min-height: 1.75rem;
+  justify-self: start;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-accent-alt);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* About what an entry takes up, so the page below hardly moves when they arrive. */
+.entry--blank { min-height: 20rem; }
+
+@media (min-width: 768px) {
+  .entry--blank { min-height: 13.5rem; }
+
+  /* Beside the text there is room for the date and the kind, on the title's line. */
+  .entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; }
+  .entry__title, .entry__text { grid-column: 1; }
+  .entry__meta { grid-area: 1 / 2; margin: 0; align-self: baseline; }
+}
+
+@media (min-width: 1152px) {
+  .entry--blank { min-height: 11.5rem; }
 }

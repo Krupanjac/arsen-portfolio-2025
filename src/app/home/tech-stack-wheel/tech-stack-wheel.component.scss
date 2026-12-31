@@ -17,16 +17,16 @@
   animation: groupPop .9s cubic-bezier(.25,.7,.3,1) calc(var(--delay) * 0.6) forwards; 
   isolation: isolate;
 }
-.wheel--active .group-node:not(.active) { filter: saturate(.55) brightness(.85); opacity: .55; }
-.group-node .dot { box-shadow: 0 0 0 4px rgba(0,0,0,0.4); background: var(--accent,#6366f1); transition: transform .6s cubic-bezier(.25,.6,.3,1); }
+.wheel--active .group-node:not(.active) { filter: saturate(.55); opacity: .55; }
+.group-node .dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); background: var(--accent,#6366f1); transition: transform .6s cubic-bezier(.25,.6,.3,1); }
 .group-node:hover, .group-node.active { box-shadow: 0 2px 12px -2px var(--accent), 0 0 0 1px rgba(255,255,255,0.08) inset; border-color: var(--accent); }
 .group-node:hover .dot, .group-node.active .dot { transform: scale(1.35); }
-.group-node.active { background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(0,0,0,0.5)); }
+.group-node.active { background: color-mix(in srgb, var(--accent) 16%, var(--color-surface)); }
 
 @keyframes fadeSlide { 0% {opacity:0; transform: translateY(10px);} 100% {opacity:1; transform: translateY(0);} }
 @keyframes itemsFade { 0% {opacity:0; transform: translateY(10px) scale(.96);} 100% {opacity:1; transform: translateY(0) scale(1);} }
 
-.center--active { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.5), transparent 70%); }
+.center--active { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-bg) 60%, transparent), transparent 70%); }
 .items-wrapper { animation: itemsFade .55s ease .05s both; width: 100%; }
 
 /* Physics simulation container (hooked by TS) */

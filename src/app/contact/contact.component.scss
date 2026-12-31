@@ -1,13 +1,4 @@
-.contact-title {
-  max-width: 18ch;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4.2vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  color: var(--color-text);
-  text-wrap: balance;
-}
+.contact { padding-block: calc(var(--space-section) * 1.35); }
 
 /* Primary action: same button as the hero's résumé CTA, same wording rule —
    one label per intent. */
@@ -60,8 +51,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 1.75rem;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-label);
   color: var(--color-text-muted);
   cursor: pointer;
   transition: color 0.2s ease;
@@ -80,7 +72,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-label);
   border: 1px solid rgba(var(--color-accent-rgb) / 0.4);
   padding: 10px 14px;
   border-radius: 10px;

@@ -1,6 +1,7 @@
 import { Component, ChangeDetectorRef, ElementRef, Renderer2, ViewEncapsulation, OnInit, OnDestroy, AfterViewInit, ViewChildren, QueryList, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { RailComponent } from '../layout/rail/rail.component';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
 import { DomSanitizer } from '@angular/platform-browser';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -10,7 +11,7 @@ import { take } from 'rxjs/operators';
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [CommonModule, TranslateModule, TerminalTypingDirective],
+  imports: [CommonModule, TranslateModule, RailComponent, TerminalTypingDirective],
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.scss'],
   encapsulation: ViewEncapsulation.None,

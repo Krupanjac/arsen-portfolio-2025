@@ -1,32 +1,28 @@
 <!-- About: a copy column that says the thing plainly, and the terminal — his
      voice — retypeset to sit in the same type system as the rest of the page. -->
-<div class="grid min-h-[70vh] grid-cols-1 md:grid-cols-[20%_1fr]">
-  <!-- Mobile label under nav -->
-  <div class="md:hidden pt-14 px-4 pb-2 border-b border-divider">
-    <p class="section-label">
-      <span appTerminalTyping data-i18n-key="ABOUT.LABEL">{{ 'ABOUT.LABEL' | translate }}</span>
-    </p>
-  </div>
-  <!-- Left rail -->
-  <div class="hidden md:flex border-r-2 rail-separator items-start justify-end pr-4 py-4">
-    <p class="section-label whitespace-nowrap">
-      <span appTerminalTyping data-i18n-key="ABOUT.LABEL">{{ 'ABOUT.LABEL' | translate }}</span>
-    </p>
-  </div>
+<div class="section-label-row md:hidden border-b border-divider">
+  <p class="section-label">
+    <span appTerminalTyping data-i18n-key="ABOUT.LABEL">{{ 'ABOUT.LABEL' | translate }}</span>
+  </p>
+</div>
 
-  <div class="flex justify-center items-start py-16 md:py-24 px-4">
-    <div class="grid w-[92%] sm:w-[86%] md:w-[90%] mx-auto grid-cols-1 lg:grid-cols-[minmax(0,400px)_1fr] gap-10 lg:gap-16 items-start">
+<div class="section-grid">
+  <app-rail textClass="section-label whitespace-nowrap">
+    <span appTerminalTyping data-i18n-key="ABOUT.LABEL">{{ 'ABOUT.LABEL' | translate }}</span>
+  </app-rail>
 
-      <!-- Copy column -->
-      <div class="flex flex-col">
-        <h2 class="section-title">{{ 'ABOUT.TITLE' | translate }}</h2>
-        <p class="mt-6 text-base md:text-[17px] leading-relaxed text-secondary">{{ 'ABOUT.P1' | translate }}</p>
-        <p class="mt-4 text-base md:text-[17px] leading-relaxed text-secondary">{{ 'ABOUT.P2' | translate }}</p>
+  <div class="section-body">
+    <h2 class="section-title max-w-[24ch]">{{ 'ABOUT.TITLE' | translate }}</h2>
+    <div class="mt-[var(--space-block)] grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 lg:gap-16 items-start">
+
+      <div class="about-copy">
+        <p>{{ 'ABOUT.P1' | translate }}</p>
+        <p>{{ 'ABOUT.P2' | translate }}</p>
       </div>
 
       <!-- Terminal (render only when in view, hidden until start) -->
       <div #aboutTerminal
-           class="w-full max-w-[640px] rounded-[10px] border border-[var(--color-terminal-line)] bg-[var(--color-terminal-bg)] overflow-hidden shadow-[0_0_28px_rgba(var(--color-accent-rgb)/0.10)]"
+           class="w-full rounded-[10px] border border-[var(--color-terminal-line)] bg-[var(--color-terminal-bg)] overflow-hidden shadow-[0_0_28px_rgba(var(--color-accent-rgb)/0.10)]"
            [class.tt-wait]="!started">
         <div class="flex items-center justify-between px-3 py-2 border-b border-[var(--color-terminal-line)] bg-[rgba(0,40,0,0.35)]">
           <div class="flex items-center gap-1.5" aria-hidden="true">
@@ -34,10 +30,10 @@
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-yellow-400/80"></span>
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-green-400/80"></span>
           </div>
-          <span class="font-mono text-xs text-[#5fd58a]">{{ 'CONTACT.TERMINAL_USER' | translate }}</span>
+          <span class="font-mono text-[length:var(--text-label)] text-[#5fd58a]">{{ 'CONTACT.TERMINAL_USER' | translate }}</span>
         </div>
 
-        <div class="p-4 sm:p-5 terminal-output font-mono text-[13px] sm:text-sm leading-relaxed text-[#7be495] space-y-1.5">
+        <div class="p-4 sm:p-5 terminal-output font-mono text-[length:var(--text-label)] sm:text-[length:var(--text-small)] leading-relaxed text-[#7be495] space-y-1.5">
           <div class="flex gap-2 items-start" @lineFade>
             <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
             <span appTerminalTyping data-i18n-key="ABOUT.L1">{{ 'ABOUT.L1' | translate }}</span>

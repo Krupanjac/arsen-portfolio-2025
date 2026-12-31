@@ -72,7 +72,7 @@ The router has no outlet: `AppComponent` renders every section directly, in this
 | 1 | `#start` | `HeroComponent`, which mounts `HeroRenderComponent`: a fixed full-viewport WebGL2 stage behind the whole page | i18n `HERO.*`, social links in the template |
 | 2 | `#home` | `HomeComponent` + `TechStackWheelComponent` | i18n `HOME.*`; tech groups are hardcoded in `tech-stack-wheel.component.ts` |
 | 3 | `#resume` | `PlayButtonComponent`, the **Fullscreen renderer** control. Despite the anchor name, the resume button is in the hero | — |
-| 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first |
+| 4 | `#experience` | `WorkComponent` (selector `app-experience`, a legacy class name) | D1 posts with `category = 'experience'`, newest first, by year on the rail |
 | 5 | `#projects` | `ProjectsComponent`, which opens `BlogModalComponent` | D1 posts with `category = 'project'`, grouped by year |
 | 6 | `#about` | `AboutComponent`, a terminal-style "whoami" | i18n `ABOUT.*` |
 | 7 | `#contact` | `ContactComponent`, a terminal-style contact card | i18n `CONTACT.*`; the address `contact@krupanjac.dev` is in the component |
@@ -146,6 +146,11 @@ A help overlay lists these for 3 s after the control is pressed.
 - **Theme tokens** are CSS custom properties: light values on `:root`, dark values on `:root[data-theme='dark']`. They are `--color-bg`, `--color-surface`, `--color-text`, `--color-accent`, `--color-accent-rgb` and friends.
 - **Hand-written helpers** turn tokens into classes, all with `!important`: `.text-accent`, `.text-primary`, `.text-secondary`, `.text-muted`, `.text-faint`, `.bg-surface`, `.bg-surface-alt`, `.border-base`, `.border-divider`, `.rail-separator`. Because Tailwind never sees the tokens, utilities such as `bg-accent/80`, `ring-accent` or `from-surface/70` silently produce nothing (ROADMAP BUG-1).
 - **Type:** Space Grotesk (display), IBM Plex Sans (body) and JetBrains Mono (measurements, paths) from Google Fonts, exposed as `--font-display`, `--font-body` and `--font-mono`.
+- **Scale (everything below the hero).** Also tokens in `src/styles.scss`; use them instead of new numbers:
+  - Type: `--text-label` (13 px, the floor: nothing is smaller), `--text-small` (15), `--text-body` (17), `--text-lede` (18–22), `--text-item` (20–23, the name of a thing in a list), `--text-head` (26–36, a dialog's title or a year on the rail), `--text-title` (34–56, every section title).
+  - Space: `--space-section` (64–104), `--space-block` (40–64, between the blocks of a section), `--space-item` (20–28).
+  - Widths and parts: `--rail`, `--gutter`, `--measure`, `--content-max`, `--nav-height`, `--control` (44 px), `--radius-plate`, `--radius-control`, `--radius-sheet`.
+  - Classes: `.section-grid` (rail + content; stack several and the rail stays one line), `.section-label-row` (the label on phones), `.section-body` or `.section-head`, `.section-title`, `.section-lede`, and `.rail-cell` with `.rail-mark` for a value that rides on the rail, such as a year.
 - **Renderer palette:** the `--gfx-*` tokens, also in `src/styles.scss` (see [Renderer](#renderer)).
 - **Theme rules inside component stylesheets** must use `:host-context(html[data-theme='dark'])` / `:host-context(html:not([data-theme='dark']))`. A `:root[...] .x` selector never matches there, because emulated encapsulation tags the `:root` compound with the component attribute; that's how the hero's light-theme scrim was silently dead.
 - **Global rules:** `user-select: none` on `html, body`, `a { cursor: default }`, and hidden scrollbars.
