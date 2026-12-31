@@ -8,9 +8,11 @@ export interface Stats {
   daily: Array<{ day: string; visits: number; views: number }>;
   now: Total[];
   before: Total[];
+  /** Browsers on their first visit of a day, by the days since their last one; both periods. */
+  visitors: Array<{ day: string; away: number; n: number }>;
 }
 /** A column of the chart: one day, or a week when the range is a year. */
-export interface Column { from: string; to: string; visits: number; views: number }
+export interface Column { from: string; to: string; visits: number; views: number; visitors: number }
 
 const DAY = 86_400_000;
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
@@ -21,16 +23,25 @@ export function columns(stats: Stats, size: number): Column[] {
   const start = Date.parse(stats.from);
   const out: Column[] = [];
   for (let end = Date.parse(stats.to); end >= start; end -= size * DAY) {
-    const column: Column = { from: iso(Math.max(start, end - (size - 1) * DAY)), to: iso(end), visits: 0, views: 0 };
+    const column: Column = { from: iso(Math.max(start, end - (size - 1) * DAY)), to: iso(end), visits: 0, views: 0, visitors: 0 };
     for (let t = Date.parse(column.from); t <= end; t += DAY) {
       const d = byDay.get(iso(t));
       column.visits += d?.visits ?? 0;
       column.views += d?.views ?? 0;
     }
+    column.visitors = visitors(stats, column.from, column.to);
     out.unshift(column);
   }
   return out;
 }
+
+/** Different browsers from one day to another: each counts on its first day there, when its last visit was before `from`. */
+export function visitors(stats: Stats, from: string, to: string): number {
+  return stats.visitors.reduce((sum, v) => sum + (v.day >= from && v.day <= to && v.away > (Date.parse(v.day) - Date.parse(from)) / DAY ? v.n : 0), 0);
+}
+
+/** The day `days` before another. */
+export const back = (day: string, days: number) => iso(Date.parse(day) - days * DAY);
 
 /** Round steps from 0 to at least `max`, four at most. */
 export function ticks(max: number): number[] {

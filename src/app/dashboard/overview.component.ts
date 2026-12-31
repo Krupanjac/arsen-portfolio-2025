@@ -1,7 +1,7 @@
 import { Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { BlogPost } from '../blog.service';
-import { Column, Stats, columns, ticks, total } from './stats';
+import { Column, Stats, back, columns, ticks, total, visitors } from './stats';
 
 interface Row { name: string; n: number; share: number }
 interface List { title: string; note?: string; rows: Row[]; more: number }
@@ -61,10 +61,11 @@ export class OverviewComponent implements OnInit, OnChanges {
         this.columns = columns(stats, days === 365 ? 7 : 1);
         this.ticks = ticks(Math.max(...this.columns.map((c) => c.visits)));
         this.tiles = [
-          this.tile(stats, 'Visits', 'page', 'visit'),
-          this.tile(stats, 'Page views', 'page', 'view'),
-          this.tile(stats, 'Projects opened', 'project'),
-          this.tile(stats, 'Résumé opened', 'action', 'resume'),
+          this.tile('Unique visitors', visitors(stats, stats.from, stats.to), visitors(stats, back(stats.from, days), back(stats.from, 1))),
+          this.tile('Visits', ...this.totals(stats, 'page', 'visit')),
+          this.tile('Page views', ...this.totals(stats, 'page', 'view')),
+          this.tile('Projects opened', ...this.totals(stats, 'project')),
+          this.tile('Résumé opened', ...this.totals(stats, 'action', 'resume')),
         ];
         this.lists = this.makeLists(stats);
         this.state = 'ready';
@@ -96,9 +97,11 @@ export class OverviewComponent implements OnInit, OnChanges {
     return new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   }
 
-  private tile(stats: Stats, label: string, kind: string, name?: string) {
-    const n = total(stats.now, kind, name);
-    const before = total(stats.before, kind, name);
+  private totals(stats: Stats, kind: string, name?: string): [number, number] {
+    return [total(stats.now, kind, name), total(stats.before, kind, name)];
+  }
+
+  private tile(label: string, n: number, before: number) {
     const change = !before ? 'nothing to compare yet' : n === before ? 'same as before' : `${before} in the ${this.days} days before`;
     return { label, n, change };
   }

@@ -21,7 +21,7 @@
     <section>
       <h3>Visits per {{ days === 365 ? 'week' : 'day' }}</h3>
       <div class="chart" tabindex="0" role="img" (keydown)="onKey($event)" (blur)="active = null" (pointerleave)="active = null"
-           [attr.aria-label]="'Column chart, ' + tiles[0].n + ' visits. The table below has every number.'">
+           [attr.aria-label]="'Column chart, ' + tiles[1].n + ' visits. The table below has every number.'">
         @for (tick of ticks; track tick) {
           <span class="tick" [style.bottom.%]="100 * tick / top">{{ tick.toLocaleString('en-US') }}</span>
         }
@@ -32,21 +32,22 @@
         </div>
         @if (active !== null && columns[active]; as column) {
           <p class="tip" [style.left.%]="100 * (active + 0.5) / columns.length" [class.tip--left]="active > columns.length / 2">
+            <strong>{{ column.visitors }}</strong> {{ column.visitors === 1 ? 'unique visitor' : 'unique visitors' }}<br />
             <strong>{{ column.visits }}</strong> {{ column.visits === 1 ? 'visit' : 'visits' }}<br />
             <strong>{{ column.views }}</strong> {{ column.views === 1 ? 'page view' : 'page views' }}<br />{{ when(column) }}
           </p>
         }
       </div>
       <p class="axis" aria-hidden="true">@for (date of axis; track $index) { <span>{{ date }}</span> }</p>
-      <p class="sr-only" aria-live="polite">@if (active !== null && columns[active]; as column) { {{ when(column) }}: {{ column.visits }} visits, {{ column.views }} page views }</p>
+      <p class="sr-only" aria-live="polite">@if (active !== null && columns[active]; as column) { {{ when(column) }}: {{ column.visitors }} unique visitors, {{ column.visits }} visits, {{ column.views }} page views }</p>
       <details>
         <summary>Show as a table</summary>
         <div class="scroll">
           <table>
-            <thead><tr><th scope="col">Date</th><th scope="col">Visits</th><th scope="col">Page views</th></tr></thead>
+            <thead><tr><th scope="col">Date</th><th scope="col">Unique visitors</th><th scope="col">Visits</th><th scope="col">Page views</th></tr></thead>
             <tbody>
               @for (column of columns.slice().reverse(); track column.to) {
-                <tr><th scope="row">{{ when(column) }}</th><td>{{ column.visits }}</td><td>{{ column.views }}</td></tr>
+                <tr><th scope="row">{{ when(column) }}</th><td>{{ column.visitors }}</td><td>{{ column.visits }}</td><td>{{ column.views }}</td></tr>
               }
             </tbody>
           </table>
@@ -72,6 +73,7 @@
     <p class="note">
       @if (stats.since) { Counting since {{ date(stats.since) }}. } @else { Counting starts with the first visit. }
       A visit is one opening of the site, so the same person can make several; reloads only add page views.
+      A unique visitor is one browser, so a phone and a computer are two. They are counted since 31 December 2026.
       Bots and your own visits while you're signed in aren't counted. Only daily totals are kept, nothing about the visitors.
     </p>
   </div>

@@ -12,8 +12,8 @@ const LINKS: ReadonlyArray<[RegExp, string]> = [
 ];
 
 /**
- * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps nothing
- * on the device and sends nothing that says who the visitor is. Each thing counts once per page
+ * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps the date of
+ * the last visit on the device and sends nothing that says who the visitor is. Each thing counts once per page
  * load, and goes out in batches: after ten seconds, or when the page is hidden.
  */
 @Injectable({ providedIn: 'root' })
@@ -85,11 +85,28 @@ export class VisitsService {
     try { from = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch {}
     const own = from === location.hostname.replace(/^www\./, '');
     const query = new URLSearchParams(location.search);
+    const visit = !own && (!entry || entry.type === 'navigate');
     return {
-      visit: !own && (!entry || entry.type === 'navigate'),
+      visit,
+      away: visit ? this.away() : undefined,
       source: query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct',
       lang: document.documentElement.lang.startsWith('sr') ? 'sr' : 'en',
     };
+  }
+
+  /**
+   * Days since this browser's last visit: 0 for another one today, null for the first. It is enough
+   * to count each browser once in any period, without an id.
+   */
+  private away(): number | null {
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Belgrade' });
+    try {
+      const last = Date.parse(localStorage.getItem('visited') ?? '');
+      localStorage.setItem('visited', today);
+      return Number.isNaN(last) ? null : Math.max(0, Math.round((Date.parse(today) - last) / 86_400_000));
+    } catch {
+      return null;
+    }
   }
 
   private send(body: unknown) {
