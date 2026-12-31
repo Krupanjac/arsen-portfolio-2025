@@ -13,16 +13,15 @@ const LINKS: ReadonlyArray<[RegExp, string]> = [
 
 /**
  * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps the date of
- * the last visit on the device and sends nothing that says who the visitor is. Each thing counts once per page
- * load, and goes out in batches: after ten seconds, or when the page is hidden.
+ * the last visit and of the last time each thing was done on the device, and sends nothing that says
+ * who the visitor is. Things go out in batches: after ten seconds, or when the page is hidden.
  */
 @Injectable({ providedIn: 'root' })
 export class VisitsService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly zone = inject(NgZone);
   private started = false;
-  private readonly seen = new Set<string>();
-  private queue: Array<[Kind, string | number]> = [];
+  private queue: Array<[Kind, string | number, number | null, number | null]> = [];
   private timer?: ReturnType<typeof setTimeout>;
 
   start() {
@@ -62,10 +61,9 @@ export class VisitsService {
   }
 
   count(kind: Kind, name: string | number) {
-    const key = `${kind}:${name}`;
-    if (!this.started || this.seen.has(key)) return;
-    this.seen.add(key);
-    this.queue.push([kind, name]);
+    if (!this.started) return;
+    // Also for the kind as a whole: "opened a project", whichever it was.
+    this.queue.push([kind, name, this.away(`/${kind}/${name}`), this.away(`/${kind}`)]);
     // Outside Angular: its zone would check the whole page for this.
     this.timer ??= this.zone.runOutsideAngular(() => setTimeout(() => this.flush(), 10_000));
   }
@@ -95,14 +93,14 @@ export class VisitsService {
   }
 
   /**
-   * Days since this browser's last visit: 0 for another one today, null for the first. It is enough
-   * to count each browser once in any period, without an id.
+   * Days since this browser last visited, or last did `what`: 0 for today, null for never. It is
+   * enough to count each browser once in any period, without an id.
    */
-  private away(): number | null {
+  private away(what = ''): number | null {
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Belgrade' });
     try {
-      const last = Date.parse(localStorage.getItem('visited') ?? '');
-      localStorage.setItem('visited', today);
+      const last = Date.parse(localStorage.getItem(`visited${what}`) ?? '');
+      localStorage.setItem(`visited${what}`, today);
       return Number.isNaN(last) ? null : Math.max(0, Math.round((Date.parse(today) - last) / 86_400_000));
     } catch {
       return null;

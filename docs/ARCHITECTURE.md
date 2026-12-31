@@ -291,7 +291,7 @@ sequenceDiagram
 
 ## Data model
 
-Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id.
+Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id. `unique/<kind>` rows do the same for everything else, with the days in front of the name (`unique/action`, `012/github`); `unique/any` is any project or any click.
 
 `posts` is defined in `migrations/0001_create_posts.sql`. The same DDL is also copied into `functions/db/init_posts.sql` and inlined in `posts.js` (`initializeDatabase`, which runs on every request).
 
