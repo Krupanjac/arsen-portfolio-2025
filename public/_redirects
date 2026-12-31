@@ -1,4 +1,6 @@
 # Pass-through for static assets and common file types
+# Every file type in public/ needs a line here: the fallback at the end answers the rest with the
+# home page and status 200, so a missing type fails without an error.
 /robots.txt         /robots.txt           200
 /sitemap.xml        /sitemap.xml          200
 /assets/*           /assets/:splat        200
@@ -12,6 +14,7 @@
 /*.jpg              /:splat.jpg           200
 /*.jpeg             /:splat.jpeg          200
 /*.webp             /:splat.webp          200
+/*.mp4              /:splat.mp4           200
 /*.svg              /:splat.svg           200
 /*.txt              /:splat.txt           200
 /*.json             /:splat.json          200
