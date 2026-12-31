@@ -1,7 +1,6 @@
 {
   "NAV": {
     "START": "Početna/",
-    "WORK": "Radovi/",
     "PROJECTS": "Projekti/",
     "EXPERIENCE": "Iskustvo/",
     "ABOUT": "O meni/",
@@ -184,56 +183,6 @@
         "TITLE": "Sistemi i alati",
         "BODY": "Neglamurozna polovina. Prerada učitavanja Arma 3 modova smanjila je ukupno učitavanje za oko 70%, i to je došlo iz merenja i build koraka, ne iz pametnog renderera."
       }
-    }
-  },
-  "WORK": {
-    "LABEL": "Radovi/>",
-    "TITLE": "Kad mi se nešto dopadne, napravim ga iznova da vidim kako radi.",
-    "INTRO": "Godine 2018. to su bili Snake i Flappy Bird. Od tada su na red došli Minecraft, Figma, Super Mario, Markdown editor i neuronska mreža.",
-    "CLIP_PLAY": "Pusti snimak",
-    "CLIP_PAUSE": "Pauziraj snimak",
-    "WONDER": {
-      "BODY": "Veći deo 2026. radio sam na canvasu Wondera, AI alata za dizajn. Ovo su delovi na kojima sam radio sa timom, i sve možeš da isprobaš.",
-      "APR": "April",
-      "APR_BODY": "Endžin za šejdere i gotovi šejderi uz njega, poseban kursor za tekst, linije za poravnanje teksta i ručke za gap i padding.",
-      "JUL": "Jul",
-      "JUL_BODY": "Desktop aplikacija za Mac i Windows.",
-      "AUG": "Avgust",
-      "AUG_BODY": "Gradijenti koji se uređuju direktno na canvasu.",
-      "SEP": "Septembar",
-      "SEP_BODY": "Block, inline i grid rasporedi, i više stilova teksta u jednom sloju."
-    },
-    "LAMBDAX": {
-      "BODY": "Pucačina koja se odvija tamo gde se nalaziš. Neprijateljski vojnici stoje na stvarnom tlu oko tebe, zaklanjaju se i uzvraćaju vatru, a vidiš ih kroz telefon.",
-      "MAKING": "Sve pravim sam: igru u Unityju, servere u jeziku Go i sajt u SvelteKitu. Izlazi uskoro, a lista želja je otvorena."
-    },
-    "ARMA": {
-      "ALT": "Novi sajt zajednice Arma Srbija. Regrutni plakat se sam štampa na papir, zatim se otvara vojna knjižica i listaju se njene stranice.",
-      "BODY": "Dom srpske Arma 3 zajednice od preko 150 ljudi: evidencija, činovi, medalje, misije i snimci misija, sve povezano sa Discordom. O botu brinem od 2023, a sada sam pravim i održavam celu platformu.",
-      "DESIGN": "Ovo je novi dizajn, koji još nije pušten. Vojnikov dosije je nekada bio papirna knjižica, pa je na sajtu to ponovo. Početna strana je regrutni plakat koji se sam štampa, a profil ima stranice koje se listaju. (Vojnik Соко sa slike je izmišljen.)"
-    },
-    "REBUILT": {
-      "TITLE": "Šta sam napravio iznova",
-      "MINECRAFT": "Beskrajan svet sa volumetrijskim svetlom, sopstvenom fizikom krutih tela, serverom za više igrača i opcionim ray tracingom u compute šejderu.",
-      "MINECRAFT_ALT": "Reč KRUPANJ sazidana od ogromnih blokova iznad doline noću",
-      "FIGMA": "Vektorski editor za više ljudi istovremeno, napisan za četiri dana. Geometrija je C preveden u WebAssembly, a C++ server sve drži usklađenim.",
-      "FIGMA_ALT": "Editor wigma sa crtežom ljubičastih planina i izabranim suncem",
-      "MARIO": "Mario je ćelav, zove se Dule i mora da spase Tenerife. Likovi su nacrtani u Wonderu.",
-      "MARIO_ALT": "Ćelavi Mario skače ispred zalaska sunca nad zalivom u piksel grafici",
-      "MARKDOWN": "Pregled uživo, gap buffer za tekst i interfejs koji sam sebe crta. Bio je to izgovor da naučim C3, mlad sistemski jezik.",
-      "MARKDOWN_ALT": "Markpad sa Markdownom levo i pregledom uživo desno",
-      "XOR": "Neuronska mreža koja uči XOR, u čistom C-u, bez biblioteka. Nastala je iz jednog perceptrona.",
-      "CS": "Novi endžin, još na početku. Zasad ima originalno kretanje igrača, preneto iz Half-Life SDK-a, i učitavanje mapa.",
-      "AI_USAGE": "Nešto što mi je trebalo: aplikacija u traci menija na Macu koja pokazuje koliko je ostalo od limita za Claude Code i Codex."
-    },
-    "MOUNTAINS": {
-      "TITLE": "Planine",
-      "COMPARE": "Uporedi planine iz 2018. i 2026.",
-      "ALT_2018": "Zmija od plamena prelazi ispred slike ljubičastih planina",
-      "ALT_2026": "Ljubičaste planine u sumrak, nacrtane šejderom",
-      "CAPTION_2018": "Snake, napravljen sa Nikolom Grujičićem. Planine su slika.",
-      "CAPTION_2026": "Šejder sa vrha ove strane. Planine su matematika.",
-      "END": "Krupanj je varošica u brdima zapadne Srbije, a Krupanjac je neko odande. To verovatno sve objašnjava."
     }
   },
   "PROJECTS": {
