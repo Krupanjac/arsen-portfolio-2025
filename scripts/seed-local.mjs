@@ -119,12 +119,12 @@ if (existing > 0 && !force) {
   for (const p of posts) {
     const id = Number.isInteger(p.id) ? p.id : null;
     lines.push(
-      'INSERT INTO posts (id, title, description, tags, images, category, created_by, updated_by, created_at, updated_at) VALUES (' +
+      'INSERT INTO posts (id, title, description, tags, images, category, created_by, updated_by, created_at, updated_at, pinned) VALUES (' +
         [
           int(id), sql(p.title ?? 'Untitled'), sql(p.description ?? null),
           sql(JSON.stringify(p.tags ?? [])), sql(JSON.stringify(p.images ?? [])),
           sql(p.category ?? null), sql(p.created_by ?? user), sql(p.updated_by ?? null),
-          int(p.created_at), int(p.updated_at),
+          int(p.created_at), int(p.updated_at), int(p.pinned),
         ].join(', ') +
         ');',
     );

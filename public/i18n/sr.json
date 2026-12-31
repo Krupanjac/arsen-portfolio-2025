@@ -1,16 +1,15 @@
 {
   "NAV": {
-    "START": "Početna/",
-    "PROJECTS": "Projekti/",
-    "EXPERIENCE": "Iskustvo/",
-    "ABOUT": "O meni/",
-    "CONTACT": "Kontakt/",
+    "SKILLS": "Veštine",
+    "PROJECTS": "Projekti",
+    "EXPERIENCE": "Iskustvo",
+    "ABOUT": "O meni",
+    "CONTACT": "Kontakt",
     "LANG": {
       "EN": "Engleski",
       "SR": "Srpski"
     },
     "SECTIONS_LABEL": "Odeljci",
-    "MENU_TOGGLE": "Otvori ili zatvori navigaciju",
     "DASHBOARD_OPEN": "Otvori kontrolnu tablu",
     "DASHBOARD_CLOSE": "Zatvori",
     "SWITCH_TO_EN": "SR, prebaci jezik na engleski",
@@ -19,7 +18,6 @@
     "THEME_TO_DARK": "Prebaci na tamnu temu"
   },
   "ABOUT": {
-    "LABEL": "O meni/>",
     "TITLE": "Ja sam Arsen, softverski inženjer iz Srbije.",
     "P1": "Pišem kod za rendering i teren, kao i alate koji uz to idu. Pravim i cele veb platforme, od baze pa naviše.",
     "P2": "U ovo sam ušao kroz igre. Razvio sam i vodio Arma 3 zajednicu od preko 150 ljudi.",
@@ -47,7 +45,6 @@
     }
   },
   "CONTACT": {
-    "LABEL": "Kontakt/>",
     "COMPOSE": "Napiši poruku",
     "COMPOSE_LABEL": "Napiši poruku na adresu {{email}}",
     "COPY_LABEL": "Kopiraj adresu {{email}}",
@@ -61,7 +58,6 @@
     "LOCATION_TEXT": "Beograd, Srbija (CET), remote ili hibridno"
   },
   "HOME": {
-    "LABEL": "Početna/>",
     "TITLE": "Čime se bavim",
     "SUBTITLE": "Većina toga mora da radi u realnom vremenu, na kakvom god računaru ili telefonu da si.",
     "STACK": {
@@ -125,7 +121,6 @@
   },
   "PROJECTS": {
     "PINNED": "Izdvojeno",
-    "LABEL": "Projekti/>",
     "TITLE": "Arhiva projekata",
     "EMPTY": {
       "TITLE": "Ovde još nema ničega",
@@ -147,7 +142,6 @@
     }
   },
   "EXPERIENCE": {
-    "LABEL": "Iskustvo/>",
     "TITLE": "Rad i obrazovanje",
     "EMPTY": {
       "TITLE": "Ova lista je trenutno prazna",
@@ -209,7 +203,6 @@
     "SCROLL": "Skrol do sadržaja"
   },
   "FOOTER": {
-    "LABEL": "Podnožje/>",
     "BACK_TO_TOP": "Nazad na vrh",
     "EMAIL": "E‑pošta",
     "GITHUB": "GitHub"

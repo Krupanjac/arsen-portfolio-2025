@@ -52,6 +52,7 @@
 <app-frame-hud
   *ngIf="showHud && presented && !failed"
   class="stage__hud"
+  [class.stage__hud--hero]="!playState.isPlaying"
   [stats]="stats"
   [caps]="caps"
   [gpuName]="gpuName"

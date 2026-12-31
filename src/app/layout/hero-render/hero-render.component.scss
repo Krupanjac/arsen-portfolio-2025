@@ -128,10 +128,13 @@
   from { opacity: 0; }
 }
 
+/* Behind the page it belongs to the hero and leaves with it. */
+.stage__hud--hero { position: absolute; }
+
 @media (max-width: 767px) {
   .stage__hud {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(var(--nav-bar) + 12px);
     transform: scale(0.86);
     transform-origin: bottom right;
   }

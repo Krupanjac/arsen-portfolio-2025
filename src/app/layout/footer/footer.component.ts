@@ -1,12 +1,10 @@
 import { Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { RailComponent } from '../rail/rail.component';
-import { TerminalTypingDirective } from '../../shared/terminal-typing.directive';
 
 @Component({
   selector: 'app-footer',
   standalone: true,
-  imports: [TranslateModule, RailComponent, TerminalTypingDirective],
+  imports: [TranslateModule],
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.scss']
 })

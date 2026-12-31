@@ -1,54 +1,65 @@
-<!-- One set of elements for both states: what changes is where they stand and what is under them. -->
-<header class="nav" [class.nav--landed]="pastHero || isNavOpen" [class.nav--changed]="changed">
-  <div class="nav__ground" aria-hidden="true">
-    @for (skyline of strata; track $index) {
-      <div class="nav__stratum" [style.--wait.ms]="skyline.wait" [style.--low]="skyline.low" [style.--high]="skyline.high"></div>
+<!-- Over the hero the nav is one bar along the top. On the way down it folds into the column in
+     the margin, which stays beside the rest of the page. The bar and the column hold the same
+     things; one of them is hidden. On a phone the bar leaves with the hero and the sections
+     are in the dock at the bottom. -->
+<div class="bar">
+  <a href="/" class="nav__brand" (click)="onLogoClick($event)">
+    <span class="nav__bracket">&lt;</span>Krupanjac.h<span class="nav__bracket">&gt;</span>
+  </a>
+  <nav class="bar__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
+    @for (item of sections; track item.id) {
+      <a class="bar__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)"><span class="bar__word">{{ item.key | translate }}/</span></a>
     }
-    <div class="nav__rail"></div>
-  </div>
+  </nav>
+  <div class="nav__tools"><ng-container [ngTemplateOutlet]="tools" /></div>
+</div>
 
+<header class="nav" [class.nav--docked]="docked">
   <a href="/" class="nav__brand" (click)="onLogoClick($event)">
     <span class="nav__bracket">&lt;</span>Krupanjac.h<span class="nav__bracket">&gt;</span>
   </a>
 
-  <nav class="nav__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
-    @for (item of sections; track item.id; let i = $index) {
-      <a class="nav__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)"
-         [attr.aria-current]="activeId === item.id ? 'true' : null" [style.--i]="i">
-        <span class="nav__text">{{ item.key | translate }}</span>
+  <nav class="nav__index" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
+    @for (item of sections; track item.id) {
+      <a class="nav__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">
+        <span class="nav__word"><span class="nav__name">{{ item.key | translate }}</span><span class="nav__path" aria-hidden="true">{{ item.key | translate }}/</span></span>
       </a>
+      @if (docked && activeId === item.id) {
+        @for (mark of marks[item.id]; track mark.id) {
+          <a class="nav__mark" [href]="'#' + mark.id" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
+        }
+      }
     }
   </nav>
-
-  <app-route class="nav__route" [stops]="sections.length" />
+  <span class="nav__rail" aria-hidden="true"></span>
+  <span class="nav__tick" aria-hidden="true"></span>
 
   <div class="nav__tools">
-    <!-- A phone has no room for the links: the bar names the section instead. -->
-    @for (item of sections; track item.id) {
-      @if (item.id === activeId && !isNavOpen) { <span class="nav__here">{{ item.key | translate }}</span> }
-    }
-    <button type="button" (click)="onAuthClick(); $event.stopPropagation()" class="nav__icon-btn" [class.nav__wide]="!isNavOpen"
-            [attr.title]="'NAV.DASHBOARD_OPEN' | translate" [attr.aria-label]="'NAV.DASHBOARD_OPEN' | translate">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="9" r="3.2" />
-        <path d="M4.5 19c1.6-3.5 5.1-5.5 7.5-5.5s5.9 2 7.5 5.5" />
-      </svg>
-    </button>
-    <button type="button" class="nav__lang nav__wide" [disabled]="isLangLoading" (click)="toggleLang()"
-            [attr.aria-label]="(currentLang === 'en' ? 'NAV.SWITCH_TO_SR' : 'NAV.SWITCH_TO_EN') | translate">
-      <span [class.opacity-30]="isLangLoading">{{ currentLang | uppercase }}</span>
-    </button>
-    <button type="button" (click)="toggleTheme()" class="nav__icon-btn nav__wide"
-            [attr.aria-label]="(theme === 'dark' ? 'NAV.THEME_TO_LIGHT' : 'NAV.THEME_TO_DARK') | translate">
-      <ng-container [ngTemplateOutlet]="themeIcon" />
-    </button>
-    <button type="button" class="nav__icon-btn nav__narrow" (click)="toggleNav()" [attr.aria-label]="'NAV.MENU_TOGGLE' | translate" [attr.aria-expanded]="isNavOpen" aria-controls="mobile-nav">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        <path [attr.d]="isNavOpen ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16'" />
-      </svg>
-    </button>
+    <ng-container [ngTemplateOutlet]="tools" />
   </div>
 </header>
+
+<ng-template #tools>
+  <button type="button" (click)="onAuthClick(); $event.stopPropagation()" class="nav__icon-btn"
+          [attr.title]="'NAV.DASHBOARD_OPEN' | translate" [attr.aria-label]="'NAV.DASHBOARD_OPEN' | translate">
+    <ng-container [ngTemplateOutlet]="personIcon" />
+  </button>
+  <button type="button" class="nav__lang" [disabled]="isLangLoading" (click)="toggleLang()"
+          [attr.aria-label]="(currentLang === 'en' ? 'NAV.SWITCH_TO_SR' : 'NAV.SWITCH_TO_EN') | translate">
+    <span [class.opacity-30]="isLangLoading">{{ currentLang | uppercase }}</span>
+  </button>
+  <button type="button" (click)="toggleTheme()" class="nav__icon-btn"
+          [attr.aria-label]="(theme === 'dark' ? 'NAV.THEME_TO_LIGHT' : 'NAV.THEME_TO_DARK') | translate">
+    <ng-container [ngTemplateOutlet]="themeIcon" />
+  </button>
+</ng-template>
+
+<ng-template #personIcon>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="9" r="3.2" />
+    <path d="M4.5 19c1.6-3.5 5.1-5.5 7.5-5.5s5.9 2 7.5 5.5" />
+  </svg>
+</ng-template>
 
 <ng-template #themeIcon>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -81,22 +92,19 @@
     }
   }
 
-<!-- Phone menu, under the bar -->
-@if (isNavOpen) {
-  <div id="mobile-nav" class="sheet" (click)="toggleNav()">
-    <nav class="sheet__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate" (click)="$event.stopPropagation()">
-      @for (item of sections; track item.id) {
-        <a class="sheet__link" [href]="'#' + item.id" (click)="onNavigateMobile($event, item.id)"
-           [attr.aria-current]="activeId === item.id ? 'true' : null">{{ item.key | translate }}</a>
+<!-- On a phone: every section, one tap away along the bottom edge, and the open one's years over them. -->
+<div class="dock">
+  @if (activeId && marks[activeId]?.length) {
+    <div class="dock__marks">
+      @for (mark of marks[activeId]; track mark.id) {
+        <a class="dock__mark" [href]="'#' + mark.id" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
       }
-    </nav>
-    <div class="sheet__tools" (click)="$event.stopPropagation()">
-      <button type="button" class="nav__lang" [disabled]="isLangLoading" (click)="toggleLang(); toggleNav()"
-              [attr.aria-label]="(currentLang === 'en' ? 'NAV.SWITCH_TO_SR' : 'NAV.SWITCH_TO_EN') | translate">{{ currentLang | uppercase }}</button>
-      <button type="button" class="nav__icon-btn" (click)="toggleTheme(); toggleNav()"
-              [attr.aria-label]="(theme === 'dark' ? 'NAV.THEME_TO_LIGHT' : 'NAV.THEME_TO_DARK') | translate">
-        <ng-container [ngTemplateOutlet]="themeIcon" />
-      </button>
     </div>
-  </div>
-}
+  }
+  <nav class="dock__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
+    @for (item of sections; track item.id) {
+      <a class="dock__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">{{ item.key | translate }}</a>
+    }
+    <span class="dock__tick" [class.dock__tick--on]="activeId" aria-hidden="true"></span>
+  </nav>
+</div>

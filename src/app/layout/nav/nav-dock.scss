@@ -1,0 +1,72 @@
+/* The dock of a phone -------------------------------------------------------- */
+
+.dock { display: none; }
+
+@media (max-width: 767.98px) {
+  .dock {
+    display: block;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color: var(--color-text);
+    /* Over the hero the words stand on the terrain; the ground comes with the page. */
+    &::before { content: ''; position: absolute; inset: 0; background: var(--color-stage); border-top: 1px solid var(--color-border); opacity: 0; transition: opacity 0.2s ease; }
+  }
+  :host(.scrolled) .dock::before { opacity: 1; }
+
+  .dock__links {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 calc(var(--gutter) - 0.5rem);
+  }
+  .dock__link {
+    display: flex;
+    align-items: center;
+    height: var(--nav-bar);
+    padding: 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: clamp(0.8125rem, 3.75vw, 1rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  :host(.scrolled) .dock__link:not([aria-current]) { color: var(--color-text-muted); }
+
+  .dock__tick {
+    position: absolute;
+    left: 0;
+    bottom: 0.75rem;
+    width: 1px;                                    /* stretched to the word */
+    height: 2px;
+    background: var(--color-accent-alt);
+    transform-origin: left;
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.2s ease;
+  }
+  .dock__tick--on { opacity: 1; }
+
+  .dock__marks {
+    position: relative;
+    display: flex;
+    justify-content: safe center;
+    overflow-x: auto;
+    padding: 0 calc(var(--gutter) - 0.625rem);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .dock__mark {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 0.625rem;
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    &[aria-current] { color: var(--color-accent-alt); font-weight: 600; }
+  }
+}

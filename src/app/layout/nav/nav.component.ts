@@ -1,38 +1,44 @@
-import { Component, AfterViewInit, ElementRef, OnDestroy, OnInit, NgZone, Inject, PLATFORM_ID, ViewChild } from '@angular/core';
+import { Component, AfterViewInit, ElementRef, OnDestroy, OnInit, NgZone, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LoginComponent } from '../../login/login.component';
 import { DashboardComponent } from '../../dashboard/dashboard.component';
-import { Position, locate, readingLine, rise, scrollFor } from './route';
-import { RouteComponent } from './route.component';
+import { readingLine, sectionAt } from './reading-line';
+import { ease, pose } from './fold';
+import { MOTION_STORAGE_KEY } from '../../gfx/motion-preference';
 
 @Component({
   selector: 'app-nav',
   standalone: true,
   // LoginComponent and DashboardComponent sit in @defer blocks: only the owner opens
   // them, and they bring forms, the numbers, the markdown editor and the ImageKit SDK along.
-  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, DashboardComponent, RouteComponent],
+  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, DashboardComponent],
   // No custom providers
   templateUrl: './nav.component.html',
-  styleUrls: ['./nav.component.scss', './nav-change.scss', './nav-menu.scss']
+  styleUrls: ['./nav.component.scss', './nav-dock.scss']
 })
 export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   // Dashboard / auth state
   isDashboardOpen = false;
   isAuthenticated = false;
   username: string | null = null;
-  isNavOpen = false;
   isLangLoading = false;
   activeId: string | null = null;
   private scrollAnimationId: number | null = null;
   private isUserInteracting = false;
   theme: 'light' | 'dark' = 'dark';
-  /** Over the hero the nav is bare text on the renderer; past it, it becomes ground with a route on it. */
-  pastHero = false;
-  /** It has changed since the page loaded, so its new state may fade in under reduced motion. */
-  changed = false;
+  /** The column stands in the margin: the bar over the hero is gone. */
+  docked = false;
+  /** The headings inside each section that the column lists under it: the years. */
+  marks: Record<string, ReadonlyArray<{ id: string; label: string }>> = {};
+  activeMark: string | null = null;
+  /** The scroll position where the bar has become the column. */
+  private foldEnd = 0;
+  private folding: Animation[] = [];
+  /** Where a clicked link led. Near the end of the page two sections share the screen: there the click says which one. */
+  private arrived: { id: string; y: number } | null = null;
   private navScrollListener: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -42,29 +48,16 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
    * for mobile, so a change to one link silently diverged from the other nine.
    */
   readonly sections: ReadonlyArray<{ id: string; key: string }> = [
-    { id: 'start', key: 'NAV.START' },
+    { id: 'home', key: 'NAV.SKILLS' },
     { id: 'experience', key: 'NAV.EXPERIENCE' },
     { id: 'projects', key: 'NAV.PROJECTS' },
     { id: 'about', key: 'NAV.ABOUT' },
     { id: 'contact', key: 'NAV.CONTACT' },
   ];
-  @ViewChild(RouteComponent) private route?: RouteComponent;
-  /**
-   * The skylines that rise one after another when the hero ends, named after the hills around
-   * Krupanj. Each is a line of colour with ground right behind it.
-   */
-  readonly strata = ['Jagodnja', 'Boranja', 'Sokolske planine'].flatMap((hill, i) => [
-    { ...rise(hill), wait: i * 120 },
-    { ...rise(hill), wait: i * 120 + 28 },
-  ]);
   private authListener: ((ev: Event) => void) | null = null;
   private keydownListener: ((ev: KeyboardEvent) => void) | null = null;
   private _savedScrollY = 0;
   private readonly isBrowser: boolean;
-
-  toggleNav(): void {
-    this.isNavOpen = !this.isNavOpen;
-  }
 
   constructor(
     private translate: TranslateService,
@@ -193,54 +186,23 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     try { localStorage.setItem('theme', this.theme); } catch {}
   }
 
-  /**
-   * When the logo is clicked: if we're already on the site root, force a full reload
-   * to refresh the page. If not on root, navigate to root.
-   */
+  /** The name is the way back up. */
   onLogoClick(event: Event) {
-    if (event) {
-      event.preventDefault();
-      try { (event as any).stopImmediatePropagation(); } catch {}
-    }
-    if (typeof window === 'undefined' || typeof location === 'undefined') return;
-
-    const currentPath = window.location.pathname || '/';
-    // Normalize trailing slash
-    const normalized = currentPath.endsWith('/') ? currentPath : currentPath;
-
-    if (normalized === '/' || normalized === '') {
-      // force a full reload
-      window.location.reload();
-    } else {
-      // navigate to root via the router for single-page transition
-      try {
-        this.router.navigateByUrl('/');
-      } catch {
-        // fallback: assign href
-        window.location.href = '/';
-      }
-    }
+    event.preventDefault();
+    this.animateScrollTo(0);
+    try { history.replaceState(null, '', '/'); } catch {}
   }
 
   ngAfterViewInit(): void {
     if (!this.isBrowser) return;
-    if (this.route) this.route.onTravel = (place, jump) => this.travelTo(place, jump);
     this.zone.runOutsideAngular(() => {
-      requestAnimationFrame(() => this.onScroll());
+      const refresh = () => { this.readMarks(); this.fold(); this.onScroll(); };
+      requestAnimationFrame(refresh);
+      document.fonts?.ready.then(refresh);
       // Posts arrive and sections grow without anybody scrolling.
-      this.resizeObserver = new ResizeObserver(() => {
-        this.placeLinks();
-        this.onScroll();
-      });
+      this.resizeObserver = new ResizeObserver(refresh);
       this.resizeObserver.observe(document.body);
-      // Its size follows the language and the font.
-      const links = this.host.nativeElement.querySelector('.nav__links');
-      if (links) this.resizeObserver.observe(links);
-      // A page opened part-way down has its state before it may animate: the browser
-      // restores the scroll position by the time everything is loaded.
-      const arm = () => requestAnimationFrame(() => requestAnimationFrame(() => this.header?.classList.add('nav--armed')));
-      if (document.readyState === 'complete') arm();
-      else window.addEventListener('load', arm, { once: true });
+      this.host.nativeElement.querySelectorAll('.nav__index, .dock').forEach((el) => this.resizeObserver!.observe(el));
     });
   }
 
@@ -299,24 +261,16 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const el = document.getElementById(id);
     if (!el) return;
 
-    const gap = 8;
-    const rectTop = el.getBoundingClientRect().top + window.scrollY;
-    const targetY = Math.max(rectTop - this.headerHeight - gap, 0);
+    // A section brings its own space above the title; a year inside one needs some.
+    const gap = el.tagName === 'SECTION' ? 0 : 48;
+    const targetY = Math.max(el.getBoundingClientRect().top + window.scrollY - gap, 0);
 
     this.animateScrollTo(targetY);
     // Optimistically set active state
-    this.activeId = id;
+    const linked = this.sections.some((item) => item.id === id);
+    if (linked) this.activeId = id;
+    this.arrived = linked ? { id, y: Math.min(targetY, document.documentElement.scrollHeight - window.innerHeight) } : null;
     try { history.replaceState(null, '', `#${id}`); } catch {}
-  }
-
-  // Mobile navigation: scroll and close mobile menu with slight delay
-  onNavigateMobile(event: Event, id: string) {
-    if (event) { event.preventDefault(); }
-    this.toggleNav();
-    // The link goes away with the menu; the button that opened it stays.
-    this.host.nativeElement.querySelector<HTMLElement>('[aria-controls="mobile-nav"]')?.focus({ preventScroll: true });
-    const closeDelay = 250; // allow dropdown close animation (ms)
-    setTimeout(() => this.onNavigate(event, id), closeDelay);
   }
 
   /**
@@ -387,84 +341,129 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     });
   }
 
-  private get header(): HTMLElement | null {
-    return this.host.nativeElement.querySelector('header');
-  }
-
-  private get headerHeight(): number {
-    return this.header?.offsetHeight ?? 0;
-  }
-
-  /** Runs outside the zone. Reads first, then writes, so a scroll event costs no extra layout. */
+  /** Runs outside the zone. */
   private onScroll(): void {
     // The dashboard pins the page with position: fixed, which reads as scrollY 0.
     if (document.body.classList.contains('modal-open')) return;
 
-    const past = this.isPastHero();
-    const position = this.locateReader();
-    // On the way to a clicked link that link stays marked, not everything it passes.
-    const linked = this.sections.some(({ id }) => id === position?.id);
-    const activeId = this.scrollAnimationId !== null || !position ? this.activeId : linked ? position.id : null;
-
-    if (past !== this.pastHero || activeId !== this.activeId) {
-      this.zone.run(() => {
-        this.changed ||= past !== this.pastHero && !!this.header?.classList.contains('nav--armed');
-        this.pastHero = past;
-        this.activeId = activeId;
-      });
-    }
-    if (position) this.route?.walk(position);
-  }
-
-  /**
-   * The hero ends for the nav where the name in it would run under the links. Coming back
-   * takes 72px more, so the nav doesn't flip to and fro at the edge.
-   */
-  private isPastHero(): boolean {
     const y = window.scrollY || 0;
-    if (y <= 24) return false;
-    const name = document.querySelector('#start h1');
-    const top = name ? name.getBoundingClientRect().top : window.innerHeight * 0.3 - y;
-    return top < this.headerHeight + 56 + (this.pastHero ? 72 : 0);
-  }
+    const moves = this.moves;
+    if (moves !== this.folding.length > 0) this.fold();
+    const docked = this.foldEnd > 0 && y >= this.foldEnd;
+    // One set of words is on screen at a time: the bar's at rest, the column's once they leave.
+    this.host.nativeElement.classList.toggle('out', moves ? y > 0 : docked);
+    this.host.nativeElement.classList.toggle('still', !moves);
+    this.host.nativeElement.classList.toggle('scrolled', y > 8);
 
-  private get sectionTops() {
-    return Array.from(document.querySelectorAll('section[id]'), (el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
-  }
-
-  /** A press on the ridge goes there, a drag keeps up with the pointer. Outside the zone, like the scrolling it causes. */
-  private travelTo({ stretch, progress }: { stretch: number; progress: number }, jump: boolean): void {
-    const y = window.scrollY || 0;
     const pageHeight = document.documentElement.scrollHeight;
-    const stops = this.sectionTops.filter(({ id }) => this.sections.some((linked) => linked.id === id));
-    const from = (stops[stretch]?.top ?? 0) + y;
-    const to = stops[stretch + 1] ? stops[stretch + 1].top + y : pageHeight;
-    const target = scrollFor(from + (to - from) * progress, this.headerHeight, window.innerHeight, pageHeight - window.innerHeight);
-    if (jump) return this.animateScrollTo(target);
-    if (this.scrollAnimationId !== null) cancelAnimationFrame(this.scrollAnimationId);
-    this.scrollAnimationId = null;
-    window.scrollTo({ top: target, behavior: 'instant' });
+    const line = readingLine(window.innerHeight, pageHeight - y - window.innerHeight);
+    const tops = Array.from(document.querySelectorAll('section[id]'), (el) => ({ id: el.id, top: el.getBoundingClientRect().top }));
+    const at = sectionAt(tops, line);
+    // The strip with the fullscreen button has no link: it counts with the section above it.
+    const held = this.arrived && Math.abs(this.arrived.y - y) < 4 ? this.arrived.id : null;
+    const id = held ?? (at === 'resume' ? 'home' : at);
+    // On the way to a clicked link that link stays marked, not everything it passes.
+    const activeId = this.scrollAnimationId !== null ? this.activeId : this.sections.some((item) => item.id === id) ? id! : null;
+    const passed = (this.marks[activeId ?? ''] ?? []).filter((mark) => (document.getElementById(mark.id)?.getBoundingClientRect().top ?? Infinity) <= line);
+    const activeMark = passed[passed.length - 1]?.id ?? null;
+
+    if (docked !== this.docked || activeId !== this.activeId || activeMark !== this.activeMark) {
+      this.zone.run(() => { this.docked = docked; this.activeId = activeId; this.activeMark = activeMark; });
+    }
+    this.placeTick();
   }
 
-  private locateReader(): Position | null {
-    const sections = this.sectionTops;
-    if (!sections.length) return null;
-    const pageEnd = document.documentElement.scrollHeight - (window.scrollY || 0);
-    const line = readingLine(this.headerHeight, window.innerHeight, pageEnd - window.innerHeight);
-    return locate(sections, this.sections.map(({ id }) => id), line, pageEnd);
+  /** The visitor's own choice on the frame panel wins over the system's setting. */
+  private get moves(): boolean {
+    let choice: string | null = null;
+    try { choice = localStorage.getItem(MOTION_STORAGE_KEY); } catch {}
+    return choice ? choice === 'on' : !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** The years, read off the page: their posts arrive after the nav does. */
+  private readMarks(): void {
+    const marks = Object.fromEntries(this.sections.map(({ id }) => [id,
+      Array.from(document.querySelectorAll(`#${id} .rail-mark[id]`), (el) => ({ id: el.id, label: el.textContent?.trim() ?? '' }))]));
+    if (JSON.stringify(marks) !== JSON.stringify(this.marks)) this.zone.run(() => { this.marks = marks; });
   }
 
   /**
-   * Past the hero the links are the stops of the route: each gets an equal share of the free
-   * width after it. They only move by a transform, so their own layout is never touched.
+   * Ties the bar over the hero to the scroll position: on the way down its words come down the
+   * stairs into the margin, and the line beside them grows. All of it is done before the name
+   * in the hero reaches the top.
    */
-  private placeLinks(): void {
-    const links = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.nav__link'));
-    const width = this.host.nativeElement.querySelector<HTMLElement>('.nav__route')?.clientWidth ?? 0;
-    const widths = links.map((link) => link.offsetWidth);
-    const space = Math.max(width - widths.reduce((sum, w) => sum + w, 0), 0) / links.length;
-    links.forEach((link, i) => link.style.setProperty('--shift', `${Math.round(i * space)}px`));
-    this.route?.fit(widths.map((w) => w && w + space));
+  private fold(): void {
+    this.folding.forEach((animation) => animation.cancel());
+    this.folding = [];
+    this.foldEnd = 0;
+    const all = (selector: string) => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(selector));
+    const [column] = all('.nav');
+    const words = all('.nav__word');
+    const slots = all('.bar__word');
+    const copy = document.querySelector('.hero-eyebrow');
+    if (!column || !copy || !slots[0]?.offsetWidth || !words[0]?.offsetWidth) return;
+
+    const y = document.body.classList.contains('modal-open') ? 0 : window.scrollY || 0;
+    const copyTop = copy.getBoundingClientRect().top + y;
+    this.foldEnd = Math.min(Math.max(copyTop - 90, 90), 260);
+    // A short window leaves less room above the copy: lower stairs.
+    const step = Math.min(Math.max((copyTop - this.foldEnd / 2 - 38) / 5, 17), 23);
+    if (!this.moves) return;
+
+    // On the compositor where the browser can, so the words don't trail the page by a frame.
+    const Timeline = (window as any).ScrollTimeline;
+    const timeline = Timeline && new Timeline({ source: document.documentElement });
+    const tie = (el: HTMLElement, frame: (t: number) => Keyframe) => {
+      const frames = Array.from({ length: 41 }, (_, k) => frame(k / 40));
+      const animation = timeline
+        ? el.animate(frames, { fill: 'both', timeline, rangeStart: '0px', rangeEnd: `${this.foldEnd}px` } as any)
+        : el.animate(frames, { fill: 'both', duration: 1000 });
+      if (!timeline) {
+        animation.pause();
+        const follow = () => {
+          if (animation.playState === 'idle') return;
+          animation.currentTime = Math.min(window.scrollY / this.foldEnd, 1) * 999;
+          requestAnimationFrame(follow);
+        };
+        follow();
+      }
+      this.folding.push(animation);
+    };
+    const shift = (x: number, dy: number) => `translate(${x.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+    const middle = (box: DOMRect) => box.top + box.height / 2;
+    const between = (t: number, from: number, to: number) => Math.min(Math.max((t - from) / (to - from), 0), 1);
+
+    // Without the open section's years: they come long after the fold.
+    const first = middle(words[0].getBoundingClientRect());
+    const pitch = words[0].closest<HTMLElement>('.nav__link')!.offsetHeight;
+    words.forEach((word, i) => {
+      const from = slots[i].getBoundingClientRect();
+      const rest = { x: from.left - word.getBoundingClientRect().left, y: middle(from) - first - i * pitch };
+      tie(word, (t) => { const at = pose(rest, i, t, step); return { transform: shift(at.x, at.y) }; });
+      tie(word.querySelector('.nav__name')!, (t) => ({ opacity: pose(rest, i, t, step).name }));
+      tie(word.querySelector('.nav__path')!, (t) => ({ opacity: pose(rest, i, t, step).path }));
+    });
+    const [name] = all('.nav .nav__brand');
+    const from = all('.bar .nav__brand')[0].getBoundingClientRect();
+    const to = name.getBoundingClientRect();
+    tie(name, (t) => ({ transform: shift((from.left - to.left) * (1 - ease(t / 0.35)), (middle(from) - middle(to)) * (1 - t)) }));
+    // Too far for the buttons to travel: they go out at the top and come on again below.
+    tie(all('.bar .nav__tools')[0], (t) => ({ opacity: 1 - between(t, 0, 0.4), visibility: t < 0.4 ? 'visible' : 'hidden' }));
+    tie(all('.nav .nav__tools')[0], (t) => ({ opacity: between(t, 0.5, 1), visibility: t > 0.5 ? 'visible' : 'hidden' }));
+    tie(all('.nav__rail')[0], (t) => ({ transform: `scaleY(${between(t, 0.35, 1).toFixed(3)})` }));
+  }
+
+  /** The tick on the line, beside what is being read: the year if there is one, or the section. On a phone, over the section. */
+  private placeTick(): void {
+    const find = (selector: string) => Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(selector)).filter((el) => el.offsetHeight).pop();
+    const at = find('.nav__index [aria-current]')?.getBoundingClientRect();
+    if (at?.height) find('.nav__tick')!.style.transform = `translateY(${at.top + at.height / 2}px)`;
+
+    const section = find('.dock__link[aria-current]');
+    if (section?.offsetWidth) find('.dock__tick')!.style.transform = `translateX(${section.offsetLeft + 8}px) scaleX(${section.offsetWidth - 16})`;
+    const year = find('.dock__mark[aria-current]');
+    const years = year?.parentElement;
+    if (year && years) years.scrollLeft = year.offsetLeft - (years.clientWidth - year.offsetWidth) / 2;
   }
 
   ngOnDestroy(): void {
@@ -474,6 +473,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
       this.navScrollListener = null;
     }
     this.resizeObserver?.disconnect();
+    this.folding.forEach((animation) => animation.cancel());
+    this.folding = [];
     if (this.scrollAnimationId !== null) {
       cancelAnimationFrame(this.scrollAnimationId);
       this.scrollAnimationId = null;

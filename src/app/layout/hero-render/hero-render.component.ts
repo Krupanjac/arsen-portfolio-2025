@@ -130,6 +130,8 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     if (!this.isBrowser) return;
     this.readTheme();
+    // The page starts on inlined styles that lack the dark palette: read it again once the stylesheet is in.
+    if (document.readyState !== 'complete') window.addEventListener('load', this.readTheme, { once: true });
     this.zone.runOutsideAngular(() => {
       window.addEventListener('pointermove', this.onPointerMove, { passive: true });
       window.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
@@ -189,12 +191,12 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  private readTheme(): void {
+  private readonly readTheme = (): void => {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     this.theme = isDark ? 1 : 0;
     this.accent = srgbToLinear(readThemeColor('--color-accent', ACCENT_FALLBACK));
     this.palette = readPalette(isDark);
-  }
+  };
 
   private readonly onPointerMove = (event: PointerEvent) => {
     this.pointerTarget[0] = (event.clientX / window.innerWidth) * 2 - 1;
@@ -357,6 +359,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerleave', this.onPointerLeave);
     window.removeEventListener('scroll', this.onScroll);
+    window.removeEventListener('load', this.readTheme);
     window.removeEventListener('keydown', this.onKeyDown);
     this.themeObserver?.disconnect();
     this.motionPreference?.dispose();

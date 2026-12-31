@@ -1,13 +1,11 @@
 import { Component, OnDestroy, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
-import { RailComponent } from '../layout/rail/rail.component';
-import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
 import { VisitsService } from '../visits.service';
 
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [TranslateModule, RailComponent, TerminalTypingDirective],
+  imports: [TranslateModule],
   templateUrl: './contact.component.html',
   styleUrls: ['./contact.component.scss'],
 })
