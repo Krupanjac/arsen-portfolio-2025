@@ -35,12 +35,14 @@ src/app/gfx/                 WebGL2 engine (context, shaders, frame timer, resol
                              gpu-surface + frame-hud wrappers, shaders/*.frag.ts
 src/app/{home,experience,projects,about,contact}/   one folder per section
 src/app/shared/              appTerminalTyping, appTooltip, markdown and month pipes, app-markdown-body, app-relief
-src/app/*.service.ts         BlogService (/api/posts), ImagekitService, PlayStateService, AuthService (unused)
+src/app/dashboard/           the owner's panel: Overview (/api/stats) and Posts (admin-editor)
+src/app/*.service.ts         BlogService (/api/posts), VisitsService (/api/visit), ImagekitService, PlayStateService, AuthService (unused)
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules
 src/testing/                 provideTestDeps() for component specs
 public/i18n/{en,sr}.json     all copy; the Serbian is in Latin script
 public/                      robots.txt, sitemap.xml, _redirects, resume PDF (all served from the site root)
-functions/api/               Pages Functions: login/logout/session, posts CRUD, imagekit-auth, _middleware
+functions/index.js           serves / compressed and with no-transform
+functions/api/               Pages Functions: login/logout/session, posts CRUD, visit + stats, imagekit-auth, _middleware
 migrations/                  D1 schema, applied with wrangler d1 migrations
 scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), subset-fonts.py, gen.js (makes the bcrypt hash for an admin user)
 ```

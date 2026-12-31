@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
 import { RailComponent } from '../layout/rail/rail.component';
+import { VisitsService } from '../visits.service';
 import { BlogService } from '../blog.service';
 import { BlogModalComponent } from '../blog-modal/blog-modal.component';
 import { ImagekitService } from '../imagekit.service';
@@ -49,6 +50,7 @@ export class ProjectsComponent implements OnInit {
     private translate: TranslateService,
     private cdr: ChangeDetectorRef,
     private zone: NgZone,
+    private visits: VisitsService,
     @Inject(PLATFORM_ID) private platformId: Object,
   ) {}
 
@@ -128,6 +130,7 @@ export class ProjectsComponent implements OnInit {
 
   async openProject(card: ProjectCard, button: HTMLElement) {
     if (this.open) return;
+    if (card.post.id) this.visits.count('project', card.post.id);
     // Its chunk first (the grid prefetches it on hover): the page stands still while a view
     // transition waits, and that must not depend on the network.
     await import('../blog-modal/blog-modal.component');

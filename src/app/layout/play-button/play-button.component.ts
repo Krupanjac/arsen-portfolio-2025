@@ -4,6 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { PlayStateService } from '../../play-state.service';
 import { TerminalTypingDirective } from '../../shared/terminal-typing.directive';
 import { TooltipDirective } from '../../shared/tooltip.directive';
+import { VisitsService } from '../../visits.service';
 
 @Component({
   selector: 'app-play-button',
@@ -29,9 +30,10 @@ export class PlayButtonComponent implements OnDestroy {
     { key: 'ESC', label: 'HELP.COMMANDS.ESC' }
   ];
 
-  constructor(public playStateService: PlayStateService) {}
+  constructor(public playStateService: PlayStateService, private visits: VisitsService) {}
 
   onPlay() {
+    this.visits.count('action', 'renderer');
     this.playStateService.isPlaying = true;
   // Show full help only
   this.isCompact = false; // ensure not compact

@@ -1,7 +1,8 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { RailComponent } from '../layout/rail/rail.component';
 import { TerminalTypingDirective } from '../shared/terminal-typing.directive';
+import { VisitsService } from '../visits.service';
 
 @Component({
   selector: 'app-contact',
@@ -14,9 +15,11 @@ export class ContactComponent implements OnDestroy {
   readonly email = 'contact@krupanjac.dev';
   /** What the button beside the address says: what it does, then what it did. */
   copyState: 'CONTACT.COPY' | 'CONTACT.COPIED' | 'CONTACT.COPY_FAILED' = 'CONTACT.COPY';
+  private readonly visits = inject(VisitsService);
   private reset?: ReturnType<typeof setTimeout>;
 
   async copy() {
+    this.visits.count('action', 'copy');
     try {
       await navigator.clipboard.writeText(this.email);
       this.copyState = 'CONTACT.COPIED';

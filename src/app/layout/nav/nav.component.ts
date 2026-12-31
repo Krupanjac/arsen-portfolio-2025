@@ -4,16 +4,16 @@ import { RouterModule } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { LoginComponent } from '../../login/login.component';
-import { AdminEditorComponent } from '../../admin-editor/admin-editor.component';
+import { DashboardComponent } from '../../dashboard/dashboard.component';
 import { Position, locate, readingLine, rise, scrollFor } from './route';
 import { RouteComponent } from './route.component';
 
 @Component({
   selector: 'app-nav',
   standalone: true,
-  // LoginComponent and AdminEditorComponent sit in @defer blocks: only the owner opens
-  // them, and they bring forms, the markdown editor and the ImageKit SDK along.
-  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, AdminEditorComponent, RouteComponent],
+  // LoginComponent and DashboardComponent sit in @defer blocks: only the owner opens
+  // them, and they bring forms, the numbers, the markdown editor and the ImageKit SDK along.
+  imports: [RouterModule, CommonModule, TranslateModule, LoginComponent, DashboardComponent, RouteComponent],
   // No custom providers
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.scss', './nav-change.scss', './nav-menu.scss']

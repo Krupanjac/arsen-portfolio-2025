@@ -1,10 +1,12 @@
-import { Component, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, EventEmitter, HostListener, OnInit, Output, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BlogService, BlogPost } from '../blog.service';
 import { ImagekitService } from '../imagekit.service';
 import { isPlatformBrowser } from '@angular/common';
 import { MarkdownPipe } from '../shared/markdown.pipe';
+
+const NOT_SAVED = 'Not saved. If you signed in more than an hour ago, copy your text, then sign out and in again.';
 
 @Component({
   selector: 'app-admin-editor',
@@ -14,7 +16,12 @@ import { MarkdownPipe } from '../shared/markdown.pipe';
   styleUrls: ['./admin-editor.component.scss']
 })
 export class AdminEditorComponent implements OnInit {
+  @Output() changed = new EventEmitter<BlogPost[]>();
   posts: BlogPost[] = [];
+  readonly filters = [{ key: '', label: 'All' }, { key: 'project', label: 'Projects' }, { key: 'experience', label: 'Work and education' }];
+  filter = '';
+  search = '';
+  error = '';
   editing: BlogPost | null = null;
   loading = false;
   tagsText = '';
@@ -29,17 +36,52 @@ export class AdminEditorComponent implements OnInit {
     }
   }
 
-  reload() { this.svc.list().subscribe(r => this.posts = r); }
+  reload() {
+    this.svc.list().subscribe({
+      next: (r) => { this.posts = r; this.changed.emit(r); },
+      error: () => { this.error = 'The posts didn\'t load. Close the dashboard and open it again.'; },
+    });
+  }
+
+  get shown(): BlogPost[] {
+    const words = this.search.trim().toLowerCase();
+    return this.posts.filter((p) => (!this.filter || p.category === this.filter)
+      && (!words || [p.title, ...(p.tags ?? [])].join(' ').toLowerCase().includes(words)));
+  }
+
+  count(category: string): number { return category ? this.posts.filter((p) => p.category === category).length : this.posts.length; }
+  thumb(p: BlogPost): string | null { return p.images?.[0] ? this.imagekitSvc.sized(p.images[0], 160) : null; }
+
+  /** Not Angular's date pipe: it would land in the chunk every visitor downloads. */
+  date(seconds: number | null | undefined, format: Intl.DateTimeFormatOptions): string {
+    return seconds ? new Date(seconds * 1000).toLocaleDateString('en-GB', { ...format, timeZone: 'UTC' }) : 'No date';
+  }
+
+  /** What a visitor would miss in a post. */
+  missing(p: BlogPost): string {
+    return [!p.description?.trim() && 'no text', p.category === 'project' && !p.images?.length && 'no pictures', !p.category && 'no category, so it isn\'t shown'].filter(Boolean).join(', ');
+  }
+
+  /** Escape leaves the form, not the whole dashboard. */
+  @HostListener('keydown.escape', ['$event'])
+  onEscape(event: Event) {
+    if (!this.editing) return;
+    event.stopPropagation();
+    this.editing = null;
+  }
 
   newPost() { 
   this.editing = { title: '', description: '', tags: [], images: [], category: undefined, created_at: Math.floor(Date.now()/1000) };
     this.images = [];
+    this.tagsText = '';
+    this.error = '';
   }
 
   edit(p: BlogPost) { 
   this.editing = { ...p }; 
     this.tagsText = (p.tags || []).join(', '); 
-    this.images = p.images || []; 
+    this.images = [...(p.images || [])];
+    this.error = '';
   }
 
   save() {
@@ -54,17 +96,23 @@ export class AdminEditorComponent implements OnInit {
       this.editing.images = this.images;
     }
     const op = this.editing.id ? this.svc.update(this.editing) : this.svc.create(this.editing);
-    op.subscribe(() => { 
-      this.editing = null; 
-      this.tagsText = ''; 
-      this.images = []; 
-      this.reload(); 
+    this.error = '';
+    op.subscribe({
+      next: () => {
+        this.editing = null;
+        this.tagsText = '';
+        this.images = [];
+        this.reload();
+      },
+      error: () => { this.error = NOT_SAVED; },
     });
   }
 
-  remove(id?: number) { if (!id) return; this.svc.delete(id).subscribe(() => this.reload()); }
-
-  initDb() { this.svc.init().subscribe(() => this.reload()); }
+  remove(p: BlogPost) {
+    if (!p.id || !confirm(`Delete "${p.title}"? This can't be undone.`)) return;
+    this.error = '';
+    this.svc.delete(p.id).subscribe({ next: () => this.reload(), error: () => { this.error = NOT_SAVED; } });
+  }
 
   // Image upload methods
   onFileSelected(event: any) {

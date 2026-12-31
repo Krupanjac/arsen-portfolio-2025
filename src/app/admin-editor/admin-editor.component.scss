@@ -101,4 +101,30 @@
 	.editor-modal { max-height: calc(100vh - 4rem); }
 }
 
+// The list of posts
 
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	font-size: var(--text-small);
+	button { padding: 0.5rem 0.75rem; border-radius: var(--radius-control); cursor: pointer; }
+	input { flex: 1 1 12rem; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: transparent; }
+	.new { background: var(--color-accent-fill); color: #fff; font-weight: 600; }
+}
+.save { padding: 0.5rem 1.25rem; border-radius: var(--radius-control); background: var(--color-accent-fill); color: #fff; font-weight: 600; cursor: pointer; }
+.filters button { color: var(--color-text-muted); &[aria-pressed='true'] { background: var(--color-surface-alt); color: var(--color-text); font-weight: 600; } }
+.error { margin: 0.75rem 0 0; color: var(--color-sun); }
+
+.posts {
+	margin: 1rem 0 0;
+	padding: 0;
+	list-style: none;
+	li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding: 0.75rem 0; border-top: 1px solid var(--color-border); }
+	p { margin: 0; font-size: var(--text-label); line-height: 1.5; color: var(--color-text-muted); }
+	.missing { color: var(--color-sun); }
+}
+.cover { height: 3rem; border-radius: 3px; overflow: hidden; background: var(--color-surface-alt); img { width: 100%; height: 100%; object-fit: cover; } }
+.acts { display: flex; button { padding: 0.5rem; font-size: var(--text-small); text-decoration: underline; cursor: pointer; } .delete { color: var(--color-sun); } }
+@media (max-width: 600px) { .posts li { grid-template-columns: 3.5rem minmax(0, 1fr); } .acts { grid-column: 2; margin-left: -0.5rem; } }
