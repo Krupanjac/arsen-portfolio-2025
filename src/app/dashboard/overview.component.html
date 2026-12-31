@@ -12,22 +12,29 @@
 
 @if (stats) {
   <div class="all" [class.all--old]="state !== 'ready'" [attr.aria-busy]="state === 'loading'">
-    <dl class="tiles">
-      @for (tile of tiles; track tile.label) {
-        <div><dt>{{ tile.label }}</dt><dd>{{ tile.n.toLocaleString('en-US') }}<small>{{ tile.change }}</small></dd></div>
-      }
-    </dl>
+    @for (group of groups; track group.title) {
+      <section>
+        <h3>{{ group.title }}</h3>
+        <p class="note">{{ group.note }}</p>
+        <dl class="tiles">
+          @for (tile of group.tiles; track tile.label) {
+            <div><dt>{{ tile.label }}</dt><dd>{{ tile.n.toLocaleString('en-US') }}@if (tile.change) { <small>{{ tile.change }}</small> }</dd></div>
+          }
+        </dl>
+      </section>
+    }
 
     <section>
       <h3>Visits per {{ days === 365 ? 'week' : 'day' }}</h3>
+      <p class="key"><span class="key__unique">Unique visitors</span><span>All visits</span></p>
       <div class="chart" tabindex="0" role="img" (keydown)="onKey($event)" (blur)="active = null" (pointerleave)="active = null"
-           [attr.aria-label]="'Column chart, ' + tiles[1].n + ' visits. The table below has every number.'">
+           [attr.aria-label]="'Column chart, ' + visits + ' visits. The table below has every number.'">
         @for (tick of ticks; track tick) {
           <span class="tick" [style.bottom.%]="100 * tick / top">{{ tick.toLocaleString('en-US') }}</span>
         }
         <div class="columns">
           @for (column of columns; track column.to; let i = $index) {
-            <div class="column" [class.column--on]="active === i" (pointerenter)="active = i"><i [style.height.%]="100 * column.visits / top"></i></div>
+            <div class="column" [class.column--on]="active === i" (pointerenter)="active = i"><i [style.height.%]="100 * column.visits / top"></i><i class="unique" [style.height.%]="100 * column.visitors / top"></i></div>
           }
         </div>
         @if (active !== null && columns[active]; as column) {
@@ -60,9 +67,15 @@
         <section>
           <h3>{{ list.title }}</h3>
           @if (list.note) { <p class="note">{{ list.note }}</p> }
+          @if (list.rows.length) { <p class="head" aria-hidden="true"><span>Unique</span><span>Overall</span></p> }
           <ol>
             @for (row of list.rows; track row.name) {
-              <li><span>{{ row.name }}</span><b>{{ row.n.toLocaleString('en-US') }}</b><i [style.width.%]="100 * row.share"></i></li>
+              <li>
+                <span>{{ row.name }}</span>
+                <b>{{ row.unique.toLocaleString('en-US') }}<span class="sr-only"> unique,</span></b>
+                <b class="overall">{{ row.n.toLocaleString('en-US') }}<span class="sr-only"> overall</span></b>
+                <i [style.width.%]="100 * row.share"></i><i class="unique" [style.width.%]="100 * row.uniqueShare"></i>
+              </li>
             } @empty { <li class="none">Nothing in this period.</li> }
           </ol>
           @if (list.more) { <p class="note">and {{ list.more }} more</p> }
@@ -72,8 +85,8 @@
 
     <p class="note">
       @if (stats.since) { Counting since {{ date(stats.since) }}. } @else { Counting starts with the first visit. }
-      A visit is one opening of the site, so the same person can make several; reloads only add page views.
-      A unique visitor is one browser, so a phone and a computer are two. They are counted since 31 December 2026.
+      Unique numbers were added on 31 December 2026, after the first visits, so they start lower.
+      A person is one browser: a phone and a computer count as two.
       Bots and your own visits while you're signed in aren't counted. Only daily totals are kept, nothing about the visitors.
     </p>
   </div>

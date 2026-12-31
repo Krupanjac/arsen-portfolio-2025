@@ -10,6 +10,8 @@ export interface Stats {
   before: Total[];
   /** Browsers on their first visit of a day, by the days since their last one; both periods. */
   visitors: Array<{ day: string; away: number; n: number }>;
+  /** Browsers that did a thing at least once in the period; kind 'any' is any project, or any click. */
+  unique: { now: Total[]; before: Total[] };
 }
 /** A column of the chart: one day, or a week when the range is a year. */
 export interface Column { from: string; to: string; visits: number; views: number; visitors: number }

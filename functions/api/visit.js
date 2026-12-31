@@ -32,45 +32,73 @@ export async function onRequestPost({ request, env }) {
 
   const today = day();
   const db = env.PORTFOLIO;
-  const add = (kind, name) => db
-    .prepare('INSERT INTO stats (day, kind, name, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1')
-    .bind(today, kind, name);
+  const rows = new Map();
+  const add = (kind, name, post = null) => {
+    const key = `${kind} ${name}`;
+    rows.set(key, [kind, name, (rows.get(key)?.[2] ?? 0) + 1, post]);
+  };
+  // `away`: days since this browser last did it, null for never. 0 is the same day again, which isn't
+  // new in any period. stats.js counts unique visitors from it.
+  const isNew = (away) => away === null || (Number.isInteger(away) && away > 0);
+  const pad = (away) => String(Math.min(away ?? YEAR, YEAR)).padStart(3, '0');
+  const addUnique = (kind, name, away, post) => { if (isNew(away)) add(`unique/${kind}`, `${pad(away)}/${name}`, post); };
   const batch = [];
 
   if (body?.view) {
-    batch.push(add('page', 'view'));
+    add('page', 'view');
     if (body.view.visit === true) {
-      const country = request.cf?.country;
-      batch.push(
-        add('page', 'visit'),
-        add('country', /^[A-Z][A-Z0-9]$/.test(country ?? '') ? country : 'XX'),
-        add('device', /ipad|tablet/i.test(agent) ? 'tablet' : /mobi|android/i.test(agent) ? 'phone' : 'computer'),
-        add('lang', body.view.lang === 'sr' ? 'sr' : 'en'),
-      );
-      // A browser's first visit of the day, under the days since its last one: stats.js counts from that.
       const { away } = body.view;
-      if (away === null || (Number.isInteger(away) && away > 0)) batch.push(add('visitor', String(Math.min(away ?? YEAR, YEAR))));
+      const country = request.cf?.country;
+      const about = {
+        country: /^[A-Z][A-Z0-9]$/.test(country ?? '') ? country : 'XX',
+        device: /ipad|tablet/i.test(agent) ? 'tablet' : /mobi|android/i.test(agent) ? 'phone' : 'computer',
+        lang: body.view.lang === 'sr' ? 'sr' : 'en',
+      };
+      add('page', 'visit');
+      if (isNew(away)) add('visitor', pad(away));
+      for (const [kind, name] of Object.entries(about)) {
+        add(kind, name);
+        addUnique(kind, name, away);
+      }
       // Anyone can send any source, so a day holds a limited number of different ones.
-      const source = String(body.view.source ?? '').toLowerCase();
+      const sent = String(body.view.source ?? '').toLowerCase();
+      const source = SOURCE.test(sent) ? sent : 'direct';
       batch.push(db.prepare(`
         INSERT INTO stats (day, kind, name, n)
         SELECT ?1, 'source', CASE WHEN (SELECT COUNT(*) FROM stats WHERE day = ?1 AND kind = 'source') < ?3
           OR EXISTS (SELECT 1 FROM stats WHERE day = ?1 AND kind = 'source' AND name = ?2) THEN ?2 ELSE 'other' END, 1
         WHERE true
         ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
-        .bind(today, SOURCE.test(source) ? source : 'direct', SOURCES_A_DAY));
+        .bind(today, source, SOURCES_A_DAY));
+      if (isNew(away)) {
+        batch.push(db.prepare(`
+          INSERT INTO stats (day, kind, name, n)
+          SELECT ?1, 'unique/source', ?3 || '/' ||
+            CASE WHEN EXISTS (SELECT 1 FROM stats WHERE day = ?1 AND kind = 'source' AND name = ?2) THEN ?2 ELSE 'other' END, 1
+          WHERE true
+          ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
+          .bind(today, source, pad(away)));
+      }
     }
   }
 
   for (const event of Array.isArray(body?.events) ? body.events.slice(0, 40) : []) {
-    const [kind, name] = Array.isArray(event) ? event : [];
-    if (kind === 'project' && Number.isInteger(name)) {
-      batch.push(db.prepare(`
-        INSERT INTO stats (day, kind, name, n) SELECT ?1, 'project', CAST(id AS TEXT), 1 FROM posts WHERE id = ?2
-        ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`).bind(today, name));
-    } else if (Object.hasOwn(NAMES, kind) && NAMES[kind].has(name)) {
-      batch.push(add(kind, name));
-    }
+    const [kind, name, away, kindAway] = Array.isArray(event) ? event : [];
+    const post = kind === 'project' && Number.isInteger(name) ? name : null;
+    if (post === null && !(Object.hasOwn(NAMES, kind) && NAMES[kind].has(name))) continue;
+    add(kind, String(name), post);
+    addUnique(kind, String(name), away, post);
+    addUnique('any', kind, kindAway, post);
+  }
+
+  // One statement for all of them; a project counts only if there is such a post.
+  if (rows.size) {
+    batch.push(db.prepare(`
+      INSERT INTO stats (day, kind, name, n)
+      SELECT ?1, value ->> 0, value ->> 1, value ->> 2 FROM json_each(?2)
+      WHERE value ->> 3 IS NULL OR EXISTS (SELECT 1 FROM posts WHERE id = value ->> 3)
+      ON CONFLICT (day, kind, name) DO UPDATE SET n = n + excluded.n`)
+      .bind(today, JSON.stringify([...rows.values()])));
   }
 
   try {

@@ -13,18 +13,24 @@ export async function onRequestGet({ request, env }) {
   const days = RANGES.includes(asked) ? asked : 30;
   const from = day(days - 1);
   const db = env.PORTFOLIO;
-  const totals = `SELECT kind, name, SUM(n) AS n FROM stats WHERE day >= ? AND day < ? AND kind <> 'visitor' GROUP BY kind, name ORDER BY n DESC, name`;
+  const totals = `SELECT kind, name, SUM(n) AS n FROM stats WHERE day >= ? AND day < ? AND kind <> 'visitor' AND kind NOT LIKE 'unique/%' GROUP BY kind, name ORDER BY n DESC, name`;
+  // 'unique/action', '012/github': done by a browser that hadn't for 12 days, so it is new to a period that began less than 12 days before.
+  const unique = `SELECT substr(kind, 8) AS kind, substr(name, 5) AS name, SUM(n) AS n FROM stats WHERE kind LIKE 'unique/%' AND day >= ?1 AND day < ?2
+    AND CAST(substr(name, 1, 3) AS INTEGER) > julianday(day) - julianday(?1) GROUP BY 1, 2`;
   try {
-    const [daily, now, before, first, visitors] = await db.batch([
+    const [daily, now, before, first, visitors, uniqueNow, uniqueBefore] = await db.batch([
       db.prepare(`SELECT day, SUM(CASE name WHEN 'visit' THEN n ELSE 0 END) AS visits, SUM(CASE name WHEN 'view' THEN n ELSE 0 END) AS views
         FROM stats WHERE kind = 'page' AND day >= ? GROUP BY day ORDER BY day`).bind(from),
       db.prepare(totals).bind(from, '9999'),
       db.prepare(totals).bind(day(2 * days - 1), from),
       db.prepare('SELECT MIN(day) AS day FROM stats'),
       db.prepare("SELECT day, CAST(name AS INTEGER) AS away, n FROM stats WHERE kind = 'visitor' AND day >= ? ORDER BY day").bind(day(2 * days - 1)),
+      db.prepare(unique).bind(from, '9999'),
+      db.prepare(unique).bind(day(2 * days - 1), from),
     ]);
     return new Response(JSON.stringify({
       from, to: day(), since: first.results[0]?.day ?? null, daily: daily.results, now: now.results, before: before.results, visitors: visitors.results,
+      unique: { now: uniqueNow.results, before: uniqueBefore.results },
     }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   } catch {
     return new Response(JSON.stringify({ error: 'Stats are not available' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
