@@ -1,5 +1,4 @@
-<!-- Contact: one statement, one primary action. The card that used to hold a
-     heading and a sentence was decoration, so it is gone. -->
+<!-- Contact: what to write about and the button on the left, every address on the right. -->
 <div class="section-label-row md:hidden border-b border-divider">
   <p class="section-label">
     <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
@@ -11,47 +10,42 @@
     <span appTerminalTyping data-i18n-key="CONTACT.LABEL">{{ 'CONTACT.LABEL' | translate }}</span>
   </app-rail>
 
-  <!-- The last thing on the page gets a little more air than the rest. -->
-  <div class="section-body contact flex flex-col items-start">
-      <h2 class="section-title max-w-[18ch] reveal-up" style="animation-delay:60ms">{{ 'CONTACT.TITLE' | translate }}</h2>
-      <p class="section-lede reveal-up" style="animation-delay:120ms">{{ 'CONTACT.SUBTITLE' | translate }}</p>
-
-      <div class="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 reveal-up" style="animation-delay:180ms">
-        <!-- Primary -->
-        <a class="contact-cta" [href]="'mailto:' + email" [attr.aria-label]="'CONTACT.COMPOSE_LABEL' | translate: { email: email }">
+  <div class="section-body">
+    <div class="contact">
+      <div>
+        <h2 class="section-title">{{ 'CONTACT.TITLE' | translate }}</h2>
+        <p class="section-lede">{{ 'CONTACT.SUBTITLE' | translate }}</p>
+        <a class="contact__write" [href]="'mailto:' + email" [attr.aria-label]="'CONTACT.COMPOSE_LABEL' | translate: { email: email }">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="2.5" />
             <path d="m3.5 7 8.5 6 8.5-6" />
           </svg>
           <span>{{ 'CONTACT.COMPOSE' | translate }}</span>
         </a>
-
-        <!-- Copy the address: the thing people actually want from a contact page -->
-        <button type="button" class="contact-copy" (click)="copyToClipboard(email)"
-                appTooltip="{{ 'CONTACT.COPY_HINT' | translate }}" tooltipPlacement="top"
-                [attr.aria-label]="'CONTACT.COPY_LABEL' | translate: { email: email }">
-          <span class="select-text">{{ email }}</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-          </svg>
-        </button>
       </div>
 
-      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 reveal-up" style="animation-delay:240ms">
-        <a class="contact-link" href="https://github.com/Krupanjac" target="_blank" rel="noopener noreferrer" appTooltip="TOOLTIP.GITHUB" tooltipPlacement="top">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.55 0-.27-.01-1.15-.02-2.09-3.2.7-3.88-1.36-3.88-1.36-.53-1.33-1.3-1.69-1.3-1.69-1.06-.72.08-.7.08-.7 1.17.08 1.78 1.21 1.78 1.21 1.04 1.78 2.72 1.27 3.38.97.1-.75.41-1.27.75-1.56-2.56-.29-5.26-1.28-5.26-5.72 0-1.26.45-2.3 1.2-3.11-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.19a11.1 11.1 0 0 1 2.9-.39c.98 0 1.96.13 2.88.39 2.2-1.5 3.17-1.19 3.17-1.19.63 1.58.23 2.75.11 3.04.75.81 1.19 1.85 1.19 3.11 0 4.45-2.71 5.42-5.29 5.7.42.36.8 1.08.8 2.18 0 1.58-.01 2.85-.01 3.24 0 .3.21.66.8.55A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" clip-rule="evenodd"/></svg>
-          <span>github.com/Krupanjac</span>
-        </a>
-        <a class="contact-link" href="https://www.linkedin.com/in/arsendjurdjev/" target="_blank" rel="noopener noreferrer" appTooltip="TOOLTIP.LINKEDIN" tooltipPlacement="top">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.5 8h4V23h-4V8zm7.5 0h3.8v2.06h.05c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.78 2.65 4.78 6.1V23h-4v-7.08c0-1.69-.03-3.87-2.36-3.87-2.36 0-2.72 1.84-2.72 3.74V23h-4V8z"/></svg>
-          <span>in/arsendjurdjev</span>
-        </a>
-      </div>
-  </div>
-
-  <!-- Copy feedback toast -->
-  <div class="toast" *ngIf="toastVisible" @toastAnimation>
-    {{ toastMessage }}
+      <dl class="facts">
+        <div>
+          <dt>{{ 'CONTACT.EMAIL' | translate }}</dt>
+          <dd class="contact__email">
+            <a class="contact__link" [href]="'mailto:' + email">{{ email }}</a>
+            <button type="button" class="contact__copy" (click)="copy()" [attr.aria-label]="'CONTACT.COPY_LABEL' | translate: { email: email }">{{ copyState | translate }}</button>
+            <span class="sr-only" aria-live="polite">{{ copyState === 'CONTACT.COPY' ? '' : (copyState | translate) }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>LinkedIn</dt>
+          <dd><a class="contact__link" href="https://www.linkedin.com/in/arsendjurdjev/" target="_blank" rel="noopener noreferrer">linkedin.com/in/arsendjurdjev</a></dd>
+        </div>
+        <div>
+          <dt>GitHub</dt>
+          <dd><a class="contact__link" href="https://github.com/Krupanjac" target="_blank" rel="noopener noreferrer">github.com/Krupanjac</a></dd>
+        </div>
+        <div>
+          <dt>{{ 'CONTACT.LOCATION' | translate }}</dt>
+          <dd>{{ 'CONTACT.LOCATION_TEXT' | translate }}</dd>
+        </div>
+      </dl>
+    </div>
   </div>
 </div>

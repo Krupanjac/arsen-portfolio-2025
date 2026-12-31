@@ -1,5 +1,4 @@
-<!-- About: a copy column that says the thing plainly, and the terminal — his
-     voice — retypeset to sit in the same type system as the rest of the page. -->
+<!-- About: who he is on the left, what he has done and is doing on the right. -->
 <div class="section-label-row md:hidden border-b border-divider">
   <p class="section-label">
     <span appTerminalTyping data-i18n-key="ABOUT.LABEL">{{ 'ABOUT.LABEL' | translate }}</span>
@@ -12,86 +11,20 @@
   </app-rail>
 
   <div class="section-body">
-    <h2 class="section-title max-w-[24ch]">{{ 'ABOUT.TITLE' | translate }}</h2>
-    <div class="mt-[var(--space-block)] grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 lg:gap-16 items-start">
-
-      <div class="about-copy">
-        <p>{{ 'ABOUT.P1' | translate }}</p>
-        <p>{{ 'ABOUT.P2' | translate }}</p>
+    <div class="about">
+      <div>
+        <h2 class="section-title">{{ 'ABOUT.TITLE' | translate }}</h2>
+        <p class="section-lede">{{ 'ABOUT.P1' | translate }}</p>
+        <p class="section-lede">{{ 'ABOUT.P2' | translate }}</p>
       </div>
-
-      <!-- Terminal (render only when in view, hidden until start) -->
-      <div #aboutTerminal
-           class="w-full rounded-[10px] border border-[var(--color-terminal-line)] bg-[var(--color-terminal-bg)] overflow-hidden shadow-[0_0_28px_rgba(var(--color-accent-rgb)/0.10)]"
-           [class.tt-wait]="!started">
-        <div class="flex items-center justify-between px-3 py-2 border-b border-[var(--color-terminal-line)] bg-[rgba(0,40,0,0.35)]">
-          <div class="flex items-center gap-1.5" aria-hidden="true">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-yellow-400/80"></span>
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-green-400/80"></span>
+      <dl class="facts">
+        @for (item of work; track item) {
+          <div>
+            <dt>{{ 'ABOUT.WORK.' + item + '.NAME' | translate }}</dt>
+            <dd>{{ 'ABOUT.WORK.' + item + '.TEXT' | translate }}</dd>
           </div>
-          <span class="font-mono text-[length:var(--text-label)] text-[#5fd58a]">{{ 'CONTACT.TERMINAL_USER' | translate }}</span>
-        </div>
-
-        <div class="p-4 sm:p-5 terminal-output font-mono text-[length:var(--text-label)] sm:text-[length:var(--text-small)] leading-relaxed text-[#7be495] space-y-1.5">
-          <div class="flex gap-2 items-start" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.L1">{{ 'ABOUT.L1' | translate }}</span>
-          </div>
-          <div class="flex gap-2 items-start" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.L2">{{ 'ABOUT.L2' | translate }}</span>
-          </div>
-          <div class="flex gap-2 items-start" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.WHOAMI">{{ 'ABOUT.WHOAMI' | translate }}</span>
-          </div>
-          <div class="flex gap-2 items-start" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.ROLE">{{ 'ABOUT.ROLE' | translate }}</span>
-          </div>
-
-          <div class="pt-2" @lineFade>
-            <div class="flex gap-2 items-start">
-              <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-              <span appTerminalTyping data-i18n-key="ABOUT.H1">{{ 'ABOUT.H1' | translate }}</span>
-            </div>
-            <ul class="pl-7 list-[square] marker:text-[#4c8a5f] space-y-1 mt-1 text-[#a9f0cc]">
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H1_L1">{{ 'ABOUT.H1_L1' | translate }}</span></li>
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H1_L2">{{ 'ABOUT.H1_L2' | translate }}</span></li>
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H1_L3">{{ 'ABOUT.H1_L3' | translate }}</span></li>
-            </ul>
-          </div>
-
-          <div class="pt-1" @lineFade>
-            <div class="flex gap-2 items-start">
-              <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-              <span appTerminalTyping data-i18n-key="ABOUT.H2">{{ 'ABOUT.H2' | translate }}</span>
-            </div>
-            <ul class="pl-7 list-[square] marker:text-[#4c8a5f] space-y-1 mt-1 text-[#a9f0cc]">
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H2_L1">{{ 'ABOUT.H2_L1' | translate }}</span></li>
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H2_L2">{{ 'ABOUT.H2_L2' | translate }}</span></li>
-              <li @lineFade><span appTerminalTyping data-i18n-key="ABOUT.H2_L3">{{ 'ABOUT.H2_L3' | translate }}</span></li>
-            </ul>
-          </div>
-
-          <div class="flex gap-2 items-start pt-2" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.LANGS_INLINE">{{ 'ABOUT.LANGS_INLINE' | translate }}</span>
-          </div>
-          <div class="flex gap-2 items-start" @lineFade>
-            <span class="text-[#4c8a5f] select-none shrink-0">C:&gt;</span>
-            <span appTerminalTyping data-i18n-key="ABOUT.TOOLS_INLINE">{{ 'ABOUT.TOOLS_INLINE' | translate }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal overlay for copy feedback -->
-  <div class="modal-overlay" *ngIf="modalVisible" @modalAnimation (click)="hideModal()">
-    <div class="modal-content" (click)="$event.stopPropagation()">
-      {{ modalMessage }}
+        }
+      </dl>
     </div>
   </div>
 </div>

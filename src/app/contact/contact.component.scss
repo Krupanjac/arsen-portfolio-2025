@@ -1,85 +1,46 @@
-.contact { padding-block: var(--space-section); }
+.contact { display: grid; gap: var(--space-block); }
 
-/* Primary action: same button as the hero's résumé CTA, same wording rule —
-   one label per intent. */
-.contact-cta {
+/* The same button as the hero's résumé. */
+.contact__write {
+  margin-top: 1.5rem;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 22px 13px 18px;
-  border-radius: 10px;
+  gap: 0.625rem;
+  min-height: var(--control);
+  padding: 0 1.25rem 0 1.125rem;
+  border-radius: var(--radius-control);
   background: var(--color-accent-fill);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
-  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 10px 26px rgba(var(--color-accent-rgb) / 0.3);
-}
-.contact-cta svg { width: 18px; height: 18px; }
-.contact-cta:hover {
-  transform: translateY(-2px);
-  background: color-mix(in srgb, var(--color-accent-fill) 88%, #000);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), 0 16px 34px rgba(var(--color-accent-rgb) / 0.4);
+  transition: background-color 0.2s ease;
+  svg { width: 18px; height: 18px; }
+  &:hover { background: color-mix(in srgb, var(--color-accent-fill) 85%, #000); }
 }
 
-/* The address itself, as a copy affordance: mono, quiet, a copy glyph on the end. */
-.contact-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 10px;
+.contact__email { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.contact__link {
+  color: var(--color-text);
+  user-select: text;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 0.25em;
+  &:hover { color: var(--color-accent-alt); text-decoration-color: currentColor; }
+}
+.contact__copy {
+  padding: 0.125rem 0;
+  border: 0;
   background: none;
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-accent-alt);
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
-}
-.contact-copy svg { width: 16px; height: 16px; color: var(--color-text-faint); transition: color 0.2s ease; }
-.contact-copy:hover {
-  border-color: rgba(var(--color-accent-rgb) / 0.6);
-  background: rgba(var(--color-accent-rgb) / 0.08);
-}
-.contact-copy:hover svg { color: var(--color-accent); }
-
-.contact-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 1.75rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-.contact-link svg { width: 16px; height: 16px; }
-.contact-link:hover { color: var(--color-accent); }
-
-@keyframes revealUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.reveal-up { opacity: 0; animation: revealUp 0.5s ease forwards; }
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  border: 1px solid rgba(var(--color-accent-rgb) / 0.4);
-  padding: 10px 14px;
-  border-radius: 10px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-  z-index: 1100;
+  &:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .reveal-up { animation: none; opacity: 1; }
+@media (min-width: 1024px) {
+  .contact { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4rem; align-items: start; }
 }

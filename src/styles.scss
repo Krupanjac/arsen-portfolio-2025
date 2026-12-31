@@ -375,6 +375,16 @@ body.modal-open {
   text-wrap: pretty;
 }
 
+/* Name on the left, what there is to say on the right, a rule between rows: a <dl class="facts">
+   with a <div> per row. The name goes above the text on a phone. */
+.facts {
+  margin: 0;
+  border-bottom: 1px solid var(--color-border);
+  > div { display: grid; gap: 0.375rem 1.5rem; padding: 0.875rem 0; border-top: 1px solid var(--color-border); }
+  dt { font-family: var(--font-display); font-size: var(--text-body); font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; color: var(--color-text); }
+  dd { margin: 0; min-width: 0; font-size: var(--text-body); line-height: 1.5; color: var(--color-text-muted); }
+}
+
 .rail-mark {
   margin: 0;
   padding: 0 var(--gutter) var(--space-item);
@@ -388,6 +398,7 @@ body.modal-open {
 }
 
 @media (min-width: 768px) {
+  .facts > div { grid-template-columns: var(--facts-name, 10rem) minmax(0, 1fr); align-items: baseline; }
   :root { --gutter: clamp(1.5rem, 0.6rem + 2.4vw, 3rem); } /* not a percentage: it has to mean the same at any depth */
   .section-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
   .rail-cell { border-right: 2px solid rgb(0 0 0 / 0.85); }
