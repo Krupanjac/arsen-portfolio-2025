@@ -35,6 +35,22 @@ app-markdown-body {
     &:hover { text-decoration-thickness: 2px; }
   }
 
+  .md-links { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.5rem; }
+  .md-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control);
+    padding: 0 1.125rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    &:hover { border-color: var(--color-accent-alt); background: color-mix(in srgb, var(--color-accent-alt) 12%, transparent); }
+  }
+
   ul, ol { padding-left: 1.25rem; }
   ul { list-style: none; }
   ol { list-style: decimal; }

@@ -17,7 +17,7 @@ export interface ProjectYear {
   rows: ProjectCard[][];
 }
 
-/** Projects newest first, grouped by year, two to a row. */
+/** Projects newest first, grouped by year. */
 export function projectYears(posts: BlogPost[]): ProjectYear[] {
   const years = new Map<number | null, ProjectCard[]>();
   for (const post of [...posts].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))) {
@@ -26,10 +26,21 @@ export function projectYears(posts: BlogPost[]): ProjectYear[] {
     const card = { post, cover, ratio: cover ? 16 / 9 : 1.6, summary: firstSentence(post.description) };
     years.set(year, [...(years.get(year) ?? []), card]);
   }
-  return [...years].map(([year, cards]) => ({
-    year,
-    rows: cards.flatMap((_, i) => (i % 2 ? [] : [cards.slice(i, i + 2)])),
-  }));
+  return [...years].map(([year, cards]) => ({ year, rows: rows(cards) }));
+}
+
+/**
+ * Pairs and single projects take turns, so a full year of same-shaped screenshots
+ * doesn't turn into a grid: 3 is 2+1, 4 is 1+2+1, 5 is 2+1+2.
+ */
+function rows<T>(cards: T[]): T[][] {
+  const out: T[][] = [];
+  let size = cards.length % 3 === 1 ? 1 : 2;
+  for (let i = 0; i < cards.length; size = 3 - size) {
+    out.push(cards.slice(i, i + size));
+    i += size;
+  }
+  return out;
 }
 
 /**

@@ -66,10 +66,14 @@ export class ProjectsComponent implements OnInit {
     this.blogService.list().subscribe({
       next: async (posts) => {
         this.years = projectYears(posts.filter((post) => post.category === 'project'));
-        const covers = this.years.flatMap(({ rows }) => rows.flat()).filter(({ cover }) => cover);
         // The plates take the shape of their images, so ask for the shapes first and swap the
-        // placeholders once. A slow image host only costs the wait, never the projects.
-        if (covers.length) await Promise.race([Promise.all(covers.map((card) => this.measure(card))), pause(1500)]);
+        // placeholders once. A slow image host only costs the wait, never the projects. Covers
+        // without a tiny version count as 16:9 until they load: asking would fetch them all.
+        const shapes = this.years.flatMap(({ rows }) => rows.flat()).flatMap((card) => {
+          const tiny = card.cover && this.tiny(card.cover);
+          return tiny ? [this.measure(card, tiny)] : [];
+        });
+        if (shapes.length) await Promise.race([Promise.all(shapes), pause(1500)]);
         this.state = this.years.length ? 'ready' : 'empty';
       },
       error: () => { this.state = 'failed'; },
@@ -83,29 +87,40 @@ export class ProjectsComponent implements OnInit {
     return row.reduce((sum, { ratio }) => sum + ratio, 0);
   }
 
-  /** `c-at_max` keeps ImageKit from enlarging a small screenshot. Other hosts are used as they are. */
   image(url: string, width: number): string {
-    return url.includes('ik.imagekit.io')
-      ? this.imagekit.getImageUrl(url, [{ w: `${width},c-at_max` }, { q: 75 }, { f: 'auto' }])
-      : url;
+    return this.imagekit.sized(url, width);
   }
 
   srcset(url: string): string | null {
-    return url.includes('ik.imagekit.io')
-      ? [480, 800, 1200, 1600].map((width) => `${this.image(url, width)} ${width}w`).join(', ')
-      : null;
+    return this.imagekit.srcset(url, [480, 800, 1200, 1600]);
   }
 
-  /** Reads the cover's shape from a 64 px version, which the plate then shows, blurred, until the real one is in. */
-  private async measure(card: ProjectCard) {
+  /** The 64 px version, shown blurred until the real one is in; null where there is only the full file. */
+  tiny(url: string): string | null {
+    return this.imagekit.hasVariants(url) ? this.image(url, 64) : null;
+  }
+
+  /** The plate takes the shape of the image it got. */
+  onCover(card: ProjectCard, { target }: Event) {
+    const { naturalWidth, naturalHeight } = target as HTMLImageElement;
+    if (naturalWidth && naturalHeight) card.ratio = naturalWidth / naturalHeight;
+  }
+
+  /** A cover that doesn't load: the project gets a relief like the ones without images. */
+  dropCover(card: ProjectCard) {
+    card.cover = null;
+    card.ratio = 1.6;
+  }
+
+  /** Reads the cover's shape from its tiny version before the plate is drawn. */
+  private async measure(card: ProjectCard, tiny: string) {
     const probe = new Image();
-    probe.src = this.image(card.cover!, 64);
+    probe.src = tiny;
     try {
       await probe.decode();
       card.ratio = probe.naturalWidth / probe.naturalHeight;
     } catch {
-      card.cover = null; // it doesn't load: the project gets a relief like the ones without images
-      card.ratio = 1.6;
+      this.dropCover(card);
     }
   }
 

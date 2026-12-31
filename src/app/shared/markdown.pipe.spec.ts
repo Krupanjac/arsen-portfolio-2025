@@ -39,4 +39,10 @@ describe('MarkdownPipe', () => {
     const fenced = `\`\`\`\n${tree}\n\`\`\``;
     expect(fenceTrees(fenced)).toBe(fenced);
   });
+
+  it('sets a line that is only links apart from the text', () => {
+    const host = render('Read [this](https://a.rs).\n\n[wigma.rs](https://wigma.rs) · [Source](https://github.com/x)');
+    expect(Array.from(host.querySelectorAll('.md-links > a'), (a) => a.textContent)).toEqual(['wigma.rs', 'Source']);
+    expect(host.querySelector('.md-links')!.textContent).toBe('wigma.rsSource');
+  });
 });

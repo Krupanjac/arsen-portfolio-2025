@@ -13,6 +13,13 @@ const marked = new Marked({
     lheading: () => undefined,
   },
   renderer: {
+    // A line that is only links is what the reader does next: the site, the source.
+    paragraph({ tokens }: Tokens.Paragraph) {
+      const only = tokens.every((token) => token.type === 'link' || token.type === 'br' || /^[\s·|,]*$/.test(token.raw));
+      return only && tokens.some((token) => token.type === 'link')
+        ? `<p class="md-links">${this.parser.parseInline(tokens.filter((token) => token.type === 'link'))}</p>\n`
+        : false;
+    },
     // The tag is the outline level, the class is what the author wrote (`#`, `##`…).
     heading({ tokens, depth, level = depth }: Tokens.Heading & { level?: number }) {
       return `<h${level} class="md-h${depth}">${this.parser.parseInline(tokens)}</h${level}>\n`;

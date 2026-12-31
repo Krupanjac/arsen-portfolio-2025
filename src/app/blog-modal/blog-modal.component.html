@@ -1,7 +1,7 @@
 <dialog #dialog class="viewer" [class.viewer--plain]="!images.length" aria-modal="true" aria-labelledby="viewer-title"
         (cancel)="onCancel($event)" (close)="closeModal.emit()" (keydown)="onKeydown($event)"
         (pointerdown)="pressedOutside = $event.target === dialog" (click)="onDialogClick($event)">
-  <div class="sheet">
+  <div class="sheet" [style.--cover]="previewRatio">
     <div class="bar">
       <span class="bar__date">{{ post.created_at | month: lang : true }}</span>
       <button type="button" class="control" (click)="closeModal.emit()" [attr.aria-label]="'PROJECTS.VIEWER.CLOSE' | translate">

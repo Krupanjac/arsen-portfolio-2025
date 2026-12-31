@@ -96,15 +96,11 @@ export class BlogModalComponent implements AfterViewInit, OnDestroy {
   }
 
   image(url: string, width: number): string {
-    return url.includes('ik.imagekit.io')
-      ? this.imagekit.getImageUrl(url, [{ w: `${width},c-at_max` }, { q: 82 }, { f: 'auto' }])
-      : url;
+    return this.imagekit.sized(url, width, 82);
   }
 
   srcset(url: string): string | null {
-    return url.includes('ik.imagekit.io')
-      ? [640, 1000, 1600, 2200].map((width) => `${this.image(url, width)} ${width}w`).join(', ')
-      : null;
+    return this.imagekit.srcset(url, [640, 1000, 1600, 2200], 82);
   }
 
   /** What stands in for the image until it loads. */

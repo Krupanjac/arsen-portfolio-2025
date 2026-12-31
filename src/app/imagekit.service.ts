@@ -61,6 +61,22 @@ export class ImagekitService {
     });
   }
 
+  /**
+   * `url` at `width`; `c-at_max` keeps ImageKit from enlarging a small screenshot.
+   * Images hosted anywhere else, such as `/posts/x.webp`, have no variants and come back unchanged.
+   */
+  sized(url: string, width: number, quality = 75): string {
+    return this.hasVariants(url) ? this.getImageUrl(url, [{ w: `${width},c-at_max` }, { q: quality }, { f: 'auto' }]) : url;
+  }
+
+  srcset(url: string, widths: number[], quality?: number): string | null {
+    return this.hasVariants(url) ? widths.map((width) => `${this.sized(url, width, quality)} ${width}w`).join(', ') : null;
+  }
+
+  hasVariants(url: string): boolean {
+    return url.startsWith('https://ik.imagekit.io/');
+  }
+
   getImageUrl(fileId: string, transformations?: any): string {
     return transformedUrl(fileId, transformations || []);
   }

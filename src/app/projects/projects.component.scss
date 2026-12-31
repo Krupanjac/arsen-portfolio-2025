@@ -14,7 +14,7 @@
   align-items: flex-start;
   gap: clamp(1rem, 2.6cqi, 2rem);
 }
-.row--solo { --height: 27cqi; }
+.row--solo { --height: 31cqi; }
 
 .card {
   position: relative;
@@ -67,8 +67,10 @@
 
 .row--solo .plate {
   flex: none;
-  width: min(var(--height) * var(--ratio), 54%);
+  width: min(var(--height) * var(--ratio), 60%);
 }
+
+.row--solo.row--flip .card { flex-direction: row-reverse; }
 
 .row--solo .caption {
   flex: 1;
@@ -168,7 +170,8 @@
    something you can still scroll past. */
 @media (max-width: 767px) {
   .row,
-  .row--solo .card { flex-direction: column; align-items: stretch; gap: 0; }
+  .row--solo .card,
+  .row--solo.row--flip .card { flex-direction: column; align-items: stretch; gap: 0; }
   .row { gap: var(--space-block); }
   .card { min-width: 0; flex: none; }
   .plate,

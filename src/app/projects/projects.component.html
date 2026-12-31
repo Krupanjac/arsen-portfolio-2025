@@ -25,14 +25,15 @@
           </div>
           <div class="year__rows">
             @for (row of group.rows; track row[0].post.id) {
-              <div class="row" [class.row--solo]="row.length === 1" [style.--row]="rowRatio(row)">
+              <!-- Every second single project of a year has its picture on the right. -->
+              <div class="row" [class.row--solo]="row.length === 1" [class.row--flip]="$index > 1" [style.--row]="rowRatio(row)">
                 @for (card of row; track card.post.id) {
                   <article class="card" [style.--ratio]="card.ratio">
                     <div class="plate">
                       @if (card.cover; as cover) {
-                        <img class="plate__blur" [src]="image(cover, 64)" alt="" />
+                        @if (tiny(cover); as src) { <img class="plate__blur" [src]="src" alt="" /> }
                         <img class="plate__img" [src]="image(cover, 800)" [attr.srcset]="srcset(cover)" sizes="(min-width: 768px) 40vw, 92vw"
-                             alt="" loading="lazy" decoding="async" />
+                             alt="" loading="lazy" decoding="async" (load)="onCover(card, $event)" (error)="dropCover(card)" />
                       } @else {
                         <app-relief [seed]="card.post.title" />
                       }

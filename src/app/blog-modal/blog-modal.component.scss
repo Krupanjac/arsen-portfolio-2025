@@ -128,13 +128,22 @@
 app-markdown-body { margin-top: 1.75rem; }
 
 @media (min-width: 960px) {
-  .viewer { padding: clamp(1rem, 3.2vh, 2.5rem) clamp(1rem, 2.4vw, 3rem); }
+  .viewer {
+    --pad-x: clamp(1rem, 2.4vw, 3rem);
+    padding: clamp(1rem, 3.2vh, 2.5rem) var(--pad-x);
+    &[open] { display: grid; place-items: center; }
+  }
 
+  /* As tall as its text or its first image needs, whichever is more, up to the window. */
   .sheet {
-    max-width: 108rem;
-    margin: 0 auto;
+    --wide: min(100vw - 2 * var(--pad-x), 108rem);
+    --pane: clamp(26rem, 37vw, 39rem);
+    width: var(--wide);
+    height: auto;
+    min-height: min(100%, (var(--wide) - var(--pane) - 3.5rem) / var(--cover) + 7rem);
+    max-height: 100%;
     display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(26rem, 37vw, 39rem);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--pane);
     overflow: hidden;
     border-radius: var(--radius-sheet);
     box-shadow: 0 0 0 1px var(--color-border), 0 1.5rem 5rem rgb(0 0 0 / 0.45);
@@ -159,7 +168,7 @@ app-markdown-body { margin-top: 1.75rem; }
     padding: 1rem 2.25rem 4rem;
   }
 
-  .viewer--plain .sheet { max-width: 48rem; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .viewer--plain .sheet { width: min(var(--wide), 48rem); min-height: 0; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
   .viewer--plain .stage { grid-area: 1 / 1; display: block; }
   .viewer--plain .bar { grid-area: 2 / 1; }
   .viewer--plain .text { grid-area: 3 / 1; }
