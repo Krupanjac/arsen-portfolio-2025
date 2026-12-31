@@ -1,5 +1,5 @@
 <video #video class="clip__video" [src]="src" [attr.poster]="near ? poster : null" [attr.width]="width" [attr.height]="height"
-       [attr.aria-label]="label" role="img" muted loop playsinline preload="none"></video>
+       [attr.aria-label]="label" muted loop playsinline preload="none"></video>
 <button type="button" class="clip__toggle" (click)="toggle()" [attr.aria-label]="(playing ? 'WORK.CLIP_PAUSE' : 'WORK.CLIP_PLAY') | translate">
   <svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
     @if (playing) {
