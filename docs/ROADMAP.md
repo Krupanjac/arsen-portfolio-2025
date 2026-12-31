@@ -81,7 +81,7 @@ All small, independent and low-risk. Check each item against PR #8 first; some w
 | PERF-3 | Change detection runs on every animation frame and scroll event | Med | S |
 | PERF-5 | ✅ (PR #8) The typing animation ran during server rendering | Med | S |
 | A11Y-2 | Text can't be selected; links have no pointer; scrollbars are hidden | Med | S |
-| SEO-3 | Broken link-preview metadata and a static `lang` | Med | S |
+| SEO-3 | ✅ Broken link-preview metadata and a static `lang` | Med | S |
 | DX-3 | Full stack locally in one command | Med | S |
 | DX-4 | Turnstile and ImageKit config are hardcoded, so local login can't work | Med | S |
 | DX-10 | Delete stale branches | Low | S |
@@ -272,11 +272,10 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Evidence:** the seven prerendered HTML files (`/`, `/about`, `/admin`, `/blog`, `/contact`, `/experience`, `/projects`) are byte-identical, and there's no `<link rel="canonical">`.
 - **Fix:** after BUG-2, prerender only real pages and add a canonical URL.
 
-**SEO-3: Metadata.** Med · S
-- `og:url` has no scheme (`src/index.html:13`), and `og:image` is `favicon.ico` (`:14`). Design a 1200×630 card.
-- Add JSON-LD `Person` data: name, url, jobTitle, and `sameAs` links to LinkedIn, GitHub and Instagram.
-- The sitemap `lastmod` is from 2025 (`public/sitemap.xml:6`). Update it or drop it.
-- The `robots.txt:52` comment claims `/resume` and `/cv` redirect on the client. They're 301s in `_redirects`.
+**SEO-3: Metadata.** Med · S · ✅
+- `public/share.jpg` (1200×630) is the terrain with the name over it. `og:*`, `twitter:image` and the canonical link are absolute.
+- JSON-LD `Person` data is in `src/index.html`.
+- The sitemap has no `lastmod`: a date nobody updates is worse than none.
 
 **SEO-4: AI-crawler policy.** Decision
 - **Today:** besides the training crawlers, `robots.txt` also blocks the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore can't read or cite the portfolio when someone asks them about Arsen.

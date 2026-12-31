@@ -42,6 +42,10 @@
   <app-resume-modal [visible]="resumeVisible" (close)="closeResumeModal()"></app-resume-modal>
 }
 
+<section id="work" *ngIf="!playState.isPlaying">
+  <app-work></app-work>
+</section>
+
 <section id="experience" class="min-h-screen" *ngIf="!playState.isPlaying">
   <app-experience></app-experience>
 </section>
