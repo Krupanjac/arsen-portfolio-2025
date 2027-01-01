@@ -4,11 +4,6 @@
   }
 </div>
 
-<section>
-  <h3>What people do after they arrive</h3>
-  <p class="note">For every place, how many of the people who came from it did each thing. A full bar is all of them. Each person counts once per place, so somebody who came from two places is in All places twice. Counted since 2 January 2027.</p>
-</section>
-
 @if (state === 'failed') {
   <p class="notice" role="alert">The numbers didn't load. <button type="button" (click)="load(days)">Try again</button></p>
 } @else if (state === 'signed-out') {
@@ -16,7 +11,31 @@
 } @else if (state === 'loading' && !places.length) {
   <p class="notice">Loading…</p>
 } @else {
-  <div class="places" [class.places--old]="state === 'loading'" [attr.aria-busy]="state === 'loading'">
+  <div class="all" [class.all--old]="state === 'loading'" [attr.aria-busy]="state === 'loading'">
+  <section>
+    <h3>Use per {{ days === 365 ? 'week' : 'day' }}</h3>
+    <p class="note">Every time counts here, also when the same person does it again. Point at a column to see {{ days === 365 ? 'that week' : 'that day' }} in every graph.</p>
+    <div class="grid" (pointerleave)="active = null">
+      @for (graph of graphs; track graph.label) {
+        <div>
+          <h4>{{ graph.label }} <span>@if (active !== null) { {{ spans[active] }}: <b>{{ graph.values[active] }}</b> } @else { <b>{{ graph.total.toLocaleString('en-US') }}</b> in all }</span></h4>
+          <div class="graph" role="img" [attr.aria-label]="graph.label + ': ' + graph.total + ' from ' + spans[0] + ' to ' + spans[spans.length - 1]">
+            @for (value of graph.values; track $index) {
+              <div [class.on]="active === $index" (pointerenter)="active = $index"><i [style.height.%]="100 * value / graph.max"></i></div>
+            }
+          </div>
+          <p class="axis" aria-hidden="true"><span>{{ spans[0] }}</span><span>most: {{ graph.max }}</span><span>{{ spans[spans.length - 1] }}</span></p>
+        </div>
+      }
+    </div>
+  </section>
+
+<section>
+  <h3>What people do after they arrive</h3>
+  <p class="note">For every place, how many of the people who came from it did each thing. A full bar is all of them. Each person counts once per place, so somebody who came from two places is in All places twice. Counted since 2 January 2027.</p>
+</section>
+
+  <div class="grid">
     @for (place of places; track place.name) {
       <section>
         <h4>{{ place.name }} <span>{{ place.people.toLocaleString('en-US') }} {{ place.people === 1 ? 'person' : 'people' }}</span></h4>
@@ -27,5 +46,18 @@
         </ul>
       </section>
     } @empty { <p class="notice">Nobody counted in this period yet.</p> }
+  </div>
+  <section>
+    <h3>Visit by visit</h3>
+    <p class="note">One row is one visit, newest first. Nobody is identified, and two visits by the same person aren't connected. Rows are deleted after 90 days.</p>
+    @if (visits === null) { <p class="notice">The visits didn't load.</p> } @else {
+      <ul class="visits">
+        @for (visit of shown; track $index) {
+          <li><time>{{ when(visit.created_at) }}</time><span>{{ about(visit) }}</span><b>{{ did(visit) }}</b></li>
+        } @empty { <li class="notice">No visits listed in this period yet.</li> }
+      </ul>
+      @if (!all && visits.length > shown.length) { <button type="button" class="more" (click)="all = true">Show all {{ visits.length }}</button> }
+    }
+  </section>
   </div>
 }

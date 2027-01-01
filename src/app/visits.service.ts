@@ -27,8 +27,8 @@ export function place(source: string): string {
 
 /**
  * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps the date of
- * the last visit and of the last time each thing was done on the device, and sends nothing that says
- * who the visitor is. Things go out in batches: after ten seconds, or when the page is hidden.
+ * the last visit and of the last time each thing was done on the device, and a random key that
+ * ends with the visit. It sends nothing that says who the visitor is. Things go out in batches: after ten seconds, or when the page is hidden.
  */
 @Injectable({ providedIn: 'root' })
 export class VisitsService {
@@ -38,6 +38,8 @@ export class VisitsService {
   private queue: Array<[Kind, string | number, number | null, number | null, (number | null)?]> = [];
   /** Where this visit came from. What is done on the page is counted for it, after a reload too. */
   private source = 'direct';
+  /** Joins what is done later to this visit's row. A new visit gets a new one. */
+  private key?: string;
   private timer?: ReturnType<typeof setTimeout>;
 
   start() {
@@ -48,7 +50,8 @@ export class VisitsService {
       return;
     }
     this.started = true;
-    this.send({ view: this.view() });
+    const view = this.view();
+    this.send({ view, key: this.key });
     this.zone.runOutsideAngular(() => this.listen());
   }
 
@@ -89,7 +92,7 @@ export class VisitsService {
     clearTimeout(this.timer);
     this.timer = undefined;
     if (!this.queue.length) return;
-    this.send({ events: this.queue, source: this.source });
+    this.send({ events: this.queue, source: this.source, key: this.key });
     this.queue = [];
   }
 
@@ -103,8 +106,11 @@ export class VisitsService {
     const visit = !own && (!entry || entry.type === 'navigate');
     let source = (query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct').toLowerCase();
     try {
-      if (visit) sessionStorage.setItem('source', source);
-      else source = sessionStorage.getItem('source') ?? source;
+      if (visit) {
+        sessionStorage.setItem('source', source);
+        sessionStorage.setItem('visit', crypto.randomUUID());
+      } else source = sessionStorage.getItem('source') ?? source;
+      this.key = sessionStorage.getItem('visit') ?? undefined;
     } catch {}
     this.source = source;
     return {

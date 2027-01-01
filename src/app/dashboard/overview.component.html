@@ -87,7 +87,7 @@
       @if (stats.since) { Counting since {{ date(stats.since) }}. } @else { Counting starts with the first visit. }
       Unique numbers were added on 31 December 2026, after the first visits, so they start lower.
       A person is one browser: a phone and a computer count as two.
-      Bots and your own visits while you're signed in aren't counted. Only daily totals are kept, nothing about the visitors.
+      Bots and your own visits while you're signed in aren't counted. Nothing that says who a visitor is gets stored: no address, no name.
     </p>
   </div>
 } @else if (state === 'loading') {

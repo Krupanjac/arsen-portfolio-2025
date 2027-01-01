@@ -17,7 +17,7 @@
   @if (tab === 'overview') {
     <app-overview [posts]="posts" />
   } @else if (tab === 'results') {
-    <app-results />
+    <app-results [posts]="posts" />
   } @else if (tab === 'links') {
     <app-links />
   } @else if (tab === 'feedback') {
