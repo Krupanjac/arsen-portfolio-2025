@@ -3,30 +3,30 @@
      things; one of them is hidden. On a phone the bar leaves with the hero and the sections
      are in the dock at the bottom. -->
 <div class="bar">
-  <a href="/" class="nav__brand" (click)="onLogoClick($event)">
+  <a [href]="language.href()" class="nav__brand" (click)="onLogoClick($event)">
     <span class="nav__bracket">&lt;</span>Krupanjac.h<span class="nav__bracket">&gt;</span>
   </a>
   <nav class="bar__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
     @for (item of sections; track item.id) {
-      <a class="bar__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)"><span class="bar__word">{{ item.key | translate }}/</span></a>
+      <a class="bar__link" [href]="language.href('#' + item.id)" (click)="onNavigate($event, item.id)"><span class="bar__word">{{ item.key | translate }}/</span></a>
     }
   </nav>
   <div class="nav__tools"><ng-container [ngTemplateOutlet]="tools" /></div>
 </div>
 
 <header class="nav" [class.nav--docked]="docked">
-  <a href="/" class="nav__brand" (click)="onLogoClick($event)">
+  <a [href]="language.href()" class="nav__brand" (click)="onLogoClick($event)">
     <span class="nav__bracket">&lt;</span>Krupanjac.h<span class="nav__bracket">&gt;</span>
   </a>
 
   <nav class="nav__index" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
     @for (item of sections; track item.id) {
-      <a class="nav__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">
+      <a class="nav__link" [href]="language.href('#' + item.id)" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">
         <span class="nav__word"><span class="nav__name">{{ item.key | translate }}</span><span class="nav__path" aria-hidden="true">{{ item.key | translate }}/</span></span>
       </a>
       @if (docked && activeId === item.id) {
         @for (mark of marks[item.id]; track mark.id) {
-          <a class="nav__mark" [href]="'#' + mark.id" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
+          <a class="nav__mark" [href]="language.href('#' + mark.id)" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
         }
       }
     }
@@ -97,13 +97,13 @@
   @if (activeId && marks[activeId]?.length) {
     <div class="dock__marks">
       @for (mark of marks[activeId]; track mark.id) {
-        <a class="dock__mark" [href]="'#' + mark.id" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
+        <a class="dock__mark" [href]="language.href('#' + mark.id)" (click)="onNavigate($event, mark.id)" [attr.aria-current]="activeMark === mark.id ? 'true' : null">{{ mark.label }}</a>
       }
     </div>
   }
   <nav class="dock__links" [attr.aria-label]="'NAV.SECTIONS_LABEL' | translate">
     @for (item of sections; track item.id) {
-      <a class="dock__link" [href]="'#' + item.id" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">{{ item.key | translate }}</a>
+      <a class="dock__link" [href]="language.href('#' + item.id)" (click)="onNavigate($event, item.id)" [attr.aria-current]="activeId === item.id ? 'true' : null">{{ item.key | translate }}</a>
     }
     <span class="dock__tick" [class.dock__tick--on]="activeId" aria-hidden="true"></span>
   </nav>

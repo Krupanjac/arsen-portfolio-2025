@@ -6,6 +6,7 @@ import { TerminalTypingDirective } from '../../shared/terminal-typing.directive'
 import { HeroRenderComponent } from '../hero-render/hero-render.component';
 import { TooltipDirective } from '../../shared/tooltip.directive';
 import { TAKE_OFF_MS, takeOff } from './take-off';
+import { LanguageService } from '../../language.service';
 
 /** Browser only: callers check the platform first. */
 function prefersReducedMotion(): boolean {
@@ -31,7 +32,7 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
   private scrollHandler = () => {};
   private stopScroll = () => {};
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object, private zone: NgZone) {}
+  constructor(@Inject(PLATFORM_ID) private platformId: Object, private zone: NgZone, private language: LanguageService) {}
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) {
@@ -163,7 +164,7 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
     // Reduced motion: go straight there, unless the visitor set the scene going.
     if (Math.abs(end() - startY) < 2 || (!flight && prefersReducedMotion())) {
       go(end());
-      try { history.replaceState(null, '', '#home'); } catch {}
+      this.language.mark('#home');
       return;
     }
     const duration = flight ? TAKE_OFF_MS : 600;
@@ -193,7 +194,7 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.stopScroll();
-        try { history.replaceState(null, '', '#home'); } catch {}
+        this.language.mark('#home');
       };
       frame = requestAnimationFrame(step);
     });

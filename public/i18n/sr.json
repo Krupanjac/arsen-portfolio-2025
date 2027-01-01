@@ -1,4 +1,10 @@
 {
+  "META": {
+    "TITLE": "Arsen Đurđev, softverski inženjer za grafiku i veb",
+    "DESCRIPTION": "Pravim grafiku u realnom vremenu, proceduralne svetove i cele veb platforme. Pogledaj moje projekte, iskustvo i CV.",
+    "SEARCH": "Ja sam Arsen Đurđev, softverski inženjer iz Srbije. Pravim grafiku u realnom vremenu, proceduralne svetove i cele veb platforme. Pogledaj moje projekte, iskustvo i CV.",
+    "IMAGE_ALT": "Arsen Đurđev, softverski inženjer, grafika i veb. Ime stoji iznad planinskog jezera koje crta engine ovog sajta."
+  },
   "NAV": {
     "SKILLS": "Veštine",
     "PROJECTS": "Projekti",

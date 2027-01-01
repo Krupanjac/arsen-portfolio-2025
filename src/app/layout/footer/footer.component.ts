@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
+import { LanguageService } from '../../language.service';
 
 @Component({
   selector: 'app-footer',
@@ -9,6 +10,7 @@ import { TranslateModule } from '@ngx-translate/core';
   styleUrls: ['./footer.component.scss']
 })
 export class FooterComponent {
+  private readonly language = inject(LanguageService);
   year = new Date().getFullYear();
 
   onBackToTop(event: Event) {
@@ -27,7 +29,7 @@ export class FooterComponent {
     const targetY = Math.max(rectTop - headerHeight - gap, 0);
 
     this.animateScrollTo(targetY);
-    try { history.replaceState(null, '', '#start'); } catch {}
+    this.language.mark('#start');
   }
 
   private scrollAnimationId: number | null = null;

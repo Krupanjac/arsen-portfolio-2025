@@ -5,13 +5,14 @@
     <!-- Runs before the first paint. Dark is the default and is in the markup, so only light
          needs the switch: the visitor's pick, else the system's theme. ThemePreference has the
          same rules and owns the setting after that.
-         A returning Serbian reader gets their catalog on its way before Angular asks. -->
+         A returning Serbian reader gets their catalog on its way before Angular asks; /sr and /en
+         come in their own language (LanguageService). -->
     <script>
       let pick = null;
       try { pick = localStorage.getItem('theme-choice') || (localStorage.getItem('theme') === 'light' ? 'light' : null); } catch {}
       if (pick ? pick === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
       try {
-        if (localStorage.getItem('lang') === 'sr') {
+        if (!/^\/(en|sr)\/?$/.test(location.pathname) && localStorage.getItem('lang') === 'sr') {
           document.documentElement.lang = 'sr-Latn';
           document.head.insertAdjacentHTML('beforeend', '<link rel="preload" href="/i18n/sr.json" as="fetch" crossorigin>');
         }
@@ -42,6 +43,9 @@
   <meta name="twitter:description" content="I make real-time graphics, procedural worlds and whole web platforms. See my projects, experience and résumé." />
   <meta name="twitter:image" content="https://krupanjac.dev/share.jpg?v=2" />
   <link rel="canonical" href="https://krupanjac.dev/" />
+  <link rel="alternate" hreflang="en" href="https://krupanjac.dev/" />
+  <link rel="alternate" hreflang="sr-Latn" href="https://krupanjac.dev/sr" />
+  <link rel="alternate" hreflang="x-default" href="https://krupanjac.dev/" />
   <meta name="robots" content="max-image-preview:large" />
   <script type="application/ld+json">
     {

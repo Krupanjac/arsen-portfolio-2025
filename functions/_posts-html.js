@@ -67,13 +67,15 @@ function graph(projects) {
   };
 }
 
-/** @param {object[]} posts rows of the posts table, newest first */
-export function postsHtml(posts) {
+const TITLES = { en: ['Projects', 'Work and education'], sr: ['Projekti', 'Rad i obrazovanje'] };
+
+/** @param {object[]} posts rows of the posts table, newest first; their text is in English only */
+export function postsHtml(posts, lang = 'en') {
   const projects = posts.filter((post) => post.category === 'project');
   const jobs = posts.filter((post) => post.category === 'experience');
   if (!projects.length && !jobs.length) return '';
   const section = (title, entries) => (entries.length ? `<section><h2>${title}</h2>${entries.map(article).join('')}</section>` : '');
   const data = JSON.stringify(graph(projects)).replace(/</g, '\\u003c');
-  return `<noscript><div style="max-width:46rem;margin:0 auto;padding:2rem 1.25rem">${section('Projects', projects)}${section('Work and education', jobs)}</div></noscript>${
+  return `<noscript><div style="max-width:46rem;margin:0 auto;padding:2rem 1.25rem">${section(TITLES[lang][0], projects)}${section(TITLES[lang][1], jobs)}</div></noscript>${
     projects.length ? `<script type="application/ld+json">${data}</script>` : ''}`;
 }

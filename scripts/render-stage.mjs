@@ -4,7 +4,7 @@
 //
 //   public/stage/hero-terrain.<theme>.webp             the stills the hero shows until WebGL is up
 //   public/stage/portrait/hero-terrain.<theme>.webp    the same for portrait screens
-//   public/share.jpg                                   the picture link previews show
+//   public/share.jpg, public/share.sr.jpg              the picture link previews show, per language
 //
 // Usage: npm run render:stage [-- --out <dir>] [-- --chrome-flag=<flag>]
 //   --out <dir>             write there instead of public/, to look before replacing anything
@@ -38,6 +38,7 @@ const PICTURES = [
     { file: `stage/portrait/hero-terrain.${theme}.webp`, theme, width: 640, height: 1000, quality: 0.74 },
   ]),
   { file: 'share.jpg', theme: 'light', width: 1200, height: 630, quality: 0.88, title: ['Arsen', 'Đurđev', 'Software engineer / graphics and web'] },
+  { file: 'share.sr.jpg', theme: 'light', width: 1200, height: 630, quality: 0.88, title: ['Arsen', 'Đurđev', 'Softverski inženjer / grafika i veb'] },
 ];
 
 /** What runs in the page. TerrainScene is the class the hero uses; the clock values are where its day starts in each theme. */

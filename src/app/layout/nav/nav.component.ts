@@ -9,6 +9,7 @@ import { readingLine, sectionAt } from './reading-line';
 import { ease, pose } from './fold';
 import { MOTION_STORAGE_KEY } from '../../gfx/motion-preference';
 import { Theme, ThemePreference } from '../../theme-preference';
+import { LanguageService } from '../../language.service';
 
 @Component({
   selector: 'app-nav',
@@ -63,16 +64,13 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
 
   constructor(
     private translate: TranslateService,
+    readonly language: LanguageService,
     private router: Router,
     private zone: NgZone,
     private host: ElementRef<HTMLElement>,
     @Inject(PLATFORM_ID) platformId: Object,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
-    // Ensure a language is set at startup
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('lang') : null;
-    const lang = stored || 'en';
-    this.translate.use(lang);
     if (this.isBrowser) {
       this.themePreference = new ThemePreference(() => this.applyTheme());
       this.applyTheme();
@@ -185,7 +183,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   onLogoClick(event: Event) {
     event.preventDefault();
     this.animateScrollTo(0);
-    try { history.replaceState(null, '', '/'); } catch {}
+    this.language.mark();
   }
 
   ngAfterViewInit(): void {
@@ -219,11 +217,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
       setTimeout(() => { this.isLangLoading = false; }, remaining);
     };
 
-    this.translate.use(lang).subscribe({
+    this.language.pick(lang).subscribe({
       next: () => {
-        try { localStorage.setItem('lang', lang); } catch {}
-        // Same values as the boot script in index.html.
-        document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : 'en';
         finish();
       },
       error: () => {
@@ -265,7 +260,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const linked = this.sections.some((item) => item.id === id);
     if (linked) this.activeId = id;
     this.arrived = linked ? { id, y: Math.min(targetY, document.documentElement.scrollHeight - window.innerHeight) } : null;
-    try { history.replaceState(null, '', `#${id}`); } catch {}
+    this.language.mark(`#${id}`);
   }
 
   /**
