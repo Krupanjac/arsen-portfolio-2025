@@ -782,10 +782,11 @@ export class TerrainScene implements SurfaceScene {
   private loadEarth: (() => void) | null = null;
 
   private load(): void {
-    fetch('/stage/models.bin')
+    // Raise v with a new file: browsers and Cloudflare keep the old one for hours.
+    fetch('/stage/models.bin?v=2')
       .then((response) => (response.ok ? response.arrayBuffer() : null))
       .then((data) => { if (data && !this.disposed && !this.gl.isContextLost()) this.models = Models.parse(this.gl, data); })
-      .catch(() => undefined);
+      .catch((error) => console.warn('The valley has no models:', error));
     const load = async (url: string): Promise<WebGLTexture | null> => {
       const { gl } = this;
       const response = await fetch(url);
