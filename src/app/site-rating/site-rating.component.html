@@ -1,0 +1,28 @@
+<aside class="rating" [class.rating--visible]="visible" [class.rating--thanks]="sent" aria-live="polite" aria-atomic="true">
+  @if (visible) {
+    <div class="rating__card">
+      @if (sent) {
+        <p class="rating__thanks" appTerminalTyping data-i18n-key="RATING.THANKS">{{ 'RATING.THANKS' | translate }}</p>
+      } @else {
+        <div class="rating__top">
+          <p class="rating__title" appTerminalTyping data-i18n-key="RATING.PROMPT">{{ 'RATING.PROMPT' | translate }}</p>
+          <button type="button" class="rating__close" (click)="dismiss()" [attr.aria-label]="'RATING.DISMISS' | translate">×</button>
+        </div>
+        <div class="rating__stars" role="group" [attr.aria-label]="'RATING.STAR_GROUP' | translate">
+          @for (star of stars; track star) {
+            <button type="button" class="rating__star" [class.rating__star--selected]="star <= selected"
+              [attr.aria-label]="'RATING.STAR' | translate: { rating: star }" [attr.aria-pressed]="star === selected"
+              [disabled]="submitting" (click)="rate(star)">★</button>
+          }
+        </div>
+        @if (failed) { <p class="rating__error" role="alert">{{ 'RATING.ERROR' | translate }}</p> }
+        <div class="rating__actions">
+          <button type="button" class="rating__later" (click)="dismiss()">{{ 'RATING.LATER' | translate }}</button>
+          <button type="button" class="rating__send" [disabled]="selected === 0 || submitting" (click)="submit()">
+            {{ (submitting ? 'RATING.SENDING' : 'RATING.SEND') | translate }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+</aside>

@@ -14,6 +14,7 @@ import { VisitsService } from './visits.service';
 import { PlayButtonComponent } from './layout/play-button/play-button.component';
 import { ResumeModalComponent } from './resume-modal/resume-modal.component';
 import { FooterComponent } from './layout/footer/footer.component';
+import { SiteRatingComponent } from './site-rating/site-rating.component';
 
 @Component({
   selector: 'app-root',
@@ -31,7 +32,8 @@ import { FooterComponent } from './layout/footer/footer.component';
   PlayButtonComponent,
   ResumeModalComponent,
   
-  FooterComponent
+  FooterComponent,
+  SiteRatingComponent
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
