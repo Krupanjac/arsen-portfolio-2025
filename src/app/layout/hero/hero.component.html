@@ -1,5 +1,5 @@
 <!-- Live renderer: fixed behind the whole page, veiled and parked on scroll -->
-<app-hero-render [showHud]="true"></app-hero-render>
+<app-hero-render></app-hero-render>
 
 <div
   *ngIf="!showOnlyBackground"
@@ -65,7 +65,14 @@
     appTooltip="TOOLTIP.SCROLL"
     tooltipPlacement="top"
   >
-    <span class="hero-scroll__rail" aria-hidden="true"></span>
+    <span class="hero-scroll__disc" aria-hidden="true">
+      <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 18V4M4.5 10.5 11 4l6.5 6.5" />
+      </svg>
+    </span>
     <span class="hero-scroll__label">{{ 'HERO.SCROLL_HINT' | translate }}</span>
   </button>
 </div>
+
+<!-- Room to scroll through the flight out of the valley; has no height until the scene is live (.has-flight). -->
+<div *ngIf="!showOnlyBackground" class="hero-flight" aria-hidden="true"></div>

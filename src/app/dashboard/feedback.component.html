@@ -1,0 +1,48 @@
+@if (state === 'loading') {
+  <p class="notice">Loading…</p>
+} @else if (state === 'failed') {
+  <p class="notice" role="alert">The answers didn't load. <button type="button" (click)="load()">Try again</button></p>
+} @else if (state === 'signed-out') {
+  <p class="notice" role="alert">Your session has ended. Sign out, then sign in again.</p>
+} @else if (!people.length) {
+  <p class="notice">Nobody has answered yet.</p>
+} @else {
+  <section>
+    <h3>Overall</h3>
+    <p class="note">{{ people.length }} {{ people.length === 1 ? 'person' : 'people' }} answered. Averages are out of 5.</p>
+    <div class="totals">
+      @for (total of totals; track total.label) {
+        <div>
+          <p class="label">{{ total.label }}</p>
+          <p class="average">{{ total.average }}</p>
+          <ol>
+            @for (bar of total.bars; track bar.value) {
+              <li><span>{{ bar.value }}</span><i [style.width.%]="100 * bar.share"></i><b>{{ bar.n }}</b></li>
+            }
+          </ol>
+        </div>
+      }
+      <div>
+        <p class="label">Who answered</p>
+        <ul>
+          @for (group of groups; track group.name) { <li><span>{{ group.name }}</span><b>{{ group.n }}</b><small>{{ group.average }}</small></li> }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>By person</h3>
+    <ul class="people">
+      @for (person of people; track person.id) {
+        <li>
+          <p class="name">{{ person.name || 'Anonymous' }} <small>{{ who(person) }}, {{ date(person.created_at) }}, {{ person.lang === 'sr' ? 'Serbian' : 'English' }}</small></p>
+          <dl>
+            @for (scale of scales; track scale.key) { <div><dt>{{ scale.label }}</dt><dd>{{ person[scale.key] ?? 'no answer' }}</dd></div> }
+          </dl>
+          @if (person.note) { <p class="said">{{ person.note }}</p> }
+        </li>
+      }
+    </ul>
+  </section>
+}

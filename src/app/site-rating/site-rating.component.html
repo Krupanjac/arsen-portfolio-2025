@@ -1,0 +1,60 @@
+@if (state !== 'done') {
+  @if (open) {
+    <section id="feedback" class="chat" role="dialog" aria-labelledby="feedback-title" (keydown.escape)="toggle()">
+      <header>
+        @if (answers.length) {
+          <button type="button" class="icon back" (click)="back()" [attr.aria-label]="'RATING.BACK' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+          </button>
+        }
+        <h2 id="feedback-title">{{ 'RATING.TITLE' | translate }}</h2>
+        <span class="count" aria-hidden="true">{{ answers.length + 1 }}/{{ questions.length }}</span>
+        <button type="button" class="icon" (click)="toggle()" [attr.aria-label]="'RATING.CLOSE' | translate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+
+      @for (question of [current]; track question.key) {
+        <p class="ask" aria-live="polite">{{ question.text | translate }}</p>
+      }
+
+      @switch (current.key) {
+        @case ('relationship') {
+          <div class="answers chips" role="group" [attr.aria-label]="current.text | translate">
+            @for (who of relationships; track who) {
+              <button type="button" (click)="answer(who)">{{ ('RATING.RELATIONSHIPS.' + who) | translate }}</button>
+            }
+          </div>
+        }
+        @case ('note') {
+          <form (ngSubmit)="send()">
+            <textarea name="note" rows="2" maxlength="1000" [(ngModel)]="note" [placeholder]="'RATING.NOTE_HINT' | translate" [attr.aria-label]="'RATING.NOTE_HINT' | translate"></textarea>
+            <div class="last">
+              <input name="name" maxlength="60" autocomplete="name" [(ngModel)]="name" [placeholder]="'RATING.NAME' | translate" [attr.aria-label]="'RATING.NAME' | translate" />
+              <button type="submit" class="send" [disabled]="state === 'sending'">{{ 'RATING.SEND' | translate }}</button>
+            </div>
+            @if (state === 'failed') { <p class="error" role="alert">{{ 'RATING.ERROR' | translate }}</p> }
+            @else { <p class="private">{{ 'RATING.PRIVACY' | translate }}</p> }
+          </form>
+        }
+        @default {
+          <div class="answers ridge" role="group" [attr.aria-label]="current.text | translate">
+            <svg viewBox="0 0 280 72" preserveAspectRatio="none" aria-hidden="true">
+              <path [attr.d]="ridge" />
+              <g class="lit"><path [attr.d]="ridge" /><path class="snow" [attr.d]="snow" /></g>
+              <path class="shade" [attr.d]="shade" />
+            </svg>
+            @for (n of scale; track n) {
+              <button type="button" (click)="answer(n)" [attr.aria-label]="'RATING.OF_FIVE' | translate: { value: n }">{{ n }}</button>
+            }
+          </div>
+          <p class="ends" aria-hidden="true"><span>{{ current.low! | translate }}</span><span>{{ current.high! | translate }}</span></p>
+        }
+      }
+    </section>
+  } @else if (pastHero) {
+    <button type="button" class="opener" (click)="toggle()" aria-haspopup="dialog">
+      <i></i><i></i><i></i><span>{{ 'RATING.OPEN' | translate }}</span>
+    </button>
+  }
+}

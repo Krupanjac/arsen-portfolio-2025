@@ -5,6 +5,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { TerminalTypingDirective } from '../../shared/terminal-typing.directive';
 import { HeroRenderComponent } from '../hero-render/hero-render.component';
 import { TooltipDirective } from '../../shared/tooltip.directive';
+import { TAKE_OFF_MS, takeOff } from './take-off';
+import { LanguageService } from '../../language.service';
 
 /** Browser only: callers check the platform first. */
 function prefersReducedMotion(): boolean {
@@ -28,8 +30,9 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
   private scrambleIntervalId: any = null;
   showIndicator = true;
   private scrollHandler = () => {};
+  private stopScroll = () => {};
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object, private zone: NgZone) {}
+  constructor(@Inject(PLATFORM_ID) private platformId: Object, private zone: NgZone, private language: LanguageService) {}
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) {
@@ -61,6 +64,7 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.pendingRestores.forEach((t) => clearTimeout(t));
     this.pendingRestores.clear();
+    this.stopScroll();
   // remove scroll listener
   try { window.removeEventListener('scroll', this.scrollHandler, { passive: true } as any); } catch {}
   }
@@ -146,42 +150,53 @@ export class HeroComponent implements OnInit, AfterViewInit, OnDestroy {
     this.scrollHandler();
   }
 
-  // Smooth animated scroll (same easing philosophy as nav) with no header offset
+  /** The scroll cue: a flight out while the scene is live, a short glide otherwise. */
   scrollToHome(): void {
     if (!isPlatformBrowser(this.platformId)) return;
     const target = document.getElementById('home');
     if (!target) return;
-    const targetY = Math.max(target.getBoundingClientRect().top + window.scrollY, 0);
+    const root = document.documentElement;
+    // Past the page's own scroll-behavior: smooth, which would ease every step once more.
+    const go = (top: number) => window.scrollTo({ top, behavior: 'instant' });
     const startY = window.scrollY;
-    const distance = targetY - startY;
-    // Reduced motion: go straight there instead of animating the page.
-    if (Math.abs(distance) < 2 || prefersReducedMotion()) {
-      window.scrollTo(0, targetY);
-      try { history.replaceState(null, '', '#home'); } catch {}
+    const end = () => Math.max(target.getBoundingClientRect().top + window.scrollY, 0);
+    const flight = root.classList.contains('has-flight');
+    // Reduced motion: go straight there, unless the visitor set the scene going.
+    if (Math.abs(end() - startY) < 2 || (!flight && prefersReducedMotion())) {
+      go(end());
+      this.language.mark('#home');
       return;
     }
-    const absDist = Math.abs(distance);
-    const minDuration = 400; // ms
-    const maxDuration = 1200; // ms
-    const duration = Math.min(maxDuration, Math.max(minDuration, absDist * 0.5));
-    const startTime = performance.now();
-    const easeInOutCubic = (t: number) => t < 0.5
-      ? 4 * t * t * t
-      : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const duration = flight ? TAKE_OFF_MS : 600;
+    const way = flight ? takeOff : (ms: number) => 1 - Math.pow(1 - Math.min(ms / duration, 1), 3);
 
-    const step = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = easeInOutCubic(progress);
-      window.scrollTo(0, startY + distance * eased);
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      } else {
-        try { history.replaceState(null, '', '#home'); } catch {}
-      }
-    };
     // Every frame is a scrollTo and nothing Angular renders, so the animation
     // stays out of the zone instead of running change detection per frame.
-    this.zone.runOutsideAngular(() => requestAnimationFrame(step));
+    this.zone.runOutsideAngular(() => {
+      this.stopScroll();
+      const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+      let frame = 0;
+      this.stopScroll = () => {
+        cancelAnimationFrame(frame);
+        for (const type of inputs) window.removeEventListener(type, this.stopScroll);
+        root.classList.remove('taking-off');
+        this.stopScroll = () => {};
+      };
+      // Whoever reaches for the page has it back.
+      for (const type of inputs) window.addEventListener(type, this.stopScroll, { passive: true });
+      root.classList.toggle('taking-off', flight);
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const elapsed = Math.max(now - startTime, 8);
+        go(startY + (end() - startY) * way(elapsed));
+        if (elapsed < duration) {
+          frame = requestAnimationFrame(step);
+          return;
+        }
+        this.stopScroll();
+        this.language.mark('#home');
+      };
+      frame = requestAnimationFrame(step);
+    });
   }
 }

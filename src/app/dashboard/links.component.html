@@ -1,0 +1,39 @@
+<section>
+  <h3>Links to share</h3>
+  <p class="note">Press a language to copy the link. Visits through it are counted under that place, and the page opens in that language. The numbers are for the last year. Unique counts each person once per place, overall counts every visit.</p>
+  @if (refused) { <p class="refused" role="alert">The browser didn't allow copying. Here is the link: <span>{{ refused }}</span></p> }
+  <p class="sr-only" aria-live="polite">{{ copied ? 'Copied ' + copied : '' }}</p>
+</section>
+
+<div class="groups">
+  @for (group of groups; track group.title) {
+    <section>
+      <h3>{{ group.title }}</h3>
+      <p class="head" aria-hidden="true"><span>Unique</span><span>Overall</span></p>
+      <ul>
+        @for (place of group.places; track place.ref) {
+          <li>
+            <span>{{ place.name }}</span>
+            <b>{{ visits ? (visits.get(place.name)?.unique ?? 0).toLocaleString('en-US') : '' }}<span class="sr-only"> unique,</span></b>
+            <b class="overall">{{ visits ? (visits.get(place.name)?.n ?? 0).toLocaleString('en-US') : '' }}<span class="sr-only"> overall</span></b>
+            @for (l of langs; track l.lang) {
+              <button type="button" (click)="copy(link(l.lang, place.ref))" [title]="link(l.lang, place.ref)" [class.copied]="copied === link(l.lang, place.ref)" [attr.aria-label]="'Copy the ' + l.label + ' link for ' + place.name">{{ copied === link(l.lang, place.ref) ? 'Copied' : l.label }}</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>
+
+<section>
+  <h3>Somewhere else</h3>
+  <p class="note">Type a name, such as a forum or a company you're writing to. It shows up under that name in the Overview.</p>
+  <div class="custom">
+    <input name="place" maxlength="40" placeholder="Name of the place" aria-label="Name of the place" [(ngModel)]="custom" />
+    @for (l of langs; track l.lang) {
+      <button type="button" [disabled]="!customRef" (click)="copy(link(l.lang, customRef))" [class.copied]="customRef && copied === link(l.lang, customRef)" [attr.aria-label]="'Copy the ' + l.label + ' link for this place'">{{ customRef && copied === link(l.lang, customRef) ? 'Copied' : l.label }}</button>
+    }
+  </div>
+  @if (customRef) { <p class="note">{{ link('en', customRef) }}</p> }
+</section>

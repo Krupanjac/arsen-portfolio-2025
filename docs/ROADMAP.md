@@ -105,8 +105,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 | ID | Item | Sev | Effort |
 |---|---|---|---|
-| SEO-1 | Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
-| SEO-2 | Nine identical prerendered pages and no canonical URL | Med | S |
+| SEO-1 | ✅ Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
+| SEO-2 | ✅ Nine identical prerendered pages and no canonical URL | Med | S |
 | BUG-8 | ✅ (PR #8) First paint: light-theme flash, then a full re-render with no hydration | Med | M |
 | PERF-1 | The initial bundle is 687 kB; get it under 500 kB | High | M |
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
@@ -129,7 +129,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **PROD-4:** contact form.
 - **PROD-5:** CMS quality-of-life.
 - **PROD-6:** a "publish" deploy hook.
-- **SEO-4:** an AI-crawler policy.
+- **SEO-4:** ✅ an AI-crawler policy.
 - **PLAT-3:** a cleaned-up design-token system.
 
 ---
@@ -260,7 +260,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### SEO
 
-**SEO-1: The real content isn't in the HTML.** High · M
+**SEO-1: The real content isn't in the HTML.** High · M · ✅ 2027-01: `functions/index.js` adds every post to the page from D1, in a `<noscript>` and as structured data. Always fresh, and no deploy hook or markdown on the server (so SEC-6 didn't block it)
 - **Evidence:** the prerendered page ships the empty state ("No project posts available yet.") with zero project or experience entries. Projects and Experience load in the browser only, so crawlers that don't run JS, and every link preview, see an empty portfolio.
 - **Options:**
   - **(a)** Fetch the posts at build time during prerender, from the production API, with an absolute URL taken from an env var. Add a Cloudflare Pages deploy hook that the Dashboard calls after saving (PROD-6).
@@ -268,22 +268,26 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - **(c)** A static `<noscript>` summary. The minimum.
 - **Recommendation:** (a). Needs SEC-6 first.
 
-**SEO-2: Duplicate pages.** Med · S
+**SEO-2: Duplicate pages.** Med · S · ✅ 2027-01: canonical URL in place, the copies redirect to their sections, unknown addresses answer 404
 - **Evidence:** the seven prerendered HTML files (`/`, `/about`, `/admin`, `/blog`, `/contact`, `/experience`, `/projects`) are byte-identical, and there's no `<link rel="canonical">`.
 - **Fix:** after BUG-2, prerender only real pages and add a canonical URL.
 
 **SEO-3: Metadata.** Med · S · ✅
-- `public/share.jpg` (1200×630) is the terrain with the name over it. `og:*`, `twitter:image` and the canonical link are absolute.
+- `public/share.jpg` (1200×630) is the terrain with the name over it, made by `npm run render:stage`. `og:*`, `twitter:image` and the canonical link are absolute.
 - JSON-LD `Person` data is in `src/index.html`.
 - The sitemap has no `lastmod`: a date nobody updates is worse than none.
 
-**SEO-4: AI-crawler policy.** Decision
-- **Today:** besides the training crawlers, `robots.txt` also blocks the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore can't read or cite the portfolio when someone asks them about Arsen.
-- **Option:** keep blocking the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`, `Bytespider`) and allow the search and user agents (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `Perplexity-User`). Your call.
+**SEO-4: AI-crawler policy.** ✅ 2027-01: the option below. Cloudflare adds its own list of training crawlers above ours
+- **Before:** besides the training crawlers, `robots.txt` also blocked the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore couldn't read or cite the portfolio when someone asks them about Arsen.
+- **Option:** keep blocking the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`, `Bytespider`) and allow the search and user agents (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `Perplexity-User`).
+
+**SEO-5: The Serbian text has no address.** Med · M · ✅ 2027-01
+- **Was:** Serbian was switched on in the browser, at the same address, so search engines only ever saw English.
+- **Now:** `/sr` is prerendered in Serbian with its own link preview, and the two are linked with `hreflang`. The posts themselves are still in English only.
 
 ### Performance
 
-**PERF-1: Initial bundle size.** High · M · partly ✅ in PR #8: 793 kB to 687 kB. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
+**PERF-1: Initial bundle size.** High · M · partly ✅: 793 kB to 687 kB in PR #8, and to 617 kB with the terrain flight, which loads the scene on demand. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
 - **Evidence:**
   - The initial bundle is 733 kB raw against a 500 kB budget.
   - `AppComponent` imports every section eagerly.
@@ -327,7 +331,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### Accessibility
 
-**A11Y-1: Reduced motion.** High · M · renderer, HUD, hero and nav ✅ in PR #8, and the renderer has a play/pause control (R8-10); the typing effect, footer scroll and `@angular/animations` still ignore it
+**A11Y-1: Reduced motion.** High · M · renderer, HUD, hero and nav ✅ in PR #8, and the renderer holds a still frame (its play/pause control is gone, see A11Y-6); the typing effect, footer scroll and `@angular/animations` still ignore it
 - **Evidence:** on `master`, only `experience.component.scss` checks `prefers-reduced-motion`. The canvas, glitch, typing, wheel physics and scroll animations all ignore it. PR #8 adds a global CSS rule, but its renderer logic is inverted (R8-4).
 - **Fix:** one `MotionService` (a signal over `matchMedia`) consumed by every animated piece.
 
@@ -354,6 +358,11 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 **A11Y-5: Headings.** Low · S
 - ✅ Every section has an `<h2>`, with years and entries as `<h3>` and `<h4>` under it.
 - **Still open:** one `<h1>` for the name (check the hero).
+
+**A11Y-6: No way to pause the hero.** Med · S · owner decision
+- **Evidence:** the terrain moves by itself for as long as the hero is on screen. WCAG 2.2.2 asks for a way to pause that. The play/pause button (R8-10) was removed together with the frame HUD at the owner's request.
+- **Today:** the scene is a still picture under `prefers-reduced-motion`, and pauses while the window is out of focus.
+- **Fix, if wanted:** a small toggle in the navbar or the footer that sets `MotionPreference`, which still stores the choice.
 
 ### Developer experience
 

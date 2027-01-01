@@ -144,36 +144,47 @@ export type UniformValue =
   | Int32Array
   | WebGLTexture;
 
-/** A linked program with cached uniform locations. Built by PendingShaderProgram. */
+interface Slot { loc: WebGLUniformLocation; last: number | Float32Array | Int32Array | null }
+
+/**
+ * A linked program and the uniforms it really has. Built by PendingShaderProgram.
+ *
+ * They are all looked up at once, right after linking: a lookup waits for
+ * whatever the GPU has been given by then. What a uniform was last set to is
+ * remembered, so values that did not change cost a comparison and no call.
+ */
 export class ShaderProgram {
-  private readonly locations = new Map<string, WebGLUniformLocation | null>();
+  private readonly slots = new Map<string, Slot>();
   private textureUnit = 0;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
     readonly program: WebGLProgram,
-  ) {}
+  ) {
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+    for (let i = 0; i < count; i++) {
+      const name = gl.getActiveUniform(program, i)?.name.replace(/\[0\]$/, '');
+      const loc = name && gl.getUniformLocation(program, name);
+      if (name && loc) this.slots.set(name, { loc, last: null });
+    }
+  }
 
   use(): void {
     this.gl.useProgram(this.program);
     this.textureUnit = 0;
   }
 
-  private location(name: string): WebGLUniformLocation | null {
-    if (!this.locations.has(name)) {
-      this.locations.set(name, this.gl.getUniformLocation(this.program, name));
-    }
-    return this.locations.get(name) ?? null;
-  }
-
   set(name: string, value: UniformValue): void {
     const gl = this.gl;
-    const loc = this.location(name);
+    const slot = this.slots.get(name);
     // Unused uniforms get optimised out — silently ignoring them keeps callers
     // free to pass a superset of what a given shader consumes.
-    if (loc === null) return;
+    if (!slot) return;
+    const { loc, last } = slot;
 
     if (typeof value === 'number') {
+      if (last === value) return;
+      slot.last = value;
       gl.uniform1f(loc, value);
       return;
     }
@@ -181,36 +192,54 @@ export class ShaderProgram {
       const unit = this.textureUnit++;
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, value);
+      if (last === unit) return;
+      slot.last = unit;
       gl.uniform1i(loc, unit);
       return;
     }
-    if (value instanceof Int32Array) {
-      switch (value.length) {
-        case 1: gl.uniform1iv(loc, value); return;
-        case 2: gl.uniform2iv(loc, value); return;
-        case 3: gl.uniform3iv(loc, value); return;
-        default: gl.uniform4iv(loc, value); return;
+    const given = value as ArrayLike<number>;
+    const whole = value instanceof Int32Array;
+    let kept: Float32Array | Int32Array;
+    if (last !== null && typeof last !== 'number' && last.length === given.length && last instanceof Int32Array === whole) {
+      kept = last;
+      let same = true;
+      for (let i = 0; i < given.length; i++) {
+        const before = kept[i];
+        kept[i] = given[i];
+        if (kept[i] !== before) same = false;
+      }
+      if (same) return;
+    } else {
+      slot.last = kept = whole ? new Int32Array(given) : new Float32Array(given);
+    }
+    if (kept instanceof Int32Array) {
+      switch (kept.length) {
+        case 1: gl.uniform1iv(loc, kept); return;
+        case 2: gl.uniform2iv(loc, kept); return;
+        case 3: gl.uniform3iv(loc, kept); return;
+        default: gl.uniform4iv(loc, kept); return;
       }
     }
-    const arr = value instanceof Float32Array ? value : new Float32Array(value as number[]);
-    switch (arr.length) {
-      case 1: gl.uniform1fv(loc, arr); return;
-      case 2: gl.uniform2fv(loc, arr); return;
-      case 3: gl.uniform3fv(loc, arr); return;
-      case 4: gl.uniform4fv(loc, arr); return;
-      case 9: gl.uniformMatrix3fv(loc, false, arr); return;
-      case 16: gl.uniformMatrix4fv(loc, false, arr); return;
-      default: gl.uniform1fv(loc, arr);
+    switch (kept.length) {
+      case 2: gl.uniform2fv(loc, kept); return;
+      case 3: gl.uniform3fv(loc, kept); return;
+      case 4: gl.uniform4fv(loc, kept); return;
+      case 9: gl.uniformMatrix3fv(loc, false, kept); return;
+      case 16: gl.uniformMatrix4fv(loc, false, kept); return;
+      default: gl.uniform1fv(loc, kept);
     }
   }
 
   setAll(uniforms: Record<string, UniformValue>): void {
-    for (const key of Object.keys(uniforms)) this.set(key, uniforms[key]);
+    for (const name of this.slots.keys()) {
+      const value = uniforms[name];
+      if (value !== undefined) this.set(name, value);
+    }
   }
 
   dispose(): void {
     this.gl.deleteProgram(this.program);
-    this.locations.clear();
+    this.slots.clear();
   }
 }
 

@@ -21,8 +21,8 @@ describe('readPalette', () => {
   });
 
   it('reads the --gfx-* tokens from CSS and converts them to linear', () => {
-    root.style.setProperty('--gfx-sun', '#ff8000');
-    const [r, g, b] = readPalette(true)['uSun'] as number[];
+    root.style.setProperty('--gfx-ink', '#ff8000');
+    const [r, g, b] = readPalette(true)['uInk'] as number[];
     expect(r).toBeCloseTo(1, 5);
     // sRGB 0x80 (0.502) is ~0.216 in linear light.
     expect(g).toBeCloseTo(0.216, 2);

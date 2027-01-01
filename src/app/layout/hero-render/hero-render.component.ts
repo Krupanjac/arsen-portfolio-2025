@@ -13,36 +13,43 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { GpuSurfaceComponent } from '../../gfx/gpu-surface/gpu-surface.component';
-import { FrameHudComponent } from '../../gfx/frame-hud/frame-hud.component';
-import { HERO_TERRAIN_FRAGMENT } from '../../gfx/shaders/hero-terrain.frag';
 import { CONTOUR_FIELD_FRAGMENT } from '../../gfx/shaders/contour-field.frag';
 import { MotionPreference } from '../../gfx/motion-preference';
 import { PlayStateService } from '../../play-state.service';
 import { readThemeColor, srgbToLinear, type Rgb } from '../../gfx/color';
 import { readPalette, type PaletteUniforms } from '../../gfx/palette';
-import type { FrameStats, GpuCapabilities } from '../../gfx/shader-surface';
+import { DayClock } from '../../gfx/terrain/daylight';
+import type { SceneFactory } from '../../gfx/shader-surface';
 import type { UniformValue } from '../../gfx/shader';
 
 const ACCENT_FALLBACK: Rgb = [0.55, 0.36, 0.96];
 
 /**
- * Where on its flight the camera starts, in seconds: over the lakes, with the
- * sun up. public/stage/*.webp are this exact frame, so the scene fades in over
- * its own picture. Change one, and `npm run render:stage` makes the other.
+ * Where the scene's clock starts, in seconds: it sets the camera's sway, the
+ * clouds and the water. public/stage/*.webp are this exact frame, so the scene
+ * fades in over its own picture. Change one, and `npm run render:stage` makes
+ * the other.
  */
 export const SCENE_START_S = 60;
+
+/**
+ * The empty stretch of page under the hero that the flight is scrolled through,
+ * in viewport heights: up from the valley, through the clouds, to the planet.
+ * It exists only while the scene is live and moving (see .hero-flight).
+ */
+const FLIGHT_VH = 2.2;
+/** Without it, the ordinary hero scroll only gets the camera above the peaks. */
+const SHORT_FLIGHT = 0.33;
 
 /** The scene waits for an idle moment, but not longer than this. */
 const IDLE_TIMEOUT_MS = 2000;
 
 /**
- * The hero background: a raymarched terrain driven by pointer and scroll,
- * with the frame-time HUD reading off the same timer that drives its dynamic
- * resolution.
+ * The hero background: a flight up a river valley that answers the pointer and
+ * the scroll.
  *
- * The HUD's play/pause control decides whether the scene moves. Until the
- * visitor uses it, prefers-reduced-motion does (see MotionPreference).
- * Paused, both surfaces hold their picture.
+ * The scene moves unless the system asks for reduced motion (see
+ * MotionPreference); then both surfaces hold their picture.
  *
  * The page never waits for any of it. A still of the scene is in the stylesheet
  * from the first paint; the terrain starts once the browser is idle, builds its
@@ -52,7 +59,7 @@ const IDLE_TIMEOUT_MS = 2000;
 @Component({
   selector: 'app-hero-render',
   standalone: true,
-  imports: [CommonModule, GpuSurfaceComponent, FrameHudComponent],
+  imports: [CommonModule, GpuSurfaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero-render.component.html',
   styleUrls: ['./hero-render.component.scss'],
@@ -61,21 +68,14 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   @ViewChild('terrain') terrain?: GpuSurfaceComponent;
   @ViewChild('field') field?: GpuSurfaceComponent;
 
-  /** Hides the HUD when the hero is used purely as a backdrop. */
-  @Input() showHud = true;
-
-  readonly fragmentSource = HERO_TERRAIN_FRAGMENT;
+  /** Comes as a file of its own: nothing on the page waits for it. */
+  terrainScene?: SceneFactory;
   readonly fieldSource = CONTOUR_FIELD_FRAGMENT;
 
   /** False holds both surfaces on their current frame. */
   motion = true;
-  /** Motion is off only because the system asks for reduced motion; the HUD says so. */
-  motionHeldBySystem = false;
   private readonly motionPreference: MotionPreference | null = null;
 
-  stats: FrameStats | null = null;
-  caps: GpuCapabilities | null = null;
-  gpuName = '';
   failed = false;
   /** The terrain may start: the page has painted and gone idle. */
   started = false;
@@ -89,14 +89,21 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   /** --gfx-* tokens as linear uniforms; re-read on every theme switch. */
   private palette: PaletteUniforms = readPalette(true);
   private theme = 1;
+  /** The time of day in the valley, which the theme sets. */
+  private readonly clock = new DayClock(true);
 
   // Pointer is stored as a target and chased by an exponential smoother in the
   // uniform provider — feeding raw pointer coordinates into a camera reads as
   // jitter at 60Hz, and mouse events do not arrive on frame boundaries anyway.
   private pointerTarget: [number, number] = [0, 0];
   private pointer: [number, number] = [0, 0];
+  /** Progress of the flight, 0 in the valley to 1 in space. */
   private scrollTarget = 0;
+  /** The stretch under the hero is laid out. */
+  private flight = false;
   private scroll = 0;
+  /** How fast the flight goes, in flights a second. */
+  private speed = 0;
   /** Unbounded scroll in viewport heights — the field's parallax input. */
   private scrollVh = 0;
   /** scrollVh as the field last drew it; it holds while paused. */
@@ -143,14 +150,24 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
       this.scroll = this.scrollTarget;
       this.fieldScroll = this.scrollVh;
     });
-    this.whenIdle(() => {
+    this.whenIdle(async () => {
+      try {
+        this.terrainScene = (await import('../../gfx/terrain/terrain-scene')).createTerrainScene;
+      } catch (error) {
+        this.zone.run(() => this.onFailed(error as Error));
+        return;
+      }
       this.started = true;
+      this.cdr.markForCheck();
       // Opened part-way down: the field is what the visitor is looking at.
       if (this.fieldActive) this.startField();
     });
     // The theme toggle flips a data attribute on <html>; the shader needs to
     // hear about it without polling a computed style every frame.
-    this.themeObserver = new MutationObserver(() => this.readTheme());
+    this.themeObserver = new MutationObserver(() => {
+      this.readTheme();
+      this.onScroll();
+    });
     this.themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
@@ -182,6 +199,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   /** The terrain is on screen: fade it in, then let the field build its own shader. */
   onFirstFrame(): void {
     this.presented = true;
+    this.onScroll();
     if (!this.fieldStarted) this.whenIdle(() => this.startField());
     this.cdr.markForCheck();
   }
@@ -194,6 +212,8 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   private readonly readTheme = (): void => {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     this.theme = isDark ? 1 : 0;
+    // Until there is a picture, or while it is held, there is no sunset to watch.
+    this.clock.set(isDark, !this.presented || !this.motion);
     this.accent = srgbToLinear(readThemeColor('--color-accent', ACCENT_FALLBACK));
     this.palette = readPalette(isDark);
   };
@@ -211,17 +231,28 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   private readonly onScroll = () => {
     const h = window.innerHeight || 1;
     const y = window.scrollY || 0;
-    this.scrollTarget = Math.min(1, Math.max(0, y / h));
+    this.syncFlight(y, h);
+    const hero = h * (this.flight ? 1 + FLIGHT_VH : 1);
+    this.scrollTarget = Math.min(1, Math.max(0, y / hero)) * (this.flight ? 1 : SHORT_FLIGHT);
 
     // The canvas is fixed, so it stays behind every section below the hero.
     // Fade it into the page background as the reader leaves, then park the
-    // loop entirely — a shader this heavy has no business running while
-    // somebody is reading the experience timeline.
+    // loop entirely: nobody should pay for a picture they cannot see.
     this.scrollVh = y / h;
-    const veil = Math.min(1, Math.max(0, (y - h * 0.35) / (h * 0.65)));
-    this.host.nativeElement.style.setProperty('--stage-veil', veil.toFixed(3));
+    // In the light theme that is from black to white: it has to be over by the
+    // time the first section's dark text is up the page.
+    const [lead, fade] = this.theme ? [0.65, 0.65] : [0.95, 0.30];
+    const veil = Math.min(1, Math.max(0, (y - hero + h * lead) / (h * fade)));
+    const host = this.host.nativeElement;
+    host.style.setProperty('--stage-veil', veil.toFixed(3));
+    host.classList.toggle('veiled', veil > 0.99);
+    // Space is dark in both themes: what stands over it has to know.
+    document.documentElement.classList.toggle('in-space', this.flight && this.scrollTarget > 0.56 && veil < 0.5);
+    // The scrim is there for the hero copy and leaves with it: clouds should be bright.
+    const copy = this.flight ? 1 - Math.min(1, Math.max(0, y / h - 0.45) / 0.4) : 1;
+    host.style.setProperty('--stage-scrim', copy.toFixed(3));
 
-    const shouldRun = y < h * 1.35;
+    const shouldRun = y < hero + h * 0.35;
     if (shouldRun !== this.terrainActive) {
       this.terrainActive = shouldRun;
       this.terrain?.setActive(shouldRun);
@@ -242,9 +273,21 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   };
 
   /**
+   * Adds or removes the stretch of page the flight needs. Only ever near the
+   * top, where the change is below the fold: further down it would pull the
+   * text out from under the reader.
+   */
+  private syncFlight(y: number, h: number): void {
+    const wanted = this.presented && this.motion && !this.failed && !this.playState.isPlaying;
+    if (wanted === this.flight || y > h * 0.3) return;
+    this.flight = wanted;
+    document.documentElement.classList.toggle('has-flight', wanted);
+  }
+
+  /**
    * Quality controls, active only in fullscreen (play) mode where the renderer
    * is the whole page: 1 / 2 / 3 pin the internal resolution at 50 / 75 / 100%,
-   * A hands it back to the dynamic scaler. Handy for reading the HUD at a known
+   * A hands it back to the dynamic scaler. Handy for looking at a known
    * cost instead of a moving one.
    */
   private readonly onKeyDown = (event: KeyboardEvent) => {
@@ -266,17 +309,11 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     }
   };
 
-  /** The HUD's play/pause control. */
-  toggleMotion(): void {
-    this.motionPreference?.toggle();
-    this.syncMotion();
-  }
-
   private syncMotion(): void {
     const preference = this.motionPreference;
     if (!preference) return;
-    this.motion = preference.enabled;
-    this.motionHeldBySystem = preference.heldBySystem;
+    // There is no pause button any more, so a pause remembered from when there was one is not kept.
+    this.motion = !preference.heldBySystem;
   }
 
   /**
@@ -291,11 +328,15 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
   private advance(delta: number): void {
     if (!this.motion) return;
     // Frame-rate independent smoothing: 1 - e^(-k·dt) rather than a fixed lerp
-    // factor, so the camera feels identical at 60Hz and 144Hz.
-    const k = delta > 0 ? 1 - Math.exp(-9 * delta) : 1;
+    // factor, so the camera feels identical at 60Hz and 144Hz. The first frame
+    // after a pause has no delta: it picks up where the picture was held.
+    const k = delta > 0 ? 1 - Math.exp(-9 * delta) : this.presented ? 0 : 1;
     this.pointer[0] += (this.pointerTarget[0] - this.pointer[0]) * k;
     this.pointer[1] += (this.pointerTarget[1] - this.pointer[1]) * k;
-    this.scroll += (this.scrollTarget - this.scroll) * k;
+    // Scrolling answers quicker than the mouse: a late camera feels stuck.
+    const step = (this.scrollTarget - this.scroll) * (delta > 0 ? 1 - Math.exp(-18 * delta) : k);
+    this.scroll += step;
+    if (delta > 0) this.speed += (Math.abs(step) / delta - this.speed) * (1 - Math.exp(-20 * delta));
     this.fieldScroll = this.scrollVh;
   }
 
@@ -313,6 +354,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
 
   readonly uniformProvider = (elapsed: number, delta: number): Record<string, UniformValue> => {
     this.advance(delta);
+    if (this.motion) this.clock.advance(delta);
 
     return {
       ...this.palette,
@@ -320,39 +362,16 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
       uMouse: this.pointer,
       uScroll: this.scroll,
       uAccent: this.accent,
-      uTheme: this.theme,
-      // Quality tracks the resolution scaler: when the scaler has already
-      // dropped resolution the GPU is struggling, so shedding march steps too
-      // recovers far more than pixels alone.
-      uQuality: this.stats
-        ? Math.min(1, Math.max(0, (this.stats.renderScale - 0.45) / 0.55))
-        : 1,
+      uClock: this.clock.value,
+      uSpeed: this.speed < 0.01 ? 0 : this.speed,
     };
   };
-
-  onStats(stats: FrameStats): void {
-    this.stats = stats;
-    this.cdr.markForCheck();
-  }
-
-  onReady(caps: GpuCapabilities, surface: GpuSurfaceComponent): void {
-    this.caps = caps;
-    // Read from the surface that emitted, not the @ViewChild: the surface sits
-    // inside *ngIf and emits from its own ngAfterViewInit, before this
-    // component's view query is populated — reading the query left the HUD
-    // stuck on "detecting…".
-    this.gpuName = surface.gpuName;
-    this.cdr.markForCheck();
-  }
 
   onFailed(error: Error): void {
     console.warn('[hero] falling back to static background:', error.message);
     this.failed = true;
     this.cdr.markForCheck();
   }
-
-  readonly historyProvider = (out: Float32Array): number =>
-    this.terrain?.frameHistory(out) ?? 0;
 
   ngOnDestroy(): void {
     if (!this.isBrowser) return;
@@ -361,6 +380,7 @@ export class HeroRenderComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('scroll', this.onScroll);
     window.removeEventListener('load', this.readTheme);
     window.removeEventListener('keydown', this.onKeyDown);
+    document.documentElement.classList.remove('has-flight', 'in-space');
     this.themeObserver?.disconnect();
     this.motionPreference?.dispose();
     this.cancelIdle?.();

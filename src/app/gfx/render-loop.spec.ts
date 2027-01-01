@@ -1,4 +1,4 @@
-import { CAPPED_INTERVAL_MS, RenderLoop } from './render-loop';
+import { AWAKE_MS, CAPPED_INTERVAL_MS, RenderLoop } from './render-loop';
 
 interface Call {
   elapsed: number;
@@ -115,6 +115,43 @@ describe('RenderLoop', () => {
     loop.setActive(false);
     setVisibility('visible');
     expect(queue.size).toBe(0);
+  });
+
+  it('pauses while the visitor is in another window, and resumes with no delta', () => {
+    const focus = spyOn(document, 'hasFocus').and.returnValue(false);
+    loop.start();
+    frame(0);
+    window.dispatchEvent(new Event('blur'));
+    expect(loop.isRunning).toBe(false);
+    expect(queue.size).toBe(0);
+
+    focus.and.returnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    frame(60_000);
+    expect(calls[calls.length - 1].delta).toBe(0);
+    expect(calls[calls.length - 1].resumed).toBe(true);
+  });
+
+  it('keeps running when the focus only moved into a frame of the page', () => {
+    spyOn(document, 'hasFocus').and.returnValue(true);
+    loop.start();
+    window.dispatchEvent(new Event('blur'));
+    expect(loop.isRunning).toBe(true);
+  });
+
+  it('wakes for a moment when scrolled out of focus', () => {
+    jasmine.clock().install();
+    try {
+      spyOn(document, 'hasFocus').and.returnValue(false);
+      loop.start();
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('scroll'));
+      expect(loop.isRunning).toBe(true);
+      jasmine.clock().tick(AWAKE_MS + 1);
+      expect(loop.isRunning).toBe(false);
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it('does not start while the document is hidden', () => {

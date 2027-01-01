@@ -48,7 +48,7 @@ export interface ScalerOptions {
   initialScale: number;
 }
 
-/** What is driving the scale right now; surfaced in the HUD stats. */
+/** What is driving the scale right now; reported with the stats. */
 export type ScalerMode = 'locked' | 'warmup' | 'gpu' | 'frames';
 
 const DEFAULTS: ScalerOptions = {
@@ -63,6 +63,8 @@ const DEFAULTS: ScalerOptions = {
 const WARMUP_FRAMES = 30;
 /** Frames ignored after every change: they carry the reallocation, not the new scale. */
 const SETTLE_FRAMES = 6;
+/** And after a pause: the card has clocked down, and takes a while to come back up. */
+const RESUME_FRAMES = 60;
 
 /** Refresh estimate: 10th percentile of the last ~2 s of intervals at 60 Hz. */
 const REFRESH_WINDOW = 120;
@@ -114,7 +116,7 @@ const CADENCE_TEST_GAIN = 0.8;
 
 export class ResolutionScaler {
   private readonly opts: ScalerOptions;
-  private readonly minLevel: number;
+  private minLevel: number;
   private readonly maxLevel: number;
   private readonly initialLevel: number;
   /** Scale in whole steps, so repeated changes never accumulate float error. */
@@ -172,6 +174,19 @@ export class ResolutionScaler {
     this.maxLevel = Math.max(this.minLevel, Math.floor(maxScale / step + 1e-9));
     this.initialLevel = this.toLevel(initialScale);
     this.level = this.initialLevel;
+  }
+
+  /** Raises the floor: below it the picture is worse than a late frame. */
+  setMinScale(scale: number): void {
+    this.minLevel = Math.min(this.maxLevel, Math.ceil(scale / this.opts.step - 1e-9));
+    if (!this.locked && this.level < this.minLevel) this.level = this.minLevel;
+  }
+
+  /** The loop was paused: what the next frames cost says nothing about the scale. */
+  resumed(): void {
+    this.settle = Math.max(this.settle, RESUME_FRAMES);
+    this.over = this.overSum = this.under = 0;
+    this.dropCount = 0;
   }
 
   /** Pin the scale; used when the user picks a quality by hand. Overrides everything. */

@@ -152,8 +152,12 @@
 .hero-copy { padding: 6rem var(--gutter) calc(var(--nav-bar) + 5rem); }
 @media (min-width: 768px) { .hero-copy { padding: 11rem var(--gutter) 5rem calc(var(--rail) + var(--gutter)); } }
 
-/* Scroll cue: a drawn rail rather than a bouncing chevron. Quieter, and it
-   reads as a measurement mark, which suits the rest of the page. */
+/* The copy clears the view the moment the flight out starts, and comes back unseen. */
+.hero-copy { transition: opacity 0.3s ease-out; }
+.taking-off .hero-copy { opacity: 0; transition-duration: 0.16s; }
+
+/* The way out of the hero: a round button in the colour of the primary action,
+   and under it what to do with it. A ring leaves it every few seconds. */
 .hero-scroll {
   position: absolute;
   left: 50%;
@@ -162,43 +166,74 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  background: none;
+  gap: 12px;
+  padding: 6px 12px;
   border: 0;
+  background: none;
+  color: var(--color-text);
   cursor: pointer;
-  padding: 8px;
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.hero-scroll__rail {
-  width: 1px;
-  height: 38px;
-  background: linear-gradient(180deg, transparent, var(--color-text-faint));
+.hero-scroll__disc {
   position: relative;
-  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-accent-fill);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22), 0 12px 30px rgba(var(--color-accent-rgb) / 0.45);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.hero-scroll__rail::after {
+.hero-scroll__disc::before {
   content: '';
   position: absolute;
-  inset-inline: 0;
-  height: 12px;
-  background: var(--color-accent);
-  animation: hero-rail 2.2s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  inset: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: hero-ring 2.6s ease-out infinite;
 }
 
-@keyframes hero-rail {
-  0% { transform: translateY(-14px); opacity: 0; }
-  35% { opacity: 1; }
-  100% { transform: translateY(38px); opacity: 0; }
+.hero-scroll__disc svg {
+  width: 22px;
+  height: 22px;
+  animation: hero-lift 2.6s ease-in-out infinite;
 }
 
 .hero-scroll__label {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-text-faint);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: 0 0 12px var(--color-bg), 0 0 4px var(--color-bg), 0 0 2px var(--color-bg);
+}
+
+.hero-scroll:hover .hero-scroll__disc {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.24), 0 20px 40px rgba(var(--color-accent-rgb) / 0.6);
+}
+.hero-scroll:active .hero-scroll__disc { transform: scale(0.95); }
+
+.hero-scroll:focus-visible { outline: none; }
+.hero-scroll:focus-visible .hero-scroll__disc {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+@keyframes hero-ring {
+  0%, 30% { transform: scale(1); opacity: 0; }
+  38% { opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+@keyframes hero-lift {
+  0%, 20%, 60%, 100% { transform: none; }
+  36% { transform: translateY(-4px); }
 }
 
 .hero-scroll--hidden {
@@ -207,17 +242,20 @@
   transform: translateX(-50%) translateY(8px);
 }
 
-/* On a phone the scroll cue and the HUD both want the bottom of the frame, and
-   the cue is the one a touch user does not need. */
-@media (max-width: 640px) {
-  .hero-scroll {
-    display: none;
-  }
+/* On a phone it stands on the dock. */
+@media (max-width: 767px) {
+  .hero-scroll { bottom: calc(var(--nav-bar) + 8px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .hero-scroll__disc { width: 48px; height: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-eyebrow__pulse,
-  .hero-scroll__rail::after {
+  .hero-scroll__disc::before,
+  .hero-scroll__disc svg {
     animation: none;
   }
 }
+
+/* FLIGHT_VH in hero-render.component.ts is the same length. */
+.hero-flight { height: 0; }
+.has-flight .hero-flight { height: 220vh; }

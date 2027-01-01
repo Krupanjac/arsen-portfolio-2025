@@ -8,6 +8,8 @@ import { DashboardComponent } from '../../dashboard/dashboard.component';
 import { readingLine, sectionAt } from './reading-line';
 import { ease, pose } from './fold';
 import { MOTION_STORAGE_KEY } from '../../gfx/motion-preference';
+import { Theme, ThemePreference } from '../../theme-preference';
+import { LanguageService } from '../../language.service';
 
 @Component({
   selector: 'app-nav',
@@ -28,7 +30,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   activeId: string | null = null;
   private scrollAnimationId: number | null = null;
   private isUserInteracting = false;
-  theme: 'light' | 'dark' = 'dark';
+  theme: Theme = 'dark';
+  private themePreference: ThemePreference | null = null;
   /** The column stands in the margin: the bar over the hero is gone. */
   docked = false;
   /** The headings inside each section that the column lists under it: the years. */
@@ -61,28 +64,16 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
 
   constructor(
     private translate: TranslateService,
+    readonly language: LanguageService,
     private router: Router,
     private zone: NgZone,
     private host: ElementRef<HTMLElement>,
     @Inject(PLATFORM_ID) platformId: Object,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
-    // Ensure a language is set at startup
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('lang') : null;
-    const lang = stored || 'en';
-    this.translate.use(lang);
-    // Theme init
-    if (typeof document !== 'undefined') {
-      try {
-        const storedTheme = localStorage.getItem('theme');
-        // Default to dark for first-time visitors (unless user has a stored preference)
-        this.theme = (storedTheme === 'light' || storedTheme === 'dark') ? storedTheme as any : 'dark';
-        document.documentElement.setAttribute('data-theme', this.theme);
-        // Persist the chosen default so subsequent visits remain consistent
-        try { localStorage.setItem('theme', this.theme); } catch {}
-      } catch {
-        document.documentElement.setAttribute('data-theme', this.theme);
-      }
+    if (this.isBrowser) {
+      this.themePreference = new ThemePreference(() => this.applyTheme());
+      this.applyTheme();
     }
   }
 
@@ -179,18 +170,20 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   toggleTheme() {
-    this.theme = this.theme === 'dark' ? 'light' : 'dark';
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', this.theme);
-    }
-    try { localStorage.setItem('theme', this.theme); } catch {}
+    this.themePreference?.toggle();
+    this.applyTheme();
+  }
+
+  private applyTheme(): void {
+    this.theme = this.themePreference?.theme ?? 'dark';
+    document.documentElement.setAttribute('data-theme', this.theme);
   }
 
   /** The name is the way back up. */
   onLogoClick(event: Event) {
     event.preventDefault();
     this.animateScrollTo(0);
-    try { history.replaceState(null, '', '/'); } catch {}
+    this.language.mark();
   }
 
   ngAfterViewInit(): void {
@@ -224,11 +217,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
       setTimeout(() => { this.isLangLoading = false; }, remaining);
     };
 
-    this.translate.use(lang).subscribe({
+    this.language.pick(lang).subscribe({
       next: () => {
-        try { localStorage.setItem('lang', lang); } catch {}
-        // Same values as the boot script in index.html.
-        document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : 'en';
         finish();
       },
       error: () => {
@@ -270,7 +260,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const linked = this.sections.some((item) => item.id === id);
     if (linked) this.activeId = id;
     this.arrived = linked ? { id, y: Math.min(targetY, document.documentElement.scrollHeight - window.innerHeight) } : null;
-    try { history.replaceState(null, '', `#${id}`); } catch {}
+    this.language.mark(`#${id}`);
   }
 
   /**
@@ -373,7 +363,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     this.placeTick();
   }
 
-  /** The visitor's own choice on the frame panel wins over the system's setting. */
+  /** A choice remembered on this device wins over the system's setting. */
   private get moves(): boolean {
     let choice: string | null = null;
     try { choice = localStorage.getItem(MOTION_STORAGE_KEY); } catch {}
@@ -467,6 +457,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.themePreference?.dispose();
     if (this.navScrollListener) {
       window.removeEventListener('scroll', this.navScrollListener);
       window.removeEventListener('resize', this.navScrollListener);

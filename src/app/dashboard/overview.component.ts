@@ -1,6 +1,7 @@
 import { Component, Input, OnChanges, OnInit, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { BlogPost } from '../blog.service';
+import { sourceName } from './sources';
 import { Column, Stats, back, columns, ticks, total, visitors } from './stats';
 
 interface Row { name: string; unique: number; n: number; uniqueShare: number; share: number }
@@ -13,15 +14,6 @@ const ACTIONS: Record<string, string> = {
   resume: 'Opened the résumé', email: 'Started an email', copy: 'Copied the address', github: 'Went to GitHub', linkedin: 'Went to LinkedIn',
   instagram: 'Went to Instagram', steam: 'Went to Steam', link: 'Went to another site', renderer: 'Opened the fullscreen renderer',
 };
-/** A place is counted under its own name when the link had ?ref=, and under its address when it didn't. */
-const SOURCES: ReadonlyArray<[RegExp, string]> = [
-  [/^direct$/, 'Typed or unknown'],
-  [/^other$/, 'Other sites'],
-  [/^cv$/, 'Résumé'],
-  [/^(discord|(.+\.)?discord(app)?\.com)$/, 'Discord'],
-  [/^(linkedin|(.+\.)?linkedin\.com|lnkd\.in|com\.linkedin\.android)$/, 'LinkedIn'],
-  [/^(github|github\.com)$/, 'GitHub'],
-];
 const DEVICES: Record<string, string> = { computer: 'Computer', phone: 'Phone', tablet: 'Tablet' };
 const LANGS: Record<string, string> = { en: 'English', sr: 'Serbian' };
 
@@ -115,21 +107,26 @@ export class OverviewComponent implements OnInit, OnChanges {
   }
 
   private makeLists(stats: Stats): List[] {
-    const list = (title: string, kind: string, label: (name: string) => string, note?: string): List => {
+    const list = (title: string, kind: string, label: (name: string) => string, note?: string, limit = ROWS): List => {
       const named = new Map<string, { name: string; unique: number; n: number }>();
       const row = (name: string) => named.get(name) ?? named.set(name, { name, unique: 0, n: 0 }).get(name)!;
       for (const t of stats.now) if (t.kind === kind) row(label(t.name)).n += t.n;
       for (const t of stats.unique.now) if (t.kind === kind) row(label(t.name)).unique += t.n;
       const all = Array.from(named.values()).sort((a, b) => b.n - a.n || b.unique - a.unique);
       const max = Math.max(1, ...all.map((t) => t.n));
-      const rows = all.slice(0, ROWS).map((t) => ({ ...t, share: t.n / max, uniqueShare: t.unique / max }));
-      return { title, note, rows, more: Math.max(0, all.length - ROWS) };
+      const rows = all.slice(0, limit).map((t) => ({ ...t, share: t.n / max, uniqueShare: t.unique / max }));
+      return { title, note, rows, more: Math.max(0, all.length - limit) };
     };
     const project = new Map(this.posts.map((p) => [String(p.id), p.title]));
     return [
       list('Projects opened', 'project', (id) => project.get(id) ?? 'Deleted project'),
-      list('Where they came from', 'source', (s) => SOURCES.find(([pattern]) => pattern.test(s))?.[1] ?? s),
+      list('Where they came from', 'source', sourceName, undefined, 15),
       list('Countries', 'country', (c) => (c === 'XX' ? 'Unknown' : c === 'T1' ? 'Tor' : this.countries.of(c) ?? c)),
+      list('Cities', 'city', (name) => {
+        const [country, city] = name.split('/');
+        const where = country === 'XX' ? 'Unknown' : country === 'T1' ? 'Tor' : this.countries.of(country) ?? country;
+        return city ? `${city}, ${where}` : where === 'Unknown' ? where : `${where}, city unknown`;
+      }, 'A guess from the network, often wrong on phones. Counted since 2 January 2027.', 12),
       list('How far they read', 'section', (s) => SECTIONS[s] ?? s, 'How many got to each section.'),
       list('What they clicked', 'action', (a) => ACTIONS[a] ?? a),
       list('Device', 'device', (d) => DEVICES[d] ?? d),

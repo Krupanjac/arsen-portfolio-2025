@@ -261,15 +261,21 @@ describe('ShaderSurface', () => {
     expect(queue.size).toBe(0);
   });
 
-  it('skips refreshes a fast display does not need, unless the cap is off', () => {
+  it('draws every refresh of a fast display, and an even half of them while the frames keep missing', () => {
     const s = create();
     s.init();
-    for (let i = 0; i < 12; i++) frame(1000 + (i * 1000) / 144);
-    expect(draws).toHaveBeenCalledTimes(6);
+    let now = 1000;
+    const run = (frames: number, every: (i: number) => number) => {
+      draws.calls.reset();
+      for (let i = 0; i < frames; i++) frame((now += every(i) * (1000 / 144)));
+      return draws.calls.count();
+    };
+    expect(run(200, () => 1)).toBe(200);
+    run(60, (i) => (i % 3 ? 1 : 2));
+    expect(run(12, () => 1)).toBe(6);
 
     s.setFrameCap(false);
-    for (let i = 12; i < 24; i++) frame(1000 + (i * 1000) / 144);
-    expect(draws).toHaveBeenCalledTimes(18);
+    expect(run(12, () => 1)).toBe(12);
   });
 
   it('keeps a parked surface parked through a context loss and restore (R8-2)', async () => {

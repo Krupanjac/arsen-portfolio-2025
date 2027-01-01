@@ -21,12 +21,14 @@ const RESULT_ID = 'shader-check-result';
  * @param {object} config  see pageConfig() in check-shaders.mjs
  * @param {{ set: number, file: string, common: string, exports: Record<string, unknown> }[]} modules
  *   one per *.frag.ts file; `common` is the GLSL_COMMON that belongs with it
+ * @param {{ name: string, file: string, create: (gl: WebGL2RenderingContext) => object } | null} scene
+ *   the hero's terrain, which builds its own programs
  */
-export function run(config, modules) {
+export function run(config, modules, scene) {
   const t0 = performance.now();
   const result = { webgl2: false, available: [], shaders: [], warnings: [] };
   try {
-    check(config, modules, result);
+    check(config, modules, scene, result);
   } catch (err) {
     result.fatal = String((err && err.stack) || err);
   }
@@ -39,7 +41,7 @@ export function run(config, modules) {
   document.body.appendChild(out);
 }
 
-function check(config, modules, result) {
+function check(config, modules, scene, result) {
   // Any exported string with a main() in a *.frag.ts module is a fragment shader.
   const found = [];
   for (const { set, file, common, exports } of modules) {
@@ -53,13 +55,15 @@ function check(config, modules, result) {
       found.push({ name, set, file, exportName, source, common });
     }
   }
-  result.available = [...new Set(found.map((s) => s.name))];
+  result.available = [...new Set(found.map((s) => s.name)), ...(scene ? [scene.name] : [])];
 
   const matches = (s, o) => s.name.toLowerCase() === o.toLowerCase() || s.exportName.toLowerCase() === o.toLowerCase();
   const selected = config.only.length ? found.filter((s) => config.only.some((o) => matches(s, o))) : found;
-  result.unmatched = config.only.filter((o) => !found.some((s) => matches(s, o)));
-  result.selected = selected.length;
-  if (!selected.length) return;
+  const isScene = (o) => !!scene && o.toLowerCase() === scene.name;
+  const withScene = !!scene && (!config.only.length || config.only.some(isScene));
+  result.unmatched = config.only.filter((o) => !isScene(o) && !found.some((s) => matches(s, o)));
+  result.selected = selected.length + (withScene ? 1 : 0);
+  if (!result.selected) return;
 
   // The context the app would get: same helper, same attributes.
   const canvas = document.createElement('canvas');
@@ -96,6 +100,11 @@ function check(config, modules, result) {
     if (program && config.mode === 'check') program.dispose();
     else if (program) compiled.push({ entry, program, declared });
     if (lost()) break;
+  }
+  if (withScene && !lost()) {
+    result.scene = scene.file;
+    result.shaders.push(...compileScene(gl, scene));
+    lost();
   }
   if (!compiled.length) return;
 
@@ -137,6 +146,24 @@ function compile(gl, shader) {
     entry.error = describeError(err, shader, fragmentSource);
     return { entry };
   }
+}
+
+/** Every program the scene starts, finished one by one so that each can report its own errors. */
+function compileScene(gl, scene) {
+  return Object.entries(scene.create(gl).pending).map(([exportName, program]) => {
+    const entry = { name: `${scene.name}.${exportName}`, set: 0, file: scene.file, exportName, runs: [], declared: [] };
+    const t0 = performance.now();
+    try {
+      program.finish().dispose();
+    } catch (err) {
+      const known = err instanceof ShaderCompileError;
+      entry.error = known
+        ? { stage: err.stage, message: err.message, log: err.log, annotated: err.annotated }
+        : { stage: 'unknown', message: String((err && err.message) || err), log: '', annotated: '' };
+    }
+    entry.compileMs = performance.now() - t0;
+    return entry;
+  });
 }
 
 function describeError(err, shader, fragmentSource) {
