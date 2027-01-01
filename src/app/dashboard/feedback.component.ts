@@ -21,7 +21,7 @@ export class FeedbackComponent implements OnInit {
   private readonly http = inject(HttpClient);
 
   readonly scales: ReadonlyArray<{ key: Scale; label: string }> = [
-    { key: 'rating', label: 'Likes the site' }, { key: 'design', label: 'Easy to get around' }, { key: 'performance', label: 'Feels fast' },
+    { key: 'rating', label: 'Overall impression' }, { key: 'design', label: 'Easy to find things' }, { key: 'performance', label: 'Runs smoothly' },
   ];
   state: 'loading' | 'ready' | 'signed-out' | 'failed' = 'loading';
   people: Answers[] = [];
