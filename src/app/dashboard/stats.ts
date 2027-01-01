@@ -12,6 +12,8 @@ export interface Stats {
   visitors: Array<{ day: string; away: number; n: number }>;
   /** Browsers that did a thing at least once in the period; kind 'any' is any project, or any click. */
   unique: { now: Total[]; before: Total[] };
+  /** Per day: visits, and how many times each outcome of the Results tab happened. */
+  usage: Array<{ day: string; what: string; n: number }>;
 }
 /** A column of the chart: one day, or a week when the range is a year. */
 export interface Column { from: string; to: string; visits: number; views: number; visitors: number }
