@@ -8,6 +8,7 @@ import { DashboardComponent } from '../../dashboard/dashboard.component';
 import { readingLine, sectionAt } from './reading-line';
 import { ease, pose } from './fold';
 import { MOTION_STORAGE_KEY } from '../../gfx/motion-preference';
+import { Theme, ThemePreference } from '../../theme-preference';
 
 @Component({
   selector: 'app-nav',
@@ -28,7 +29,8 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   activeId: string | null = null;
   private scrollAnimationId: number | null = null;
   private isUserInteracting = false;
-  theme: 'light' | 'dark' = 'dark';
+  theme: Theme = 'dark';
+  private themePreference: ThemePreference | null = null;
   /** The column stands in the margin: the bar over the hero is gone. */
   docked = false;
   /** The headings inside each section that the column lists under it: the years. */
@@ -71,18 +73,9 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('lang') : null;
     const lang = stored || 'en';
     this.translate.use(lang);
-    // Theme init
-    if (typeof document !== 'undefined') {
-      try {
-        const storedTheme = localStorage.getItem('theme');
-        // Default to dark for first-time visitors (unless user has a stored preference)
-        this.theme = (storedTheme === 'light' || storedTheme === 'dark') ? storedTheme as any : 'dark';
-        document.documentElement.setAttribute('data-theme', this.theme);
-        // Persist the chosen default so subsequent visits remain consistent
-        try { localStorage.setItem('theme', this.theme); } catch {}
-      } catch {
-        document.documentElement.setAttribute('data-theme', this.theme);
-      }
+    if (this.isBrowser) {
+      this.themePreference = new ThemePreference(() => this.applyTheme());
+      this.applyTheme();
     }
   }
 
@@ -179,11 +172,13 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   toggleTheme() {
-    this.theme = this.theme === 'dark' ? 'light' : 'dark';
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', this.theme);
-    }
-    try { localStorage.setItem('theme', this.theme); } catch {}
+    this.themePreference?.toggle();
+    this.applyTheme();
+  }
+
+  private applyTheme(): void {
+    this.theme = this.themePreference?.theme ?? 'dark';
+    document.documentElement.setAttribute('data-theme', this.theme);
   }
 
   /** The name is the way back up. */
@@ -467,6 +462,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.themePreference?.dispose();
     if (this.navScrollListener) {
       window.removeEventListener('scroll', this.navScrollListener);
       window.removeEventListener('resize', this.navScrollListener);

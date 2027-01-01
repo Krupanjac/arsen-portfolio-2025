@@ -2,12 +2,15 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <!-- Runs before the first paint. Dark is the default and is in the markup, so only a
-         visitor who chose light needs the switch; NavComponent owns the setting after that.
+    <!-- Runs before the first paint. Dark is the default and is in the markup, so only light
+         needs the switch: the visitor's pick, else the system's theme. ThemePreference has the
+         same rules and owns the setting after that.
          A returning Serbian reader gets their catalog on its way before Angular asks. -->
     <script>
+      let pick = null;
+      try { pick = localStorage.getItem('theme-choice') || (localStorage.getItem('theme') === 'light' ? 'light' : null); } catch {}
+      if (pick ? pick === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
       try {
-        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
         if (localStorage.getItem('lang') === 'sr') {
           document.documentElement.lang = 'sr-Latn';
           document.head.insertAdjacentHTML('beforeend', '<link rel="preload" href="/i18n/sr.json" as="fetch" crossorigin>');
