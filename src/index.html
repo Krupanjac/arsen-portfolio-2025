@@ -24,7 +24,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Arsen Đurđev, Software Engineer for Graphics and Web" />
   <meta property="og:description" content="I make real-time graphics, procedural worlds and whole web platforms. See my projects, experience and résumé." />
-  <meta property="og:site_name" content="Krupanjac" />
+  <meta property="og:site_name" content="Arsen Đurđev" />
   <meta property="og:url" content="https://krupanjac.dev/" />
   <!-- Apps keep a preview picture by its address: raise v whenever share.jpg changes. -->
   <meta property="og:image" content="https://krupanjac.dev/share.jpg?v=2" />
@@ -42,19 +42,45 @@
   <meta name="twitter:description" content="I make real-time graphics, procedural worlds and whole web platforms. See my projects, experience and résumé." />
   <meta name="twitter:image" content="https://krupanjac.dev/share.jpg?v=2" />
   <link rel="canonical" href="https://krupanjac.dev/" />
+  <meta name="robots" content="max-image-preview:large" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Arsen Đurđev",
-      "alternateName": ["Arsen Djurdjev", "Krupanjac"],
-      "url": "https://krupanjac.dev/",
-      "image": "https://krupanjac.dev/share.jpg?v=2",
-      "jobTitle": "Software Engineer",
-      "sameAs": [
-        "https://github.com/Krupanjac",
-        "https://www.linkedin.com/in/arsendjurdjev/",
-        "https://www.instagram.com/arsendjurdjev/"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://krupanjac.dev/#site",
+          "url": "https://krupanjac.dev/",
+          "name": "Arsen Đurđev",
+          "alternateName": ["Arsen Djurdjev", "Krupanjac", "krupanjac.dev"],
+          "inLanguage": ["en", "sr-Latn"],
+          "publisher": { "@id": "https://krupanjac.dev/#arsen" }
+        },
+        {
+          "@type": "ProfilePage",
+          "@id": "https://krupanjac.dev/#page",
+          "url": "https://krupanjac.dev/",
+          "name": "Arsen Đurđev, Software Engineer for Graphics and Web",
+          "isPartOf": { "@id": "https://krupanjac.dev/#site" },
+          "mainEntity": { "@id": "https://krupanjac.dev/#arsen" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://krupanjac.dev/#arsen",
+          "name": "Arsen Đurđev",
+          "alternateName": ["Arsen Djurdjev", "Krupanjac"],
+          "url": "https://krupanjac.dev/",
+          "image": "https://krupanjac.dev/share.jpg?v=2",
+          "jobTitle": "Software Engineer",
+          "description": "Software engineer from Serbia who makes real-time graphics, procedural worlds and whole web platforms.",
+          "homeLocation": { "@type": "Country", "name": "Serbia" },
+          "knowsAbout": ["Real-time rendering", "Computer graphics", "Procedural generation", "WebGL", "Game development", "Web development"],
+          "sameAs": [
+            "https://github.com/Krupanjac",
+            "https://www.linkedin.com/in/arsendjurdjev/",
+            "https://www.instagram.com/arsendjurdjev/"
+          ]
+        }
       ]
     }
   </script>

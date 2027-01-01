@@ -1,36 +1,25 @@
-# Pass-through for static assets and common file types
-# Every file type in public/ needs a line here: the fallback at the end answers the rest with the
-# home page and status 200, so a missing type fails without an error.
-/robots.txt         /robots.txt           200
-/sitemap.xml        /sitemap.xml          200
-/assets/*           /assets/:splat        200
-/i18n/*             /i18n/:splat          200
-/*.js               /:splat.js            200
-/*.mjs              /:splat.mjs           200
-/*.css              /:splat.css           200
-/*.map              /:splat.map           200
-/*.ico              /:splat.ico           200
-/*.png              /:splat.png           200
-/*.jpg              /:splat.jpg           200
-/*.jpeg             /:splat.jpeg          200
-/*.webp             /:splat.webp          200
-/*.mp4              /:splat.mp4           200
-/*.svg              /:splat.svg           200
-/*.txt              /:splat.txt           200
-/*.json             /:splat.json          200
-/*.xml              /:splat.xml           200
-/*.woff             /:splat.woff          200
-/*.woff2            /:splat.woff2         200
-/*.ttf              /:splat.ttf           200
-/*.eot              /:splat.eot           200
-/*.pdf              /:splat.pdf           200
-
+# Files in public/ and the build are served as they are, and an address that matches nothing gets
+# 404.html with status 404. Only addresses that should lead somewhere else need a line here.
 
 # Friendly resume aliases (301 redirect so SEO signals consolidate on the PDF URL)
 /resume             /Arsen_Djurdjev_Resume.pdf 301
 /cv                 /Arsen_Djurdjev_Resume.pdf 301
 
+# The site is one page. The build also prerenders a copy of it per route, which search engines
+# would see as duplicates, so the routes lead to their sections.
+/home               /           301
+/projects           /#projects  301
+/projects/          /#projects  301
+/experience         /#experience 301
+/experience/        /#experience 301
+/about              /#about     301
+/about/             /#about     301
+/contact            /#contact   301
+/contact/           /#contact   301
+/blog               /           302
+/blog/              /           302
+/admin              /           302
+/admin/             /           302
 
-# SPA fallback: everything else to index.html
-# Using root (/) instead of /index.html avoids Cloudflare's loop warning
-/*                  /                     200
+# Cloudflare serves the file itself (Security > security.txt in its dashboard).
+/security.txt       /.well-known/security.txt 301
