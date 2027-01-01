@@ -5,7 +5,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 const STORAGE_KEY = 'feedback';
 /** Reading time below the hero before the chat opens by itself. */
-const OPENS_AFTER_MS = 20_000;
+const OPENS_AFTER_S = 15;
 
 type Scale = 'rating' | 'design' | 'performance';
 interface Question { key: Scale | 'relationship' | 'note'; text: string; low?: string; high?: string }
@@ -43,6 +43,8 @@ export class SiteRatingComponent {
   /** The first section has come up to the middle of the window. */
   pastHero = false;
   open = false;
+  /** Opened in this visit, by the visitor or by itself. */
+  private touched = SiteRatingComponent.closed();
   answers: Array<number | string> = [];
   note = '';
   name = '';
@@ -51,20 +53,17 @@ export class SiteRatingComponent {
   constructor() {
     if (this.state === 'done') return;
     const zone = inject(NgZone);
-    let timer: ReturnType<typeof setInterval> | undefined;
-    // Once per device, without taking the focus, and never over something the visitor has open.
-    // On a phone it would cover what they are reading: there the bubble waits for a tap.
-    const offer = () => {
-      if (this.opened() || innerWidth < 768) return clearInterval(timer);
-      if (!this.pastHero || document.hidden || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
-      zone.run(() => { this.open = true; });
-      this.remember('opened');
-    };
+    // Once per visit, without taking the focus, and never over something the visitor has open.
+    let seconds = 0;
+    const timer = zone.runOutsideAngular(() => setInterval(() => {
+      if (this.touched) return clearInterval(timer);
+      if (!this.pastHero || document.hidden || ++seconds < OPENS_AFTER_S) return;
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+      zone.run(() => { this.open = this.touched = true; });
+    }, 1000));
     const look = () => {
       const past = (document.getElementById('home')?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 2;
-      if (past === this.pastHero) return;
-      zone.run(() => { this.pastHero = past; });
-      if (past && !timer && !this.opened()) timer = setInterval(offer, OPENS_AFTER_MS);
+      if (past !== this.pastHero) zone.run(() => { this.pastHero = past; });
     };
     zone.runOutsideAngular(() => window.addEventListener('scroll', look, { passive: true }));
     inject(DestroyRef).onDestroy(() => { window.removeEventListener('scroll', look); clearInterval(timer); });
@@ -75,7 +74,9 @@ export class SiteRatingComponent {
 
   toggle() {
     this.open = !this.open;
-    this.remember('opened');
+    this.touched = true;
+    // Closed is closed for the rest of the visit, a reload included.
+    if (!this.open) try { sessionStorage.setItem(STORAGE_KEY, 'closed'); } catch {}
     this.focus(this.open ? '.answers button, textarea' : '.opener');
   }
 
@@ -97,7 +98,7 @@ export class SiteRatingComponent {
     const lang = this.translate.getCurrentLang();
     this.http.post('/api/rating', { rating, design, performance, relationship, note: this.note, name: this.name, lang }).subscribe({
       next: () => {
-        this.remember('sent');
+        try { localStorage.setItem(STORAGE_KEY, 'sent'); } catch {}
         this.state = 'done';
       },
       error: () => { this.state = 'failed'; },
@@ -111,12 +112,8 @@ export class SiteRatingComponent {
     });
   }
 
-  private opened(): boolean {
-    try { return localStorage.getItem(STORAGE_KEY) !== null; } catch { return true; }
-  }
-
-  private remember(what: 'opened' | 'sent') {
-    try { localStorage.setItem(STORAGE_KEY, what); } catch {}
+  private static closed(): boolean {
+    try { return sessionStorage.getItem(STORAGE_KEY) !== null; } catch { return false; }
   }
 
   private static answered(): boolean {
