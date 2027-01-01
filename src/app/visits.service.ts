@@ -11,6 +11,12 @@ const LINKS: ReadonlyArray<[RegExp, string]> = [
   [/^https:\/\/steamcommunity\.com\//, 'steam'],
 ];
 
+/** What the Dashboard's Results tab follows per source; functions/api/visit.js has the same list. */
+function outcomeOf(kind: Kind, name: string | number): string | null {
+  if (kind === 'project') return 'project';
+  return ({ 'section experience': 'read', 'action resume': 'resume', 'action email': 'contact', 'action copy': 'contact' } as Record<string, string>)[`${kind} ${name}`] ?? null;
+}
+
 /** One key for a place however it is written: youtube, m.youtube.com and youtube.com are the same one. */
 export function place(source: string): string {
   const parts = source.split('.');
@@ -29,7 +35,9 @@ export class VisitsService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly zone = inject(NgZone);
   private started = false;
-  private queue: Array<[Kind, string | number, number | null, number | null]> = [];
+  private queue: Array<[Kind, string | number, number | null, number | null, (number | null)?]> = [];
+  /** Where this visit came from. What is done on the page is counted for it, after a reload too. */
+  private source = 'direct';
   private timer?: ReturnType<typeof setTimeout>;
 
   start() {
@@ -71,7 +79,8 @@ export class VisitsService {
   count(kind: Kind, name: string | number) {
     if (!this.started) return;
     // Also for the kind as a whole: "opened a project", whichever it was.
-    this.queue.push([kind, name, this.away(`/${kind}/${name}`), this.away(`/${kind}`)]);
+    const outcome = outcomeOf(kind, name);
+    this.queue.push([kind, name, this.away(`/${kind}/${name}`), this.away(`/${kind}`), outcome ? this.away(`/from/${place(this.source)}/${outcome}`) : undefined]);
     // Outside Angular: its zone would check the whole page for this.
     this.timer ??= this.zone.runOutsideAngular(() => setTimeout(() => this.flush(), 10_000));
   }
@@ -80,7 +89,7 @@ export class VisitsService {
     clearTimeout(this.timer);
     this.timer = undefined;
     if (!this.queue.length) return;
-    this.send({ events: this.queue });
+    this.send({ events: this.queue, source: this.source });
     this.queue = [];
   }
 
@@ -92,7 +101,12 @@ export class VisitsService {
     const own = from === location.hostname.replace(/^www\./, '');
     const query = new URLSearchParams(location.search);
     const visit = !own && (!entry || entry.type === 'navigate');
-    const source = (query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct').toLowerCase();
+    let source = (query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct').toLowerCase();
+    try {
+      if (visit) sessionStorage.setItem('source', source);
+      else source = sessionStorage.getItem('source') ?? source;
+    } catch {}
+    this.source = source;
     return {
       visit,
       away: visit ? this.away() : undefined,

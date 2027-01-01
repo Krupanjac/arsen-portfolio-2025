@@ -11,6 +11,9 @@ const NAMES = {
   section: new Set(['experience', 'projects', 'about', 'contact']),
   action: new Set(['resume', 'email', 'copy', 'github', 'linkedin', 'instagram', 'steam', 'link', 'renderer']),
 };
+/** What the Dashboard's Results tab follows per source; VisitsService has the same list. */
+const outcomeOf = (kind, name) => kind === 'project' ? 'project'
+  : { 'section experience': 'read', 'action resume': 'resume', 'action email': 'contact', 'action copy': 'contact' }[`${kind} ${name}`] ?? null;
 const SOURCE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SOURCES_A_DAY = 100;
 const YEAR = 366; // a first visit, or the first in longer than any range of the Dashboard
@@ -43,14 +46,30 @@ export async function onRequestPost({ request, env }) {
   const pad = (away) => String(Math.min(away ?? YEAR, YEAR)).padStart(3, '0');
   const addUnique = (kind, name, away, post) => { if (isNew(away)) add(`unique/${kind}`, `${pad(away)}/${name}`, post); };
   const batch = [];
+  const sourceOf = (sent) => { const s = String(sent ?? '').toLowerCase(); return SOURCE.test(s) ? s : 'direct'; };
+  // unique/from, '012/youtube/project': a person who came from YouTube opened a project. Only for a source
+  // that was counted today or yesterday (the visit may have begun before midnight), else for 'other'.
+  const addOutcome = (source, outcome, away) => {
+    if (!isNew(away)) return;
+    batch.push(db.prepare(`
+      INSERT INTO stats (day, kind, name, n)
+      SELECT ?1, 'unique/from', ?4 || '/' ||
+        CASE WHEN EXISTS (SELECT 1 FROM stats WHERE day IN (?1, ?2) AND kind = 'source' AND name = ?3) THEN ?3 ELSE 'other' END || '/' || ?5, 1
+      WHERE true
+      ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
+      .bind(today, day(1), source, pad(away), outcome));
+  };
 
   if (body?.view) {
     add('page', 'view');
     if (body.view.visit === true) {
       const { away } = body.view;
       const country = request.cf?.country;
+      const inCountry = /^[A-Z][A-Z0-9]$/.test(country ?? '') ? country : 'XX';
       const about = {
-        country: /^[A-Z][A-Z0-9]$/.test(country ?? '') ? country : 'XX',
+        country: inCountry,
+        // Cloudflare's guess from the address, which itself is never kept. 'RS/' when it has none.
+        city: `${inCountry}/${String(request.cf?.city ?? '').replaceAll('/', ' ').slice(0, 60)}`,
         device: /ipad|tablet/i.test(agent) ? 'tablet' : /mobi|android/i.test(agent) ? 'phone' : 'computer',
         lang: body.view.lang === 'sr' ? 'sr' : 'en',
       };
@@ -61,8 +80,7 @@ export async function onRequestPost({ request, env }) {
         addUnique(kind, name, away);
       }
       // Anyone can send any source, so a day holds a limited number of different ones.
-      const sent = String(body.view.source ?? '').toLowerCase();
-      const source = SOURCE.test(sent) ? sent : 'direct';
+      const source = sourceOf(body.view.source);
       batch.push(db.prepare(`
         INSERT INTO stats (day, kind, name, n)
         SELECT ?1, 'source', CASE WHEN (SELECT COUNT(*) FROM stats WHERE day = ?1 AND kind = 'source') < ?3
@@ -82,16 +100,20 @@ export async function onRequestPost({ request, env }) {
           ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
           .bind(today, source, pad(sourceAway)));
       }
+      addOutcome(source, 'visit', sourceAway);
     }
   }
 
   for (const event of Array.isArray(body?.events) ? body.events.slice(0, 40) : []) {
-    const [kind, name, away, kindAway] = Array.isArray(event) ? event : [];
+    const [kind, name, away, kindAway, fromAway] = Array.isArray(event) ? event : [];
     const post = kind === 'project' && Number.isInteger(name) ? name : null;
     if (post === null && !(Object.hasOwn(NAMES, kind) && NAMES[kind].has(name))) continue;
     add(kind, String(name), post);
     addUnique(kind, String(name), away, post);
     addUnique('any', kind, kindAway, post);
+    const outcome = outcomeOf(kind, name);
+    // Pages loaded before this was sent have neither the source nor the days.
+    if (outcome && body.source !== undefined && fromAway !== undefined) addOutcome(sourceOf(body.source), outcome, fromAway);
   }
 
   // One statement for all of them; a project counts only if there is such a post.

@@ -2,6 +2,7 @@
   <h2>Dashboard</h2>
   <nav aria-label="Dashboard">
     <button type="button" (click)="tab = 'overview'; body.scrollTop = 0" [attr.aria-current]="tab === 'overview' ? 'page' : null">Overview</button>
+    <button type="button" (click)="tab = 'results'; body.scrollTop = 0" [attr.aria-current]="tab === 'results' ? 'page' : null">Results</button>
     <button type="button" (click)="tab = 'links'; body.scrollTop = 0" [attr.aria-current]="tab === 'links' ? 'page' : null">Links</button>
     <button type="button" (click)="tab = 'posts'; body.scrollTop = 0" [attr.aria-current]="tab === 'posts' ? 'page' : null">Posts</button>
     <button type="button" (click)="tab = 'feedback'; body.scrollTop = 0" [attr.aria-current]="tab === 'feedback' ? 'page' : null">Feedback</button>
@@ -15,6 +16,8 @@
 <div #body class="body">
   @if (tab === 'overview') {
     <app-overview [posts]="posts" />
+  } @else if (tab === 'results') {
+    <app-results />
   } @else if (tab === 'links') {
     <app-links />
   } @else if (tab === 'feedback') {
