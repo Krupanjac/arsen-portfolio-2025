@@ -18,6 +18,8 @@ export async function onRequest({ request, env, next }) {
   '/api/session',
   // counts a visit (visit.js); the totals (stats.js) are not public
   '/api/visit',
+  // anonymous website ratings (rating.js)
+  '/api/rating',
   
   // Make Angular component routes public so users can view the site without auth
   '/',

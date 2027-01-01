@@ -39,13 +39,14 @@ src/app/{home,experience,projects,about,contact}/   one folder per section
 src/app/shared/              appTerminalTyping, appTooltip, markdown and month pipes, app-markdown-body, app-relief
 src/app/dashboard/           the owner's panel: Overview (/api/stats) and Posts (admin-editor)
 src/app/*.service.ts         BlogService (/api/posts), VisitsService (/api/visit), ImagekitService, PlayStateService, AuthService (unused)
+src/app/site-rating/         persistent, localized feedback tab; D1 stores anonymous aggregate ratings only
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules
 src/testing/                 provideTestDeps() for component specs
 public/i18n/{en,sr}.json     all copy; the Serbian is in Latin script
 public/                      robots.txt, sitemap.xml, 404.html, _redirects, resume PDF (all served from the site root)
 functions/_page.js           serves / (index.js), /sr and /en compressed, with no-transform, and with the posts as plain
                              HTML for crawlers
-functions/api/               Pages Functions: login/logout/session, posts CRUD, visit + stats, imagekit-auth, _middleware
+functions/api/               Pages Functions: login/logout/session, posts CRUD, visit + stats, rating, imagekit-auth, _middleware
 migrations/                  D1 schema, applied with wrangler d1 migrations
 scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), render-stage.mjs, models/build.py (Blender),
                              subset-fonts.py, gen.js (makes the bcrypt hash for an admin user)

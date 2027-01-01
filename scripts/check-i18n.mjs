@@ -25,7 +25,7 @@ const BASE_LOCALE = 'en';
 
 // Keys assembled at runtime (e.g. 'HOME.STACK.ITEMS.' + item.key) can't be found by a static scan.
 // Anything under these prefixes is exempt from the unused-key warning.
-const DYNAMIC_PREFIXES = ['HOME.STACK.ITEMS.', 'HOME.STACK.GROUPS.', 'ABOUT.WORK.'];
+const DYNAMIC_PREFIXES = ['HOME.STACK.ITEMS.', 'HOME.STACK.GROUPS.', 'ABOUT.WORK.', 'RATING.RELATIONSHIPS.'];
 
 // A quoted literal shaped like a translation key: 'NAV.START', "TOOLTIP.LINKEDIN", `HELP.TITLE`.
 const KEY_LITERAL = /(['"`])([A-Z][A-Z0-9_]*(?:\.[A-Z0-9_]+)+)\1/g;
