@@ -1,4 +1,4 @@
--- One row per visit, for the Dashboard's Results tab; visit.js deletes rows older than 90 days.
+-- One row per visit, for the Dashboard's Results tab. Rows are kept for good.
 -- key is random and made for one visit: it only joins what is done later to its row, and doesn't
 -- connect two visits of the same person. No address, no name.
 CREATE TABLE IF NOT EXISTS visits (

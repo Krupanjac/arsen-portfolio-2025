@@ -14,7 +14,7 @@
   <div class="all" [class.all--old]="state === 'loading'" [attr.aria-busy]="state === 'loading'">
   <section>
     <h3>The way through the site</h3>
-    <p class="note">Every visit runs from left to right, and a thicker line means more visits. Point at a bar to follow the visits that went through it, or press a visit below to see its own way. Listed since 2 January 2027, for 90 days, the last 300 visits at most.</p>
+    <p class="note">Every visit runs from left to right, and a thicker line means more visits. Point at a bar to follow the visits that went through it, or press a visit below to see its own way. Listed since 2 January 2027; the newest 1,000 of the period are drawn.</p>
     @if (visits === null) { <p class="notice">The visits didn't load.</p> }
     @else if (!visits.length) { <p class="notice">No visits listed in this period yet.</p> }
     @else {
