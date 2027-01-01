@@ -91,12 +91,30 @@ describe('BlogModalComponent', () => {
     expect(current()).toBe(0);
     press('ArrowRight');
     expect(current()).toBe(1);
-    expect(dialog.querySelector<HTMLImageElement>('.frame img')!.src).toBe(POST.images![1]);
     press('ArrowLeft');
     press('ArrowLeft');
     expect(current()).toBe(2);
     press('ArrowRight');
     expect(current()).toBe(0);
+  });
+
+  it('keeps the image on the stage until the next one is ready, then leaves only that one', async () => {
+    open(POST);
+    const stage = () => Array.from(dialog.querySelectorAll<HTMLElement>('.picture'));
+    const step = component.show(1);
+    fixture.detectChanges();
+    expect(stage().map((picture) => getComputedStyle(picture).visibility)).toEqual(['visible', 'hidden']);
+    expect(stage()[1].style.backgroundImage).toBe(''); // no small version in its place
+    await step;
+    fixture.detectChanges();
+    expect(stage().map((picture) => picture.querySelector('img')!.src)).toEqual([POST.images![1]]);
+  });
+
+  it('ends on the last image asked for when the steps come fast', async () => {
+    open(POST);
+    await Promise.all([component.show(1), component.show(2), component.show(1)]);
+    fixture.detectChanges();
+    expect(Array.from(dialog.querySelectorAll<HTMLImageElement>('.frame img'), (img) => img.src)).toEqual([POST.images![1]]);
   });
 
   it('shows a relief and no image controls for a project without images', () => {

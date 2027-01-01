@@ -67,12 +67,50 @@
   position: relative;
   width: min(100cqw, 100cqh * var(--ratio));
   aspect-ratio: var(--ratio);
-  background: var(--color-surface-alt) center / 100% 100% no-repeat;
-  overflow: hidden;
+  background: var(--color-surface-alt);
+  overflow: clip;
   view-transition-name: project-plate;
-  img { display: block; width: 100%; height: 100%; opacity: 0; }
-  img.is-loaded { opacity: 1; transition: opacity 0.2s ease; }
 }
+/* Between two images the stage shows through, and not a plate in the new shape. */
+.frame--turning { background: none; }
+.frame--dissolving { overflow: visible; }
+
+/* Centred, so that in a dissolve the old image can keep its own size (blog-modal.component.ts). */
+.picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  translate: -50% -50%;
+  border-radius: inherit;
+  overflow: clip;
+  background: center / 100% 100% no-repeat;
+  img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.2s ease; }
+  img.is-veiled { opacity: 0; }
+}
+.picture--next { visibility: hidden; }
+
+/* The edge that uncovers the next image. */
+.edge {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-accent-alt);
+  opacity: 0;
+}
+
+/* Runs most of the way and waits there; with reduced motion it is simply there. */
+.waiting {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--color-accent-alt);
+  transform-origin: left;
+  animation: waiting 6s cubic-bezier(0.1, 0.6, 0.2, 1) both;
+}
+@keyframes waiting { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
 
 .tools {
   display: flex;
