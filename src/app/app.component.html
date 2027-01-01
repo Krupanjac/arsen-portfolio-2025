@@ -60,4 +60,7 @@
 
 <!-- Site footer -->
 <app-footer *ngIf="!playState.isPlaying"></app-footer>
-<app-site-rating *ngIf="!playState.isPlaying"></app-site-rating>
+<!-- Questions for the visitor. Loads last, and not on the server. -->
+@if (!playState.isPlaying) {
+  @defer (on idle) { <app-site-rating /> }
+}

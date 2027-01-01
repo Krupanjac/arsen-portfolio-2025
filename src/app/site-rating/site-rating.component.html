@@ -1,85 +1,56 @@
-<aside class="feedback" (mouseenter)="onPointerEnter()" (mouseleave)="onPointerLeave()" (focusin)="onFocusIn()" (focusout)="onFocusOut($event)">
-  <button #trigger type="button" class="feedback__tab" [class.feedback__tab--done]="submitted"
-    (click)="togglePanel()" [attr.aria-expanded]="panelOpen" aria-controls="site-feedback-panel">
-    <svg class="feedback__mark" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M2 7c4.7 0 4.7 10 9.4 10S16.1 7 22 7M2 12c3 0 4-5 7-5m6 10c3 0 4-5 7-5M2 17c3 0 4-5 7-5m6 0c3 0 4 5 7 5" />
-    </svg>
-    <span>{{ (submitted ? 'RATING.TAB_DONE' : 'RATING.PROMPT') | translate }}</span>
-  </button>
+@if (state !== 'done') {
+  @if (open) {
+    <section id="feedback" class="chat" role="dialog" aria-labelledby="feedback-title" (keydown.escape)="toggle()">
+      <header>
+        <h2 id="feedback-title">{{ 'RATING.TITLE' | translate }}</h2>
+        <span class="count" aria-hidden="true">{{ answers.length + 1 }}/{{ questions.length }}</span>
+        <button type="button" class="close" (click)="toggle()" [attr.aria-label]="'RATING.CLOSE' | translate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
 
-  @if (panelOpen) {
-    <section id="site-feedback-panel" class="feedback__panel" role="dialog" aria-labelledby="feedback-title" (keydown.escape)="closePanel()">
-      <div class="feedback__head">
-        <div>
-          <p class="feedback__eyebrow">{{ 'RATING.EYEBROW' | translate }}</p>
-          <h2 id="feedback-title" class="feedback__title">{{ 'RATING.TITLE' | translate }}</h2>
-        </div>
-        <button type="button" class="feedback__close" (click)="closePanel()" [attr.aria-label]="'RATING.DISMISS' | translate">×</button>
+      <div class="log" aria-live="polite">
+        @for (answer of answers; track $index) {
+          <p class="ask">{{ questions[$index].text | translate }}</p>
+          <button type="button" class="reply" (click)="retake($index)">
+            {{ questions[$index].key === 'relationship' ? (('RATING.RELATIONSHIPS.' + answer) | translate) : answer + ' / 5' }}<span class="sr-only">, {{ 'RATING.CHANGE' | translate }}</span>
+          </button>
+        }
+        <p class="ask">{{ current.text | translate }}</p>
       </div>
 
-      @if (submitted) {
-        <p class="feedback__success" role="status">{{ 'RATING.THANKS' | translate }}</p>
-        <p class="feedback__privacy">{{ 'RATING.PRIVACY' | translate }}</p>
-      } @else {
-        <p class="feedback__privacy">{{ 'RATING.INTRO' | translate }}</p>
-        <div class="feedback__progress" role="progressbar" [attr.aria-label]="'RATING.STAR_GROUP' | translate: { current: step + 1, total: steps.length }"
-          [attr.aria-valuenow]="step + 1" [attr.aria-valuemin]="1" [attr.aria-valuemax]="steps.length">
-          <span [style.width.%]="((step + 1) / steps.length) * 100"></span>
-        </div>
-        <p class="feedback__step">{{ 'RATING.STEP' | translate: { current: step + 1, total: steps.length } }}</p>
-
-        @if (step === 0) {
-          <div class="feedback__question">
-            <div class="feedback__question-head"><label for="feedback-overall">{{ 'RATING.OVERALL' | translate }}</label><output>{{ overall || '—' }}</output></div>
-            <input id="feedback-overall" type="range" min="1" max="5" step="1" [value]="overall || 3"
-              [attr.aria-valuetext]="overall ? ('RATING.STAR' | translate: { value: overall }) : ('RATING.CHOOSE_SCALE' | translate)"
-              (input)="setRating('overall', $event)" />
-            <div class="feedback__ends"><span>{{ 'RATING.OVERALL_LOW' | translate }}</span><span>{{ 'RATING.OVERALL_HIGH' | translate }}</span></div>
-          </div>
-          <div class="feedback__actions">
-            <button type="button" class="feedback__text-button" (click)="closePanel()">{{ 'RATING.LATER' | translate }}</button>
-            <button type="button" class="feedback__primary" [disabled]="overall === 0" (click)="next()">{{ 'RATING.NEXT' | translate }}</button>
-          </div>
-        } @else if (step === 1) {
-          <p class="feedback__optional">{{ 'RATING.DETAILS_OPTIONAL' | translate }}</p>
-          <div class="feedback__question">
-            <div class="feedback__question-head"><label for="feedback-design">{{ 'RATING.DESIGN' | translate }}</label><output>{{ design ?? '—' }}</output></div>
-            <input id="feedback-design" type="range" min="1" max="5" step="1" [value]="design ?? 3"
-              [attr.aria-valuetext]="design ? ('RATING.STAR' | translate: { value: design }) : ('RATING.CHOOSE_SCALE' | translate)"
-              (input)="setRating('design', $event)" />
-            <div class="feedback__ends"><span>{{ 'RATING.DESIGN_LOW' | translate }}</span><span>{{ 'RATING.DESIGN_HIGH' | translate }}</span></div>
-          </div>
-          <div class="feedback__question">
-            <div class="feedback__question-head"><label for="feedback-performance">{{ 'RATING.PERFORMANCE' | translate }}</label><output>{{ performance ?? '—' }}</output></div>
-            <input id="feedback-performance" type="range" min="1" max="5" step="1" [value]="performance ?? 3"
-              [attr.aria-valuetext]="performance ? ('RATING.STAR' | translate: { value: performance }) : ('RATING.CHOOSE_SCALE' | translate)"
-              (input)="setRating('performance', $event)" />
-            <div class="feedback__ends"><span>{{ 'RATING.PERFORMANCE_LOW' | translate }}</span><span>{{ 'RATING.PERFORMANCE_HIGH' | translate }}</span></div>
-          </div>
-          <div class="feedback__actions">
-            <button type="button" class="feedback__text-button" (click)="back()">{{ 'RATING.BACK' | translate }}</button>
-            <button type="button" class="feedback__primary" (click)="next()">{{ 'RATING.NEXT' | translate }}</button>
-          </div>
-        } @else {
-          <fieldset class="feedback__identity">
-            <legend>{{ 'RATING.RELATIONSHIP' | translate }}</legend>
-            @for (choice of relationships; track choice) {
-              <label class="feedback__choice">
-                <input type="radio" name="feedback-relationship" [value]="choice" [checked]="relationship === choice"
-                  (change)="relationship = choice" />
-                <span>{{ ('RATING.RELATIONSHIPS.' + choice) | translate }}</span>
-              </label>
+      @switch (current.key) {
+        @case ('relationship') {
+          <div class="answers chips" role="group" [attr.aria-label]="current.text | translate">
+            @for (who of relationships; track who) {
+              <button type="button" (click)="answer(who)">{{ ('RATING.RELATIONSHIPS.' + who) | translate }}</button>
             }
-          </fieldset>
-          @if (failed) { <p class="feedback__error" role="alert">{{ 'RATING.ERROR' | translate }}</p> }
-          <div class="feedback__actions">
-            <button type="button" class="feedback__text-button" (click)="back()">{{ 'RATING.BACK' | translate }}</button>
-            <button type="button" class="feedback__primary" [disabled]="submitting" (click)="submit()">
-              {{ (submitting ? 'RATING.SENDING' : 'RATING.SEND') | translate }}
-            </button>
           </div>
+        }
+        @case ('note') {
+          <form (ngSubmit)="send()">
+            <textarea name="note" rows="2" maxlength="1000" [(ngModel)]="note" [placeholder]="'RATING.NOTE_HINT' | translate" [attr.aria-label]="'RATING.NOTE_HINT' | translate"></textarea>
+            <div class="last">
+              <input name="name" maxlength="60" autocomplete="name" [(ngModel)]="name" [placeholder]="'RATING.NAME' | translate" [attr.aria-label]="'RATING.NAME' | translate" />
+              <button type="submit" class="send" [disabled]="state === 'sending'">{{ 'RATING.SEND' | translate }}</button>
+            </div>
+            @if (state === 'failed') { <p class="error" role="alert">{{ 'RATING.ERROR' | translate }}</p> }
+            @else { <p class="private">{{ 'RATING.PRIVACY' | translate }}</p> }
+          </form>
+        }
+        @default {
+          <div class="answers ridge" role="group" [attr.aria-label]="current.text | translate">
+            @for (n of scale; track n) {
+              <button type="button" (click)="answer(n)" [attr.aria-label]="'RATING.OF_FIVE' | translate: { value: n }"><i></i>{{ n }}</button>
+            }
+          </div>
+          <p class="ends" aria-hidden="true"><span>{{ current.low! | translate }}</span><span>{{ current.high! | translate }}</span></p>
         }
       }
     </section>
+  } @else {
+    <button type="button" class="opener" (click)="toggle()" aria-haspopup="dialog">
+      <i></i><i></i><i></i><span>{{ 'RATING.OPEN' | translate }}</span>
+    </button>
   }
-</aside>
+}

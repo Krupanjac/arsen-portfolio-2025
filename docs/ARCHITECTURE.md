@@ -83,7 +83,7 @@ Overlays:
 - **Resume modal:** the PDF in an `<iframe>`, plus a download link. Its code loads the first time it opens (`@defer`).
 - **Dashboard modal:** lives inside `NavComponent`; shows login or the Dashboard, both in `@defer` blocks so visitors never download them.
 - **Fullscreen renderer:** a close button shown only in that mode.
-- **Website feedback:** `SiteRatingComponent` keeps a small tab at the lower right. Hover, keyboard focus or activation opens a three-step survey: overall experience, visual clarity and perceived speed, then an optional relationship category. It can be submitted once per browser profile; D1 stores aggregate counts by answer, with no visitor identifier.
+- **Feedback:** `SiteRatingComponent`, in a `@defer` block, is a message bubble in the lower right corner that opens a short chat: three scores from 1 to 5, how the visitor knows Arsen, and an optional note and name. One tap answers a question; a tap on an answer takes it back. After sending it is gone (`localStorage.feedback`).
 
 **Fullscreen renderer.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving the renderer. Controls, handled in `hero-render.component.ts`:
 
@@ -265,7 +265,8 @@ File-based routing: `functions/api/<name>.js` handles `/api/<name>`. `_middlewar
 | `GET /api/posts`, `GET /api/posts?id=` | public | Lists posts (`ORDER BY created_at DESC`) or returns one. `tags` and `images` are parsed from JSON |
 | `POST`, `PUT`, `DELETE /api/posts` | JWT | Create; update (by `id` in the body); delete (by `?id=`) |
 | `POST /api/visit` | public | Adds to the daily totals in `stats` and always answers 204. Ignores bots, other origins, branch previews and the signed-in owner |
-| `POST /api/rating` | public | Adds a valid overall 1–5 rating and optional design, performance and relationship answers to aggregate counts. Accepts the production site and local development origins; stores no visitor identifier |
+| `POST /api/rating` | public | Saves one person's answers as a row in `feedback`. Takes the site and localhost only, and at most 200 a day |
+| `GET /api/rating` | JWT | The last 500 answers, for the Dashboard's Feedback tab |
 | `GET /api/stats?days=` | JWT | The totals of the last 7, 30, 90 or 365 days, and of as many days before them |
 | `POST /api/imagekit-auth` | JWT | Returns `{ token, signature, expire }` (HMAC-SHA1 with `IMAGEKIT_PRIVATE_KEY`) for a direct browser upload |
 | `GET /api/admin` | JWT | Sample protected endpoint; the UI doesn't use it |
@@ -306,7 +307,7 @@ sequenceDiagram
 
 ## Data model
 
-Four tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id. `unique/<kind>` rows do the same for everything else, with the days in front of the name (`unique/action`, `012/github`); `unique/any` is any project or any click. `website_ratings` (`migrations/0004_create_website_ratings.sql`) holds aggregate counts for overall ratings. `website_feedback` (`migrations/0005_create_website_feedback.sql`) holds aggregate counts by aspect and answer. Neither table identifies visitors. The browser stores a completion flag in local storage to avoid asking the same browser profile twice.
+Three tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id. `unique/<kind>` rows do the same for everything else, with the days in front of the name (`unique/action`, `012/github`); `unique/any` is any project or any click. `feedback` (`migrations/0004_create_feedback.sql`) holds one row per person who answered the questions on the site: three scores, how they know Arsen, language, time, and a name and a note if they left them.
 
 `posts` is defined in `migrations/0001_create_posts.sql`. The same DDL is also copied into `functions/db/init_posts.sql` and inlined in `posts.js` (`initializeDatabase`, which runs on every request).
 

@@ -96,9 +96,9 @@ npm run dev:full        # in Wonder, the Preview's run profile does this
 - **D1 schema changes.**
   1. Add `migrations/000N_<name>.sql`.
   2. Apply it locally with `--local` and test.
-  3. **The owner** applies it to production with `npx wrangler d1 migrations apply portfolio --remote`, before merging code that depends on it. Agents never run `--remote` commands.
+  3. **The owner** applies it to production with `npx wrangler d1 migrations apply portfolio --remote`, before merging code that depends on it.
 
-Website feedback uses migrations `0004_create_website_ratings.sql` and `0005_create_website_feedback.sql`. Apply pending migrations locally with `npx wrangler d1 migrations apply portfolio --local`; the owner must apply them to production before the feature is merged.
+  Agents never run `--remote` commands.
 
 ## Secrets and accounts (owner tasks)
 

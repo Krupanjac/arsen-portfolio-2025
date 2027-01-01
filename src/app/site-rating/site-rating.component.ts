@@ -1,119 +1,88 @@
-import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, PLATFORM_ID, ViewChild, afterNextRender, inject } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { Component, ElementRef, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
-type Aspect = 'overall' | 'design' | 'performance';
-type Relationship = 'recruiter' | 'friend' | 'colleague' | 'online' | 'other' | 'prefer_not';
+const STORAGE_KEY = 'feedback';
 
+type Scale = 'rating' | 'design' | 'performance';
+interface Question { key: Scale | 'relationship' | 'note'; text: string; low?: string; high?: string }
+
+/**
+ * A few questions about the site, asked like a chat: one tap answers one and brings the next, and a
+ * tap on an answer takes it back. Once sent, it is gone for good on this device. It lives in a
+ * @defer block, so it only ever runs in the browser.
+ */
 @Component({
   selector: 'app-site-rating',
-  standalone: true,
-  imports: [TranslateModule],
+  imports: [FormsModule, TranslateModule],
   templateUrl: './site-rating.component.html',
   styleUrl: './site-rating.component.scss',
 })
 export class SiteRatingComponent {
-  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly http = inject(HttpClient);
-  private hovering = false;
-  private pinned = false;
-  private suppressFocusOpen = false;
+  private readonly translate = inject(TranslateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  @ViewChild('trigger') private trigger?: ElementRef<HTMLButtonElement>;
+  readonly scale = [1, 2, 3, 4, 5];
+  readonly relationships = ['recruiter', 'friend', 'colleague', 'online', 'other', 'prefer_not'];
+  readonly questions: readonly Question[] = [
+    { key: 'rating', text: 'RATING.OVERALL', low: 'RATING.OVERALL_LOW', high: 'RATING.OVERALL_HIGH' },
+    { key: 'design', text: 'RATING.DESIGN', low: 'RATING.DESIGN_LOW', high: 'RATING.DESIGN_HIGH' },
+    { key: 'performance', text: 'RATING.PERFORMANCE', low: 'RATING.PERFORMANCE_LOW', high: 'RATING.PERFORMANCE_HIGH' },
+    { key: 'relationship', text: 'RATING.RELATIONSHIP' },
+    { key: 'note', text: 'RATING.NOTE' },
+  ];
 
-  readonly steps = [0, 1, 2];
-  readonly relationships: Relationship[] = ['recruiter', 'friend', 'colleague', 'online', 'other', 'prefer_not'];
   open = false;
-  step = 0;
-  overall = 0;
-  design: number | null = null;
-  performance: number | null = null;
-  relationship: Relationship | null = null;
-  submitting = false;
-  submitted = false;
-  failed = false;
+  answers: Array<number | string> = [];
+  note = '';
+  name = '';
+  state: 'asking' | 'sending' | 'failed' | 'done' = SiteRatingComponent.answered() ? 'done' : 'asking';
 
-  constructor() {
-    afterNextRender(() => {
-      if (!this.browser) return;
-      try {
-        this.submitted = localStorage.getItem('site-feedback-v2') === 'complete'
-          || localStorage.getItem('site-rating-v1') === 'rated';
-      } catch {}
-    });
+  get current(): Question { return this.questions[this.answers.length]; }
+
+  toggle() {
+    this.open = !this.open;
+    this.focus(this.open ? '.answers button, textarea' : '.opener');
   }
 
-  get panelOpen() { return this.open || this.hovering || this.pinned; }
-
-  onPointerEnter() { this.hovering = true; }
-
-  onFocusIn() {
-    if (this.suppressFocusOpen) {
-      this.suppressFocusOpen = false;
-      return;
-    }
-    this.hovering = true;
+  answer(value: number | string) {
+    this.answers.push(value);
+    this.focus('.answers button, textarea');
   }
 
-  onPointerLeave() {
-    this.hovering = false;
-    if (!this.pinned) this.open = false;
+  /** Back to a question; the ones after it are asked again. */
+  retake(index: number) {
+    this.answers.length = index;
+    this.state = 'asking';
+    this.focus('.answers button');
   }
 
-  onFocusOut(event: FocusEvent) {
-    if (event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget)) return;
-    this.hovering = false;
-    if (!this.pinned) this.open = false;
-  }
-
-  togglePanel() {
-    this.pinned = !this.pinned;
-    this.open = this.pinned;
-  }
-
-  closePanel() {
-    this.pinned = false;
-    this.hovering = false;
-    this.open = false;
-    this.suppressFocusOpen = true;
-    this.trigger?.nativeElement.focus();
-  }
-
-  setRating(aspect: Aspect, event: Event) {
-    const value = Number((event.target as HTMLInputElement).value);
-    if (aspect === 'overall') this.overall = value;
-    if (aspect === 'design') this.design = value;
-    if (aspect === 'performance') this.performance = value;
-    this.failed = false;
-  }
-
-  next() {
-    if (this.step === 0 && this.overall === 0) return;
-    this.step = Math.min(2, this.step + 1);
-  }
-
-  back() { this.step = Math.max(0, this.step - 1); }
-
-  submit() {
-    if (!this.browser || this.overall < 1 || this.submitting || this.submitted) return;
-    this.submitting = true;
-    this.failed = false;
-    this.http.post<void>('/api/rating', {
-      rating: this.overall,
-      design: this.design,
-      performance: this.performance,
-      relationship: this.relationship,
-    }).subscribe({
+  send() {
+    if (this.state === 'sending') return;
+    this.state = 'sending';
+    const [rating, design, performance, relationship] = this.answers;
+    const lang = this.translate.getCurrentLang();
+    this.http.post('/api/rating', { rating, design, performance, relationship, note: this.note, name: this.name, lang }).subscribe({
       next: () => {
-        try { localStorage.setItem('site-feedback-v2', 'complete'); } catch {}
-        this.submitted = true;
-        this.submitting = false;
+        try { localStorage.setItem(STORAGE_KEY, 'sent'); } catch {}
+        this.state = 'done';
       },
-      error: () => {
-        this.failed = true;
-        this.submitting = false;
-      },
+      error: () => { this.state = 'failed'; },
     });
+  }
+
+  /** After the next render: the control that was pressed may be gone by then. */
+  private focus(selector: string) {
+    setTimeout(() => {
+      const log = this.host.nativeElement.querySelector('.log');
+      log?.scrollTo({ top: log.scrollHeight });
+      this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    });
+  }
+
+  private static answered(): boolean {
+    try { return localStorage.getItem(STORAGE_KEY) === 'sent'; } catch { return false; }
   }
 }
