@@ -42,8 +42,8 @@ src/app/*.service.ts         BlogService (/api/posts), VisitsService (/api/visit
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules
 src/testing/                 provideTestDeps() for component specs
 public/i18n/{en,sr}.json     all copy; the Serbian is in Latin script
-public/                      robots.txt, sitemap.xml, _redirects, resume PDF (all served from the site root)
-functions/index.js           serves / compressed and with no-transform
+public/                      robots.txt, sitemap.xml, 404.html, _redirects, resume PDF (all served from the site root)
+functions/index.js           serves / compressed, with no-transform, and with the posts as plain HTML for crawlers
 functions/api/               Pages Functions: login/logout/session, posts CRUD, visit + stats, imagekit-auth, _middleware
 migrations/                  D1 schema, applied with wrangler d1 migrations
 scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), render-stage.mjs, models/build.py (Blender),
