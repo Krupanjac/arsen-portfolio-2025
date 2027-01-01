@@ -273,7 +273,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Fix:** after BUG-2, prerender only real pages and add a canonical URL.
 
 **SEO-3: Metadata.** Med · S · ✅
-- `public/share.jpg` (1200×630) is the terrain with the name over it. `og:*`, `twitter:image` and the canonical link are absolute.
+- `public/share.jpg` (1200×630) is the terrain with the name over it, made by `npm run render:stage`. `og:*`, `twitter:image` and the canonical link are absolute.
 - JSON-LD `Person` data is in `src/index.html`.
 - The sitemap has no `lastmod`: a date nobody updates is worse than none.
 
@@ -283,7 +283,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### Performance
 
-**PERF-1: Initial bundle size.** High · M · partly ✅ in PR #8: 793 kB to 687 kB. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
+**PERF-1: Initial bundle size.** High · M · partly ✅: 793 kB to 687 kB in PR #8, and to 617 kB with the terrain flight, which loads the scene on demand. The Dashboard, both viewers, forms, the markdown renderer and the ImageKit SDK load on demand. What's left is the framework (router 72 kB, animations 63 kB) and the tech wheel's icons
 - **Evidence:**
   - The initial bundle is 733 kB raw against a 500 kB budget.
   - `AppComponent` imports every section eagerly.
@@ -327,7 +327,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### Accessibility
 
-**A11Y-1: Reduced motion.** High · M · renderer, HUD, hero and nav ✅ in PR #8, and the renderer has a play/pause control (R8-10); the typing effect, footer scroll and `@angular/animations` still ignore it
+**A11Y-1: Reduced motion.** High · M · renderer, HUD, hero and nav ✅ in PR #8, and the renderer holds a still frame (its play/pause control is gone, see A11Y-6); the typing effect, footer scroll and `@angular/animations` still ignore it
 - **Evidence:** on `master`, only `experience.component.scss` checks `prefers-reduced-motion`. The canvas, glitch, typing, wheel physics and scroll animations all ignore it. PR #8 adds a global CSS rule, but its renderer logic is inverted (R8-4).
 - **Fix:** one `MotionService` (a signal over `matchMedia`) consumed by every animated piece.
 
@@ -354,6 +354,11 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 **A11Y-5: Headings.** Low · S
 - ✅ Every section has an `<h2>`, with years and entries as `<h3>` and `<h4>` under it.
 - **Still open:** one `<h1>` for the name (check the hero).
+
+**A11Y-6: No way to pause the hero.** Med · S · owner decision
+- **Evidence:** the terrain moves by itself for as long as the hero is on screen. WCAG 2.2.2 asks for a way to pause that. The play/pause button (R8-10) was removed together with the frame HUD at the owner's request.
+- **Today:** the scene is a still picture under `prefers-reduced-motion`, and pauses while the window is out of focus.
+- **Fix, if wanted:** a small toggle in the navbar or the footer that sets `MotionPreference`, which still stores the choice.
 
 ### Developer experience
 

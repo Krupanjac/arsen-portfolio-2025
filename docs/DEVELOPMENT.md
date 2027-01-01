@@ -48,16 +48,18 @@ Common failures:
 | The build fails while "Prerendering", with `window`/`document`/`localStorage is not defined` | Guard the code with `isPlatformBrowser(this.platformId)`, or move it to `ngAfterViewInit` behind the guard |
 | `check:i18n` says `sr: missing X` | Add the key to `public/i18n/sr.json` in the same place as in `en.json` |
 | `check:i18n` says `src/... references X, which en.json does not define` | Add the key to both catalogs, or fix the typo |
-| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: 687 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
+| "bundle initial exceeded maximum budget" **warning** | Expected until ROADMAP PERF-1: about 617 kB against 500 kB. Only an **error** (over 1 MB) fails the build |
 
 Claude Code also runs the i18n check after every file edit (`.claude/hooks/post-edit.mjs`) and reports failures back to the agent right away.
 
 ### Shader tools
 
-The shader check, renderer and bench need no running app. They compile the app's own shader strings the way `ShaderSurface` does, in headless Chrome.
+The shader check, renderers and bench need no running app. They use the app's own shaders and classes, in headless Chrome.
 
-- `npm run render:stage` re-renders `public/stage/`, the stills the hero shows until WebGL is up. Run it after changing the terrain shader, the palette or the camera's start.
-- `npm run render:shaders -- --theme both --quality 1 --time 40` writes one frame per shader to `tmp/shader-renders/`. Colours come from the `--gfx-*` tokens through `readPalette()`, the same path the site uses. Other flags: `--size 1280x720`, `--uniform uMouse=0.4,-0.2`, `--only hero-terrain`.
+- `npm run check:shaders` compiles every `*.frag.ts` and all the programs of the terrain. `-- --only hero-terrain` checks just those.
+- `npm run render:stage` re-renders the stills the hero shows until WebGL is up (`public/stage/`) and `public/share.jpg`. Run it after changing anything the first view shows. It needs a real GPU; `-- --out tmp/stage` writes somewhere else, to look first.
+- `scripts/models/build.py` rebuilds the terrain's models in Blender ([how](ARCHITECTURE.md#the-terrain)).
+- `npm run render:shaders -- --theme both --quality 1 --time 40` writes one frame per `*.frag.ts` to `tmp/shader-renders/`. Colours come from the `--gfx-*` tokens through `readPalette()`, the same path the site uses. Other flags: `--size 1280x720`, `--uniform uMouse=0.4,-0.2`, `--only contour-field`.
 - `npm run bench:shaders -- --shaders <copy of an older shaders/> --shaders src/app/gfx/shaders` alternates frames between versions and reports median/p90 and the % change. SwiftShader runs on the CPU, so only compare versions with each other. Bench a few `--time` values: the cost depends on what the camera sees.
 - Limits: SwiftShader won't show driver-specific bugs, and it only exercises the low cost path you ask for. Check real-GPU behaviour in the Preview.
 
@@ -139,5 +141,6 @@ To make a strong secret: `node -e "console.log(require('crypto').randomBytes(48)
 - **The whole file shows as changed on Windows:** the repo stores LF and `core.autocrlf` checks files out as CRLF. Keep each file's existing endings (ROADMAP DX-5 adds `.gitattributes`).
 - **`npm ci` warns about `inflight`, `glob` or `rimraf`:** these come from Karma's dependency tree and are harmless.
 - **Projects or Experience are empty locally:** expected without the API; see [What works without the API](#what-works-without-the-api).
-- **The hero renderer is frozen and the HUD reads "paused · reduced motion":** the system asks for reduced motion. On Windows that's "Animation effects" turned off. Press ▶ in the HUD (remembered on that device), or turn the setting back on.
+- **The hero is a still picture:** the system asks for reduced motion. On Windows that's "Animation effects" turned off (Settings › Accessibility › Visual effects). Turn it back on, or run `localStorage.motion = 'on'` in the console and reload.
+- **The hero stops moving when you click into another window:** it pauses out of focus, on purpose. DevTools counts as another window.
 - **The Preview is stuck on a bare "Error" page:** the dev server answered 500 while it was rebuilding. This happened once while `npm run verify` was building alongside it. That page has no live-reload client, so it never recovers on its own: restart the Preview.
