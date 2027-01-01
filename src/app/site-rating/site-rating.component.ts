@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 const STORAGE_KEY = 'feedback';
+/** Reading time below the hero before the chat opens by itself. */
+const OPENS_AFTER_MS = 20_000;
 
 type Scale = 'rating' | 'design' | 'performance';
 interface Question { key: Scale | 'relationship' | 'note'; text: string; low?: string; high?: string }
@@ -45,12 +47,23 @@ export class SiteRatingComponent {
   constructor() {
     if (this.state === 'done') return;
     const zone = inject(NgZone);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    // Once per device, without taking the focus, and never over something the visitor has open.
+    // On a phone it would cover what they are reading: there the bubble waits for a tap.
+    const offer = () => {
+      if (this.opened() || innerWidth < 768) return clearInterval(timer);
+      if (!this.pastHero || document.hidden || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+      zone.run(() => { this.open = true; });
+      this.remember('opened');
+    };
     const look = () => {
       const past = (document.getElementById('home')?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 2;
-      if (past !== this.pastHero) zone.run(() => { this.pastHero = past; });
+      if (past === this.pastHero) return;
+      zone.run(() => { this.pastHero = past; });
+      if (past && !timer && !this.opened()) timer = setInterval(offer, OPENS_AFTER_MS);
     };
     zone.runOutsideAngular(() => window.addEventListener('scroll', look, { passive: true }));
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('scroll', look));
+    inject(DestroyRef).onDestroy(() => { window.removeEventListener('scroll', look); clearInterval(timer); });
     look();
   }
 
@@ -58,6 +71,7 @@ export class SiteRatingComponent {
 
   toggle() {
     this.open = !this.open;
+    this.remember('opened');
     this.focus(this.open ? '.answers button, textarea' : '.opener');
   }
 
@@ -79,7 +93,7 @@ export class SiteRatingComponent {
     const lang = this.translate.getCurrentLang();
     this.http.post('/api/rating', { rating, design, performance, relationship, note: this.note, name: this.name, lang }).subscribe({
       next: () => {
-        try { localStorage.setItem(STORAGE_KEY, 'sent'); } catch {}
+        this.remember('sent');
         this.state = 'done';
       },
       error: () => { this.state = 'failed'; },
@@ -91,6 +105,14 @@ export class SiteRatingComponent {
     setTimeout(() => {
       this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     });
+  }
+
+  private opened(): boolean {
+    try { return localStorage.getItem(STORAGE_KEY) !== null; } catch { return true; }
+  }
+
+  private remember(what: 'opened' | 'sent') {
+    try { localStorage.setItem(STORAGE_KEY, what); } catch {}
   }
 
   private static answered(): boolean {

@@ -24,6 +24,10 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   animation: pop 0.45s cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
   transition: border-color 0.18s, transform 0.18s;
   i { width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: var(--color-accent-alt); }
+  // Somebody is typing.
+  i { animation: typing 1.4s ease-in-out infinite; }
+  i:nth-of-type(2) { animation-delay: 0.16s; }
+  i:nth-of-type(3) { animation-delay: 0.32s; }
   span { margin-left: 0.375rem; }
   &:hover { border-color: var(--color-accent-alt); transform: translateY(-2px); }
 }
@@ -72,6 +76,7 @@ textarea { display: block; resize: none; }
 .private, .error { margin: 0.5rem 0 0; font-size: var(--text-label); color: var(--color-text-muted); }
 .error { font-weight: 600; color: var(--color-text); }
 
+@keyframes typing { 0%, 60%, 100% { opacity: 0.45; transform: none; } 30% { opacity: 1; transform: translateY(-0.3125rem); } }
 // Grows out of its tail.
 @keyframes pop { from { opacity: 0; transform: translateY(1.5rem) scale(0.6); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(0.375rem); } }
@@ -81,4 +86,4 @@ textarea { display: block; resize: none; }
   // 16 px keeps iOS from zooming into the field.
   textarea, input { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .chat, .ask { animation: none; } .opener { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .chat, .ask, .opener i { animation: none; } .opener { animation: none; transition: none; } }

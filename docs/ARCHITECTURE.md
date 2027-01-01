@@ -83,7 +83,7 @@ Overlays:
 - **Resume modal:** the PDF in an `<iframe>`, plus a download link. Its code loads the first time it opens (`@defer`).
 - **Dashboard modal:** lives inside `NavComponent`; shows login or the Dashboard, both in `@defer` blocks so visitors never download them.
 - **Fullscreen renderer:** a close button shown only in that mode.
-- **Feedback:** `SiteRatingComponent`, in a `@defer` block, is a message bubble in the lower right corner that opens a short chat: three scores from 1 to 5, how the visitor knows Arsen, and an optional note and name. One tap answers a question. The bubble shows up once the first section reaches the middle of the window. After sending it is gone (`localStorage.feedback`).
+- **Feedback:** `SiteRatingComponent`, in a `@defer` block, is a message bubble in the lower right corner that opens a short chat: three scores from 1 to 5, how the visitor knows Arsen, and an optional note and name. One tap answers a question. The bubble shows up once the first section reaches the middle of the window, and on wider screens the chat opens by itself after 20 s there, once per device. After sending it is gone (`localStorage.feedback`).
 
 **Fullscreen renderer.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving the renderer. Controls, handled in `hero-render.component.ts`:
 
