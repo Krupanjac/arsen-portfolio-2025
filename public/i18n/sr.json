@@ -206,34 +206,34 @@
     "GITHUB": "GitHub"
   },
   "RATING": {
-    "OPEN": "Kako ti se čini?",
-    "TITLE": "Oceni sajt",
+    "OPEN": "Ej, imaš sekund?",
+    "TITLE": "Pet brzih pitanja",
     "CLOSE": "Zatvori",
     "BACK": "Prethodno pitanje",
     "OF_FIVE": "{{value}} od 5",
-    "OVERALL": "Zdravo! Kako ti se sviđa sajt?",
+    "OVERALL": "Kako ti se sviđa sajt?",
     "OVERALL_LOW": "Slabo",
     "OVERALL_HIGH": "Mnogo",
     "DESIGN": "Da li se lako snalaziš?",
     "DESIGN_LOW": "Teško",
     "DESIGN_HIGH": "Lako",
-    "PERFORMANCE": "Koliko ti brzo radi?",
+    "PERFORMANCE": "Radi li ti brzo?",
     "PERFORMANCE_LOW": "Sporo",
     "PERFORMANCE_HIGH": "Brzo",
-    "RELATIONSHIP": "Odakle se znamo?",
+    "RELATIONSHIP": "A odakle se znamo?",
     "RELATIONSHIPS": {
       "recruiter": "Zapošljavam",
-      "friend": "Porodica ili prijatelji",
+      "friend": "Porodica, prijatelji",
       "colleague": "Radili smo zajedno",
       "online": "Preko interneta",
       "other": "Nešto drugo",
       "prefer_not": "Ne bih da kažem"
     },
-    "NOTE": "Šta bi trebalo da promenim? Možeš i da ostaviš prazno.",
+    "NOTE": "Šta bi bilo bolje drugačije? Ako ništa, preskoči.",
     "NOTE_HINT": "Tvoja poruka",
     "NAME": "Ime (nije obavezno)",
     "SEND": "Pošalji",
     "PRIVACY": "Ovo čitam samo ja.",
-    "ERROR": "Nije poslato. Pokušaj ponovo."
+    "ERROR": "Nije otišlo. Probaj opet?"
   }
 }

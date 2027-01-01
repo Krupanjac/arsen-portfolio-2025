@@ -39,8 +39,13 @@
         }
         @default {
           <div class="answers ridge" role="group" [attr.aria-label]="current.text | translate">
+            <svg viewBox="0 0 280 72" preserveAspectRatio="none" aria-hidden="true">
+              <path [attr.d]="ridge" />
+              <g class="lit"><path [attr.d]="ridge" /><path class="snow" [attr.d]="snow" /></g>
+              <path class="shade" [attr.d]="shade" />
+            </svg>
             @for (n of scale; track n) {
-              <button type="button" (click)="answer(n)" [attr.aria-label]="'RATING.OF_FIVE' | translate: { value: n }"><i></i>{{ n }}</button>
+              <button type="button" (click)="answer(n)" [attr.aria-label]="'RATING.OF_FIVE' | translate: { value: n }">{{ n }}</button>
             }
           </div>
           <p class="ends" aria-hidden="true"><span>{{ current.low! | translate }}</span><span>{{ current.high! | translate }}</span></p>

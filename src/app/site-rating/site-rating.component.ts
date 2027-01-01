@@ -27,6 +27,10 @@ export class SiteRatingComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly scale = [1, 2, 3, 4, 5];
+  // Five peaks of one ridge, each over its number: the land, its sides away from the light, the snow.
+  readonly ridge = 'M0 72V66L13 62L18 60L28 55L37 58L44 58L56 62L69 56L74 54L84 45L93 50L100 51L112 57L125 48L130 46L140 34L149 41L156 42L168 51L181 40L186 36L196 21L205 30L212 32L224 43L237 29L242 24L252 5L261 22L268 26L280 46V72Z';
+  readonly shade = 'M28 55L37 58L44 58L56 62V72H36L31 67L35 63ZM84 45L93 50L100 51L112 57V72H92L87 64L91 57ZM140 34L149 41L156 42L168 51V72H148L143 61L147 51ZM196 21L205 30L212 32L224 43V72H204L199 57L203 44ZM252 5L261 22L268 26L280 46V72H260L255 52L259 35Z';
+  readonly snow = 'M140 34L135 41L137 39L140 43L143 39L145 41ZM196 21L189 31L193 28L196 33L199 28L203 31ZM252 5L243 18L249 14L252 20L255 14L261 18Z';
   readonly relationships = ['recruiter', 'friend', 'colleague', 'online', 'other', 'prefer_not'];
   readonly questions: readonly Question[] = [
     { key: 'rating', text: 'RATING.OVERALL', low: 'RATING.OVERALL_LOW', high: 'RATING.OVERALL_HIGH' },

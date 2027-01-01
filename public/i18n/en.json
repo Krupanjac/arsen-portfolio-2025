@@ -206,34 +206,34 @@
     "GITHUB": "GitHub"
   },
   "RATING": {
-    "OPEN": "What do you think?",
-    "TITLE": "Rate the site",
+    "OPEN": "Hey, got a sec?",
+    "TITLE": "Five quick ones",
     "CLOSE": "Close",
     "BACK": "Previous question",
     "OF_FIVE": "{{value}} out of 5",
-    "OVERALL": "Hi! How do you like the site?",
+    "OVERALL": "So, how do you like the site?",
     "OVERALL_LOW": "Not much",
     "OVERALL_HIGH": "A lot",
-    "DESIGN": "Is it easy to find your way around?",
+    "DESIGN": "Easy to find your way around?",
     "DESIGN_LOW": "Hard",
     "DESIGN_HIGH": "Easy",
-    "PERFORMANCE": "How fast does it feel?",
+    "PERFORMANCE": "Does it run fast for you?",
     "PERFORMANCE_LOW": "Slow",
     "PERFORMANCE_HIGH": "Fast",
-    "RELATIONSHIP": "How do you know me?",
+    "RELATIONSHIP": "And how do you know me?",
     "RELATIONSHIPS": {
       "recruiter": "I’m hiring",
       "friend": "Friend or family",
-      "colleague": "We worked together",
+      "colleague": "Worked together",
       "online": "Found you online",
       "other": "Something else",
       "prefer_not": "Rather not say"
     },
-    "NOTE": "What would you change? You can leave this empty.",
+    "NOTE": "Anything you’d change? Skip it if not.",
     "NOTE_HINT": "Your message",
     "NAME": "Name (optional)",
     "SEND": "Send",
     "PRIVACY": "Only I can read this.",
-    "ERROR": "That didn’t send. Try again."
+    "ERROR": "Didn’t go through. Try again?"
   }
 }
