@@ -2,8 +2,8 @@ import { getTokenFromRequest } from './_auth.js';
 import { verifyJWT } from './login.js';
 import { day } from './_stats.js';
 
-// Counts what happens on the site as daily totals (table stats), and keeps a row per visit for 90 days
-// (table visits). Nothing says who the visitor is: no cookie, no address, and no id that outlives the visit. Sent by VisitsService with navigator.sendBeacon.
+// Counts what happens on the site as daily totals (table stats), and a row per visit
+// (table visits). Nothing is ever deleted, by the owner's decision. Nothing says who the visitor is: no cookie, no address, and no id that outlives the visit. Sent by VisitsService with navigator.sendBeacon.
 
 const SITES = new Set(['krupanjac.dev', 'www.krupanjac.dev', 'localhost', '127.0.0.1']); // not the previews: they share the database
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|curl|wget|python|axios|okhttp|facebookexternalhit/i;
@@ -17,7 +17,6 @@ const outcomeOf = (kind, name) => kind === 'project' ? 'project'
 const SOURCE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 const SOURCES_A_DAY = 100;
 const VISITS_A_DAY = 500;
-const KEPT_DAYS = 90;
 const KEY = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/; // random, new for every visit
 const YEAR = 366; // a first visit, or the first in longer than any range of the Dashboard
 
@@ -109,7 +108,6 @@ export async function onRequestPost({ request, env }) {
       addOutcome(source, 'visit', sourceAway);
       if (key) {
         single.push(
-          db.prepare('DELETE FROM visits WHERE created_at < ?').bind(now - KEPT_DAYS * 86400),
           db.prepare(`INSERT OR IGNORE INTO visits (key, created_at, source, country, device, lang)
             SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM visits WHERE created_at > ?2 - 86400) < ${VISITS_A_DAY}`)
             .bind(key, now, source, inCountry, about.device, about.lang),
