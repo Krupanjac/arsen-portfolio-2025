@@ -74,6 +74,6 @@ export function postsHtml(posts) {
   if (!projects.length && !jobs.length) return '';
   const section = (title, entries) => (entries.length ? `<section><h2>${title}</h2>${entries.map(article).join('')}</section>` : '');
   const data = JSON.stringify(graph(projects)).replace(/</g, '\\u003c');
-  return `<noscript>${section('Projects', projects)}${section('Work and education', jobs)}</noscript>${
+  return `<noscript><div style="max-width:46rem;margin:0 auto;padding:2rem 1.25rem">${section('Projects', projects)}${section('Work and education', jobs)}</div></noscript>${
     projects.length ? `<script type="application/ld+json">${data}</script>` : ''}`;
 }

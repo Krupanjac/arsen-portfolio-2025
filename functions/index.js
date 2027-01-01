@@ -37,6 +37,8 @@ export async function onRequestGet({ request, env, next }) {
   headers.set('Cache-Control', 'public, max-age=0, must-revalidate, no-transform');
   headers.append('Vary', 'Accept-Encoding');
   headers.delete('Content-Length');
+  // It stands for the file alone: with it, a crawler would hear "not modified" after a post changed.
+  headers.delete('ETag');
   // The address Cloudflare gives every project is a second copy of the site.
   if (new URL(request.url).hostname.endsWith('.pages.dev')) headers.set('X-Robots-Tag', 'noindex');
 
