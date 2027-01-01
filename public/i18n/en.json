@@ -1,4 +1,10 @@
 {
+  "META": {
+    "TITLE": "Arsen Đurđev, Software Engineer for Graphics and Web",
+    "DESCRIPTION": "I make real-time graphics, procedural worlds and whole web platforms. See my projects, experience and résumé.",
+    "SEARCH": "I’m Arsen Đurđev, a software engineer from Serbia. I make real-time graphics, procedural worlds and whole web platforms. See my projects, experience and résumé.",
+    "IMAGE_ALT": "Arsen Đurđev, software engineer, graphics and web. The name stands over a mountain lake rendered by the site’s own engine."
+  },
   "NAV": {
     "SKILLS": "Skills",
     "PROJECTS": "Projects",

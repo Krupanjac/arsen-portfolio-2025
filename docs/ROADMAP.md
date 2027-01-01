@@ -281,9 +281,9 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **Before:** besides the training crawlers, `robots.txt` also blocked the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore couldn't read or cite the portfolio when someone asks them about Arsen.
 - **Option:** keep blocking the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`, `Bytespider`) and allow the search and user agents (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `Perplexity-User`).
 
-**SEO-5: The Serbian text has no address.** Med · M
-- **Evidence:** Serbian is switched on in the browser, at the same address. Search engines only ever see English, so searches in Serbian can't find the site.
-- **Fix:** prerender a `/sr/` page, and link the two with `hreflang`.
+**SEO-5: The Serbian text has no address.** Med · M · ✅ 2027-01
+- **Was:** Serbian was switched on in the browser, at the same address, so search engines only ever saw English.
+- **Now:** `/sr` is prerendered in Serbian with its own link preview, and the two are linked with `hreflang`. The posts themselves are still in English only.
 
 ### Performance
 

@@ -43,7 +43,8 @@ src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* rend
 src/testing/                 provideTestDeps() for component specs
 public/i18n/{en,sr}.json     all copy; the Serbian is in Latin script
 public/                      robots.txt, sitemap.xml, 404.html, _redirects, resume PDF (all served from the site root)
-functions/index.js           serves / compressed, with no-transform, and with the posts as plain HTML for crawlers
+functions/_page.js           serves / (index.js), /sr and /en compressed, with no-transform, and with the posts as plain
+                             HTML for crawlers
 functions/api/               Pages Functions: login/logout/session, posts CRUD, visit + stats, imagekit-auth, _middleware
 migrations/                  D1 schema, applied with wrangler d1 migrations
 scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), render-stage.mjs, models/build.py (Blender),
@@ -56,6 +57,7 @@ scripts/                     check-i18n.mjs, check-shaders.mjs (+ .page.mjs), re
 2. **Everything runs in Node first.** `npm run build` prerenders the app on the server. Wrap `window`, `document`, `localStorage`, observers and canvas/WebGL in an `isPlatformBrowser(platformId)` check, as the rest of the code does. An unguarded call breaks the build or ships broken HTML.
 3. **All copy is translated.** Add every user-facing string to **both** `public/i18n/en.json` and `sr.json`. The standard markup is
    `<span appTerminalTyping data-i18n-key="SECTION.KEY">{{ 'SECTION.KEY' | translate }}</span>`.
+   The page's title and link preview are under `META`. `/sr` and `/en` open the site in that language (`LanguageService`); build a link to a section with its `href()`, because `<base href="/">` sends a bare `#id` from `/sr` to the English page.
    The directive retypes the text when the language changes, and `data-i18n-key` tells it which new value to read. Tooltips take a key: `appTooltip="TOOLTIP.X"`.
 4. **Tailwind can't see the theme tokens.** The tokens are CSS variables in `src/styles.scss`, not in a Tailwind `@theme` block, so classes like `bg-accent`, `bg-accent/80`, `ring-accent` and `from-surface/70` produce **no CSS** (ROADMAP BUG-1). Until that's fixed, use the hand-written helpers (`text-accent`, `text-primary`, `text-secondary`, `bg-surface`, `bg-surface-alt`, `border-base`, `border-divider`) or arbitrary values (`bg-[var(--color-accent)]`). Check both themes: `data-theme="dark"` (the default) and light.
 5. **Projects and Experience are data, not code.** They're rows in the D1 `posts` table (`category` is `'project'` or `'experience'`), edited in the nav's Dashboard modal. Don't hardcode entries. `created_at` is in epoch **seconds**; multiply by 1000 for the `date` pipe.

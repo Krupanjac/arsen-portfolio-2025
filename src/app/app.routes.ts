@@ -10,6 +10,9 @@ import { authGuard } from './auth.guard';
 // code needs stay out of the initial bundle.
 export const appRoutes: Routes = [
   { path: '', component: HomeComponent, data: { animation: 'HomePage' } },
+  // The page in one language, whatever the visitor picked before (LanguageService).
+  { path: 'sr', component: HomeComponent },
+  { path: 'en', component: HomeComponent },
   { path: 'projects', component: ProjectsComponent, data: { animation: 'ProjectsPage' } },
   { path: 'experience', component: WorkComponent, data: { animation: 'WorkPage' } },
   { path: 'about', component: AboutComponent, data: { animation: 'AboutPage' } },

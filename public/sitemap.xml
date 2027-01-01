@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <!-- The site is one page, and its sections are anchors on it. No lastmod: a date nobody updates is worse than none. -->
+  <!-- The site is one page in two languages, and its sections are anchors on it. No lastmod: a date nobody updates is worse than none. -->
   <url>
     <loc>https://krupanjac.dev/</loc>
     <image:image>
       <image:loc>https://krupanjac.dev/share.jpg?v=2</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://krupanjac.dev/sr</loc>
+    <image:image>
+      <image:loc>https://krupanjac.dev/share.sr.jpg?v=2</image:loc>
     </image:image>
   </url>
   <url>
