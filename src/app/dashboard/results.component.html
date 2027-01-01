@@ -13,6 +13,34 @@
 } @else {
   <div class="all" [class.all--old]="state === 'loading'" [attr.aria-busy]="state === 'loading'">
   <section>
+    <h3>The way through the site</h3>
+    <p class="note">Every visit runs from left to right, and a thicker line means more visits. Point at a bar to follow the visits that went through it, or press a visit below to see its own way. Listed since 2 January 2027, for 90 days, the last 300 visits at most.</p>
+    @if (visits === null) { <p class="notice">The visits didn't load.</p> }
+    @else if (!visits.length) { <p class="notice">No visits listed in this period yet.</p> }
+    @else {
+      <div #diagramAt>
+      <app-flow [visits]="visits" [picked]="picked" />
+      </div>
+      <h4 class="each">Visit by visit</h4>
+      <p class="note">Newest first. Nobody is identified, and two visits by the same person aren't connected.</p>
+      <ul class="visits">
+        @for (visit of shown; track visit) {
+          <li>
+            <button type="button" (click)="pick(visit, diagramAt)" [attr.aria-pressed]="picked === visit">
+              <span class="who">{{ when(visit.created_at) }}<br />{{ about(visit) }}</span>
+              <span class="way">
+                <b class="from">{{ place(visit) }}</b>
+                @for (step of steps(visit); track $index) { <b [class.own]="step.own">{{ step.text }}</b> } @empty { <b>Left from the top</b> }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (!all && visits.length > shown.length) { <button type="button" class="more" (click)="all = true">Show all {{ visits.length }}</button> }
+    }
+  </section>
+
+  <section>
     <h3>Use per {{ days === 365 ? 'week' : 'day' }}</h3>
     <p class="note">Every time counts here, also when the same person does it again. Point at a column to see {{ days === 365 ? 'that week' : 'that day' }} in every graph.</p>
     <div class="grid" (pointerleave)="active = null">
@@ -47,17 +75,5 @@
       </section>
     } @empty { <p class="notice">Nobody counted in this period yet.</p> }
   </div>
-  <section>
-    <h3>Visit by visit</h3>
-    <p class="note">One row is one visit, newest first. Nobody is identified, and two visits by the same person aren't connected. Rows are deleted after 90 days.</p>
-    @if (visits === null) { <p class="notice">The visits didn't load.</p> } @else {
-      <ul class="visits">
-        @for (visit of shown; track $index) {
-          <li><time>{{ when(visit.created_at) }}</time><span>{{ about(visit) }}</span><b>{{ did(visit) }}</b></li>
-        } @empty { <li class="notice">No visits listed in this period yet.</li> }
-      </ul>
-      @if (!all && visits.length > shown.length) { <button type="button" class="more" (click)="all = true">Show all {{ visits.length }}</button> }
-    }
-  </section>
   </div>
 }
