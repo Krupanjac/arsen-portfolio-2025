@@ -17,8 +17,8 @@ export class LinksComponent implements OnInit {
   readonly groups = PLACES;
   readonly langs = [{ lang: 'en', label: 'English' }, { lang: 'sr', label: 'Serbian' }] as const;
   readonly link = shareLink;
-  /** Visits in the last year by the place's name; null until they load, and the links work without them. */
-  visits: Map<string, number> | null = null;
+  /** Different people and all visits in the last year by the place's name; null until they load, and the links work without them. */
+  visits: Map<string, { unique: number; n: number }> | null = null;
   custom = '';
   copied = '';
   /** Shown to copy by hand when the browser doesn't let the page do it. */
@@ -29,9 +29,14 @@ export class LinksComponent implements OnInit {
 
   ngOnInit() {
     this.http.get<Stats>('/api/stats?days=365').subscribe({
-      next: ({ now }) => {
-        const visits = new Map<string, number>();
-        for (const { kind, name, n } of now) if (kind === 'source') visits.set(sourceName(name), (visits.get(sourceName(name)) ?? 0) + n);
+      next: ({ now, unique }) => {
+        const visits = new Map<string, { unique: number; n: number }>();
+        const row = (source: string) => {
+          const name = sourceName(source);
+          return visits.get(name) ?? visits.set(name, { unique: 0, n: 0 }).get(name)!;
+        };
+        for (const t of now) if (t.kind === 'source') row(t.name).n += t.n;
+        for (const t of unique.now) if (t.kind === 'source') row(t.name).unique += t.n;
         this.visits = visits;
       },
       error: () => {},

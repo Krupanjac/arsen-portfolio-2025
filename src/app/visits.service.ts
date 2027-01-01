@@ -11,6 +11,14 @@ const LINKS: ReadonlyArray<[RegExp, string]> = [
   [/^https:\/\/steamcommunity\.com\//, 'steam'],
 ];
 
+/** One key for a place however it is written: youtube, m.youtube.com and youtube.com are the same one. */
+export function place(source: string): string {
+  const parts = source.split('.');
+  if (parts.length < 2) return source;
+  const suffix = parts.length > 2 && /^(com?|org|net)$/.test(parts[parts.length - 2]) ? 3 : 2; // google.co.uk
+  return parts[parts.length - suffix];
+}
+
 /**
  * Tells /api/visit what happens on the page, for the Dashboard's daily totals. It keeps the date of
  * the last visit and of the last time each thing was done on the device, and sends nothing that says
@@ -84,16 +92,18 @@ export class VisitsService {
     const own = from === location.hostname.replace(/^www\./, '');
     const query = new URLSearchParams(location.search);
     const visit = !own && (!entry || entry.type === 'navigate');
+    const source = (query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct').toLowerCase();
     return {
       visit,
       away: visit ? this.away() : undefined,
-      source: query.get('utm_source') || query.get('ref') || (own ? '' : from) || 'direct',
+      source,
+      sourceAway: visit ? this.away(`/source/${place(source)}`) : undefined,
       lang: document.documentElement.lang.startsWith('sr') ? 'sr' : 'en',
     };
   }
 
   /**
-   * Days since this browser last visited, or last did `what`: 0 for today, null for never. It is
+   * Days since this browser last visited, last came from a place, or last did `what`: 0 for today, null for never. It is
    * enough to count each browser once in any period, without an id.
    */
   private away(what = ''): number | null {
