@@ -204,5 +204,36 @@
     "BACK_TO_TOP": "Back to top",
     "EMAIL": "Email",
     "GITHUB": "GitHub"
+  },
+  "RATING": {
+    "OPEN": "Hey, got a sec?",
+    "TITLE": "Five quick ones",
+    "CLOSE": "Close",
+    "BACK": "Previous question",
+    "OF_FIVE": "{{value}} out of 5",
+    "OVERALL": "So, how do you like the site?",
+    "OVERALL_LOW": "Not much",
+    "OVERALL_HIGH": "A lot",
+    "DESIGN": "Easy to find your way around?",
+    "DESIGN_LOW": "Hard",
+    "DESIGN_HIGH": "Easy",
+    "PERFORMANCE": "Does it run fast for you?",
+    "PERFORMANCE_LOW": "Slow",
+    "PERFORMANCE_HIGH": "Fast",
+    "RELATIONSHIP": "And how do you know me?",
+    "RELATIONSHIPS": {
+      "recruiter": "I’m hiring",
+      "friend": "Friend or family",
+      "colleague": "Worked together",
+      "online": "Found you online",
+      "other": "Something else",
+      "prefer_not": "Rather not say"
+    },
+    "NOTE": "Anything you’d change? Skip it if not.",
+    "NOTE_HINT": "Your message",
+    "NAME": "Name (optional)",
+    "SEND": "Send",
+    "PRIVACY": "Only I can read this.",
+    "ERROR": "Didn’t go through. Try again?"
   }
 }

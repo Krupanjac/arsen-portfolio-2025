@@ -35,6 +35,7 @@
   --measure: 62ch;
   --rail: max(9.5rem, 50% - var(--page) / 2);
   --nav-bar: 3.5rem;         /* the nav's bar along the bottom of a phone; nothing from a tablet up */
+  --dock: var(--nav-bar);    /* the same bar with its row of years, where it has one */
   --gutter: 1.25rem;         /* content inset on a phone; wider beside the rail, see .section-body */
   --content-max: calc(var(--page) - 2 * var(--gutter));
   --control: 2.75rem;        /* 44px: buttons */
@@ -122,6 +123,7 @@
   --relief-shade: rgb(62 38 104 / 0.3);
 }
 
+html:has(.dock__marks) { --dock: calc(var(--nav-bar) + 2.75rem); }
 :root[data-theme='dark'] {
   /* Inky rather than blue-grey: the terrain behind the page is the only thing
      emitting light, and a lifted background flattens it. */

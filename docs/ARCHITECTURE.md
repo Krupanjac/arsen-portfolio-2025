@@ -83,6 +83,7 @@ Overlays:
 - **Resume modal:** the PDF in an `<iframe>`, plus a download link. Its code loads the first time it opens (`@defer`).
 - **Dashboard modal:** lives inside `NavComponent`; shows login or the Dashboard, both in `@defer` blocks so visitors never download them.
 - **Fullscreen renderer:** a close button shown only in that mode.
+- **Feedback:** `SiteRatingComponent`, in a `@defer` block, is a message bubble in the lower right corner that opens a short chat: three scores from 1 to 5, how the visitor knows Arsen, and an optional note and name. One tap answers a question. The bubble shows up once the first section reaches the middle of the window, and on wider screens the chat opens by itself after 20 s there, once per device. After sending it is gone (`localStorage.feedback`).
 
 **Fullscreen renderer.** `PlayStateService.isPlaying` hides the nav, every section and the footer, leaving the renderer. Controls, handled in `hero-render.component.ts`:
 
@@ -264,6 +265,8 @@ File-based routing: `functions/api/<name>.js` handles `/api/<name>`. `_middlewar
 | `GET /api/posts`, `GET /api/posts?id=` | public | Lists posts (`ORDER BY created_at DESC`) or returns one. `tags` and `images` are parsed from JSON |
 | `POST`, `PUT`, `DELETE /api/posts` | JWT | Create; update (by `id` in the body); delete (by `?id=`) |
 | `POST /api/visit` | public | Adds to the daily totals in `stats` and always answers 204. Ignores bots, other origins, branch previews and the signed-in owner |
+| `POST /api/rating` | public | Saves one person's answers as a row in `feedback`. Takes the site and localhost only, and at most 200 a day |
+| `GET /api/rating` | JWT | The last 500 answers, for the Dashboard's Feedback tab |
 | `GET /api/stats?days=` | JWT | The totals of the last 7, 30, 90 or 365 days, and of as many days before them |
 | `POST /api/imagekit-auth` | JWT | Returns `{ token, signature, expire }` (HMAC-SHA1 with `IMAGEKIT_PRIVATE_KEY`) for a direct browser upload |
 | `GET /api/admin` | JWT | Sample protected endpoint; the UI doesn't use it |
@@ -304,7 +307,7 @@ sequenceDiagram
 
 ## Data model
 
-Two tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id. `unique/<kind>` rows do the same for everything else, with the days in front of the name (`unique/action`, `012/github`); `unique/any` is any project or any click.
+Three tables. `stats` (`migrations/0002_create_stats.sql`) holds daily totals for the Dashboard: `day` (in Belgrade), `kind`, `name`, `n`. No row describes a visitor. For `visitor`, `name` is how many days a browser was away before its first visit of that day (366 for a new one; the browser keeps only the date, in `localStorage.visited`). A browser is new to a period when it was away longer than the period had lasted, so unique visitors can be counted for any range without an id. `unique/<kind>` rows do the same for everything else, with the days in front of the name (`unique/action`, `012/github`); `unique/any` is any project or any click. `feedback` (`migrations/0004_create_feedback.sql`) holds one row per person who answered the questions on the site: three scores, how they know Arsen, language, time, and a name and a note if they left them.
 
 `posts` is defined in `migrations/0001_create_posts.sql`. The same DDL is also copied into `functions/db/init_posts.sql` and inlined in `posts.js` (`initializeDatabase`, which runs on every request).
 
@@ -335,6 +338,7 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 - **Fonts** are self-hosted in `public/fonts/`: three variable files, 40 kB together, subset to Latin plus the Serbian letters by `scripts/subset-fonts.py`. Text in another script falls back to a system font.
 - **Cloudflare Pages:** project `krupanjac`, built by the Pages Git integration. The output directory is `pages_build_output_dir` in `wrangler.toml`. Every branch gets a preview at `<branch>.krupanjac.pages.dev`. There is no deploy workflow in this repo.
 - `functions/_page.js` serves the page (`/` from `index.js`, `/sr` and `/en` from files of the same name) with `Cache-Control: no-transform`, which keeps Cloudflare's bot-detection script out of the page (deprecated APIs, Lighthouse best practices), and compresses it itself, because `no-transform` stops Cloudflare from doing so. It also switches off Email Address Obfuscation on `/`. It also adds the posts from D1 to the end of the page (`_posts-html.js`): a `<noscript>` with every project and job, and an `ItemList` of the projects, for crawlers and link previews that don't run scripts. They stand outside the app's root, so hydration never meets them. If D1 is slow or fails, the page goes out without them. On `*.pages.dev` it answers `X-Robots-Tag: noindex`.
+- `functions/google99ae8e9972dcea12.html.js` answers Google Search Console's ownership check. Don't remove it.
 - `public/_redirects` has 301s for `/resume` and `/cv` to the PDF, and sends the prerendered copies of the page (`/projects`, `/about`…) to their sections. An address that matches nothing gets `public/404.html` with status 404.
 - **SEO files:**
   - `robots.txt` blocks AI crawlers and `/admin`.
