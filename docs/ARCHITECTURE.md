@@ -339,7 +339,7 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 - **SEO files:**
   - `robots.txt` blocks AI crawlers and `/admin`.
   - `sitemap.xml` lists `/` and the PDF.
-  - Open Graph and Twitter tags live in `src/index.html`; `og:image` is `share.jpg`, which `npm run render:stage` makes.
+  - Open Graph and Twitter tags live in `src/index.html`; `og:image` is `share.jpg`, which `npm run render:stage` makes. Raise the `?v=` in its address when the picture changes, or apps keep showing the one they stored.
 
 ## Quality gates
 
