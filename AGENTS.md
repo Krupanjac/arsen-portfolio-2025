@@ -37,7 +37,7 @@ src/app/gfx/                 WebGL2 engine (context, shaders, frame timer and pa
 src/app/gfx/terrain/         the hero's scene: land made on the GPU, blocks.ts (what is in view), life, light, post
 src/app/{home,experience,projects,about,contact}/   one folder per section
 src/app/shared/              appTerminalTyping, appTooltip, markdown and month pipes, app-markdown-body, app-relief
-src/app/dashboard/           the owner's panel: Overview (/api/stats), Links (?ref= links to share), Posts (admin-editor) and Feedback (/api/rating)
+src/app/dashboard/           the owner's panel: Overview and Results (/api/stats), Links (?ref= links to share), Posts (admin-editor) and Feedback (/api/rating)
 src/app/*.service.ts         BlogService (/api/posts), VisitsService (/api/visit), ImagekitService, PlayStateService, AuthService (unused)
 src/app/site-rating/         the chat with five questions for visitors; answers go to D1, one row per person
 src/styles.scss              theme tokens (CSS variables, incl. the --gfx-* renderer palette), helper classes, global rules

@@ -122,6 +122,11 @@ export class OverviewComponent implements OnInit, OnChanges {
       list('Projects opened', 'project', (id) => project.get(id) ?? 'Deleted project'),
       list('Where they came from', 'source', sourceName, undefined, 15),
       list('Countries', 'country', (c) => (c === 'XX' ? 'Unknown' : c === 'T1' ? 'Tor' : this.countries.of(c) ?? c)),
+      list('Cities', 'city', (name) => {
+        const [country, city] = name.split('/');
+        const where = country === 'XX' ? 'Unknown' : country === 'T1' ? 'Tor' : this.countries.of(country) ?? country;
+        return city ? `${city}, ${where}` : where === 'Unknown' ? where : `${where}, city unknown`;
+      }, 'A guess from the network, often wrong on phones. Counted since 2 January 2027.', 12),
       list('How far they read', 'section', (s) => SECTIONS[s] ?? s, 'How many got to each section.'),
       list('What they clicked', 'action', (a) => ACTIONS[a] ?? a),
       list('Device', 'device', (d) => DEVICES[d] ?? d),
