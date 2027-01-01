@@ -70,14 +70,17 @@ export async function onRequestPost({ request, env }) {
         WHERE true
         ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
         .bind(today, source, SOURCES_A_DAY));
-      if (isNew(away)) {
+      // Counted from the last visit from the same place, so that somebody who already knew the site is
+      // new to a link they haven't used. Pages loaded before this was sent have only `away`.
+      const sourceAway = body.view.sourceAway === undefined ? away : body.view.sourceAway;
+      if (isNew(sourceAway)) {
         batch.push(db.prepare(`
           INSERT INTO stats (day, kind, name, n)
           SELECT ?1, 'unique/source', ?3 || '/' ||
             CASE WHEN EXISTS (SELECT 1 FROM stats WHERE day = ?1 AND kind = 'source' AND name = ?2) THEN ?2 ELSE 'other' END, 1
           WHERE true
           ON CONFLICT (day, kind, name) DO UPDATE SET n = n + 1`)
-          .bind(today, source, pad(away)));
+          .bind(today, source, pad(sourceAway)));
       }
     }
   }
