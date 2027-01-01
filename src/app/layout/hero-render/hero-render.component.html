@@ -1,22 +1,24 @@
 <div class="stage">
-  <!-- Layer 1: the terrain, over a still of its own first frame (the stage's
-       background). Runs only while the hero is in view; holds its picture while
-       paused. Every refresh is drawn only in fullscreen, where the renderer is
-       the point; behind the page a fast display gets 60 to 85 fps. -->
+  <!-- Layer 1: the terrain, over a still of its own first frame (the
+       stage's background). Runs only while the hero is in view; holds its
+       picture while paused. Drawn on every refresh of the display; behind the
+       page a fast one falls back to an even half when the card cannot keep
+       up. Light enough to start at full resolution, and its edges are
+       multisampled, so 1.5 device pixels are plenty. -->
   <app-gpu-surface
     #terrain
     *ngIf="started && !failed"
     class="stage__canvas"
     [class.stage__canvas--on]="presented"
-    [fragmentSource]="fragmentSource"
+    [scene]="terrainScene"
     [uniformProvider]="uniformProvider"
     [targetFps]="60"
-    [maxDpr]="2"
+    [maxDpr]="1.5"
+    [startScale]="1"
+    [discreteMinScale]="0.9"
     [active]="terrainActive"
     [still]="!motion"
     [frameCap]="!playState.isPlaying"
-    (stats)="onStats($event)"
-    (ready)="onReady($event, terrain)"
     (firstFrame)="onFirstFrame()"
     (failed)="onFailed($event)"
   ></app-gpu-surface>
@@ -44,20 +46,3 @@
     [still]="!motion"
   ></app-gpu-surface>
 </div>
-
-<!-- The instrument is a layer of its own, above the hero copy. Inside the
-     stage it would share the stage's stacking context, under the copy, and no
-     click would ever reach it. It comes with the live scene: over the still
-     there is nothing to measure or pause. -->
-<app-frame-hud
-  *ngIf="showHud && presented && !failed"
-  class="stage__hud"
-  [class.stage__hud--hero]="!playState.isPlaying"
-  [stats]="stats"
-  [caps]="caps"
-  [gpuName]="gpuName"
-  [historyProvider]="historyProvider"
-  [paused]="!motion"
-  [pausedBySystem]="motionHeldBySystem"
-  (motionToggle)="toggleMotion()"
-></app-frame-hud>

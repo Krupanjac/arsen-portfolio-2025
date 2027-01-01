@@ -155,7 +155,7 @@ describe('FrameTimer', () => {
       frame(7); // end() polls and collects it
       expect(timer.takeGpuMs(7)).toBeCloseTo(2.5, 6);
       expect(timer.takeGpuMs(7)).toBeNaN();
-      // The HUD still sees the latest value.
+      // Readers still see the latest value.
       expect(timer.snapshot(1, 1, 1).gpuMs).toBeCloseTo(2.5, 6);
     });
 

@@ -71,16 +71,48 @@
      analogous violets and roses, with one warm note for the sun. Light theme
      is a pastel dawn — high-albedo rock under a pale sky, because dark rock
      against a bright sky reads as a silhouette and swallows the hero copy. */
-  --gfx-sky-zenith: #a9b6f2;
-  --gfx-sky-horizon: #ece6fb;
   --gfx-sky-glow: #f7b8d2;
-  --gfx-sun: #fff1dc;
-  --gfx-rock-low: #ada1d4;
-  --gfx-rock-high: #f1ebe5;
-  --gfx-rock-strata: #e9b9c9;
-  --gfx-mist: #f1ecfb;
   --gfx-ink: var(--color-accent);
   --gfx-ink-alt: #a23b72;
+
+  /* The valley in the hero (gfx/terrain/daylight.ts). The same in both themes:
+     light shows it by day, dark by night. For each hour the sky overhead, the
+     horizon, the glow round the low sun, and the sun or moon itself. */
+  --gfx-day-zenith: #2c74d6;
+  --gfx-day-horizon: #b4d8f5;
+  --gfx-day-glow: #ffe6c2;
+  --gfx-day-key: #fff0d6;
+  --gfx-dusk-zenith: #2b2f74;
+  --gfx-dusk-horizon: #c0788f;
+  --gfx-dusk-glow: #ff8f54;
+  --gfx-dusk-key: #ff9a58;
+  --gfx-twilight-zenith: #15235f;
+  --gfx-twilight-horizon: #6c7cc0;
+  --gfx-twilight-glow: #ff9e7a;
+  --gfx-twilight-key: #c9b6e8;
+  --gfx-night-zenith: #0a1130;
+  --gfx-night-horizon: #2c3a78;
+  --gfx-night-glow: #6a52d6;
+  --gfx-night-key: #a9c4ff;
+  /* The landscapes along the river (gfx/terrain/lands.ts): rock in shade, rock in
+     light, strata, forest, leaf, blossom, meadow, reed, water. */
+  --gfx-land-alps: #4b4752 #a79d93 #8f6a5c #26472e #76893b #8aa04a #6f7d3c #b79f62 #0e4150;
+  --gfx-land-autumn: #51463f #a8937c #8c6248 #4f4a24 #d68a1e #a8321a #a08a3c #c79a4c #17424a;
+  --gfx-land-canyon: #6e4232 #c99a72 #a05a3e #86603f #5f7340 #93a05a #b98554 #c9a468 #1c5a58;
+  --gfx-land-blossom: #55605a #b4b3a2 #5c7f4c #2f5a3c #f2a0c0 #fbe0ec #6a8f4a #b9b06a #12504e;
+  --gfx-land-arctic: #3a4250 #8d98a6 #5e6b7c #2b3d40 #9fb0b4 #dfeaf2 #b9c6cf #a9a894 #0c3550;
+  /* And what things there are made of. */
+  --gfx-snow: #f3f6fc;
+  --gfx-bark: #4f3c2f;
+  --gfx-wood: #85593a;
+  --gfx-roof: #3c343a;
+  --gfx-fur: #8f6340;
+  --gfx-lamp: #ffae52;
+  --gfx-aurora: #46dcb8;
+  --gfx-plume: #5b4230;
+  --gfx-quill: #2e2320;
+  --gfx-bill: #e0a02c;
+  --gfx-lacquer: #c2402a;
 
   /* Relief sheets (shared/relief): tint by elevation, valley to summit. */
   --relief-low: #c3bbe6;
@@ -117,14 +149,7 @@
   /* Renderer palette, dark: the violet hour. Indigo overhead, violet haze at
      the horizon, a rose glow only toward a peach sun; blue valleys, warm
      ridges. The hue spread is what keeps it colourful rather than purple. */
-  --gfx-sky-zenith: #0b1233;
-  --gfx-sky-horizon: #3b2a78;
   --gfx-sky-glow: #f472b6;
-  --gfx-sun: #ffc89a;
-  --gfx-rock-low: #1a2147;
-  --gfx-rock-high: #8b7c85;
-  --gfx-rock-strata: #b56f7e;
-  --gfx-mist: #4b3fb0;
   --gfx-ink: var(--color-accent-alt);
   --gfx-ink-alt: #f9a8d4;
 

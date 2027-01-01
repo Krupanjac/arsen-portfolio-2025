@@ -26,7 +26,6 @@ export class PlayButtonComponent implements OnDestroy {
     { key: 'MOUSE', label: 'HELP.COMMANDS.MOUSE' },
     { key: '1 / 2 / 3', label: 'HELP.COMMANDS.SCALE' },
     { key: 'A', label: 'HELP.COMMANDS.AUTO' },
-    { key: 'HUD', label: 'HELP.COMMANDS.HUD' },
     { key: 'ESC', label: 'HELP.COMMANDS.ESC' }
   ];
 

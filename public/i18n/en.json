@@ -107,7 +107,7 @@
     "CAP": {
       "RENDER": {
         "TITLE": "Real-time rendering",
-        "BODY": "I write shaders and lighting, and I measure what they cost. The mountains at the top of this page are one of my shaders. It’s raymarched, and it lowers its own resolution when your graphics card can’t keep up."
+        "BODY": "I write shaders and lighting, and I measure what they cost. The valley at the top of this page is mine too. Your graphics card builds it while you fly through, and it lowers its own resolution when the card can’t keep up."
       },
       "TERRAIN": {
         "TITLE": "Procedural terrain",
@@ -159,23 +159,15 @@
       "MOUSE": "Move the pointer to look around",
       "SCALE": "Lock the resolution at 50 / 75 / 100%",
       "AUTO": "Let the renderer pick the resolution again",
-      "HUD": "Click the numbers to see GPU time, p95 and fill rate",
       "ESC": "Leave fullscreen"
     },
     "TIP": "Watch the frame graph while you change the resolution."
   },
-  "HUD": {
-    "DETECTING": "detecting…",
-    "PLAY": "Play the renderer",
-    "PAUSE": "Pause the renderer",
-    "PAUSED": "paused",
-    "REDUCED_MOTION": "reduced motion"
-  },
-  "HERO": {
-    "DISCIPLINE": "Real-time rendering / engine programming",
-    "LEDE": "I write renderers and terrain generators, and the tools that show me why a frame took longer than 16.7 ms.",
-    "SCROLL_HINT": "Scroll",
-    "SCROLL_LABEL": "Scroll to content",
+  "HERO": {
+    "DISCIPLINE": "Software engineer / graphics and web",
+    "LEDE": "I make real-time graphics and procedural worlds, and I make them run fast. I also build whole web platforms, from the database up.",
+    "SCROLL_HINT": "Press to take off",
+    "SCROLL_LABEL": "Press to take off and go to the content",
     "SOCIAL_LABEL": "Social links"
   },
   "LOGIN": {
@@ -200,7 +192,7 @@
     "GITHUB": "GitHub",
     "INSTAGRAM": "Instagram",
     "RESUME": "Open Resume",
-    "SCROLL": "Scroll to content"
+    "SCROLL": "Up through the clouds, then on to the page"
   },
   "FOOTER": {
     "BACK_TO_TOP": "Back to top",

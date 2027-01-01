@@ -13,7 +13,7 @@ import {
   AfterViewInit,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ShaderSurface, type FrameStats, type GpuCapabilities } from '../shader-surface';
+import { type SceneFactory, ShaderSurface, type FrameStats, type GpuCapabilities } from '../shader-surface';
 import type { UniformValue } from '../shader';
 
 export type UniformProvider = (elapsed: number, delta: number) => Record<string, UniformValue>;
@@ -54,10 +54,16 @@ export type UniformProvider = (elapsed: number, delta: number) => Record<string,
 export class GpuSurfaceComponent implements AfterViewInit, OnDestroy {
   @ViewChild('surface', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  @Input({ required: true }) fragmentSource!: string;
+  /** What to draw: a full-canvas fragment shader, or a scene with its own geometry. */
+  @Input() fragmentSource?: string;
+  @Input() scene?: SceneFactory;
   @Input({ required: true }) uniformProvider!: UniformProvider;
   @Input() targetFps = 60;
   @Input() maxDpr = 2;
+  /** Resolution scale to start from; read once at creation. See ShaderSurfaceOptions. */
+  @Input() startScale?: number;
+  /** Lowest resolution scale on a discrete graphics card. */
+  @Input() discreteMinScale?: number;
   /**
    * GPU selection hint, read once at creation. 'high-performance' forces the
    * discrete GPU on a dual-GPU laptop (and its battery cost); opt in only
@@ -131,9 +137,12 @@ export class GpuSurfaceComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const surface = new ShaderSurface(this.canvasRef.nativeElement, {
         fragmentSource: this.fragmentSource,
+        scene: this.scene,
         uniforms: (elapsed, delta) => this.uniformProvider(elapsed, delta),
         targetFps: this.targetFps,
         maxDpr: this.maxDpr,
+        startScale: this.startScale,
+        discreteMinScale: this.discreteMinScale,
         powerPreference: this.powerPreference,
         // Re-entering the zone runs change detection for the whole app; a
         // surface nobody reads stats from should not pay for that 6x a second.

@@ -81,7 +81,7 @@ describe('MotionPreference', () => {
   it("lets the visitor's choice override the system, and remembers it", () => {
     reduced = true;
     const p = create();
-    p.toggle();
+    p.set(!p.enabled);
     expect(p.enabled).toBeTrue();
     expect(p.heldBySystem).toBeFalse();
     expect(changes).toEqual([true]);
@@ -136,7 +136,7 @@ describe('MotionPreference', () => {
     reduced = true;
     const p = create();
     expect(p.enabled).toBeFalse();
-    expect(() => p.toggle()).not.toThrow();
+    expect(() => p.set(!p.enabled)).not.toThrow();
     expect(p.enabled).toBeTrue();
   });
 

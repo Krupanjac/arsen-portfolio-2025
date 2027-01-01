@@ -2,7 +2,7 @@
 
 Portfolio of **Arsen Đurđev**, software engineer. Live at **https://krupanjac.dev**.
 
-An Angular 19 single-page site, prerendered and served by Cloudflare Pages. The hero is a WebGL2 raymarched terrain with a live frame-time HUD. A small Pages Functions API (D1 + KV) sits behind a private Dashboard used to edit the Projects and Experience entries. It comes in English and Serbian, with dark and light themes.
+An Angular 19 single-page site, prerendered and served by Cloudflare Pages. The hero is a flight over a procedural landscape, drawn by a small WebGL2 engine written for the site. A small Pages Functions API (D1 + KV) sits behind a private Dashboard used to edit the Projects and Experience entries. It comes in English and Serbian, with dark and light themes.
 
 ## Quick start
 
@@ -26,8 +26,9 @@ Projects and Experience come from the API, which plain `ng serve` doesn't run. `
 | `npm test` | Karma in watch mode (opens Chrome) |
 | `npm run test:ci` | One headless test run |
 | `npm run check:i18n` | Checks the `en`/`sr` translation catalogs against each other and against the code |
-| `npm run check:shaders` | Compiles every shader in headless WebGL2 |
-| `npm run render:shaders` / `bench:shaders` | Renders a frame of each shader to `tmp/shader-renders/`, or compares shader versions' cost |
+| `npm run check:shaders` | Compiles every shader in headless WebGL2, the terrain's included |
+| `npm run render:shaders` / `bench:shaders` | Renders a frame of each `*.frag.ts` shader to `tmp/shader-renders/`, or compares shader versions' cost |
+| `npm run render:stage` | Re-renders the hero stills and the share image from the terrain (needs a GPU) |
 | `npm run verify` | Everything CI runs |
 | `npm run d1:migrate` | `wrangler d1 migrations apply portfolio`; pass `-- --local` or `-- --remote` |
 | `npm run serve:ssr:arsen-portfolio-2025` | Serves the SSR build with Node/Express (local only) |
@@ -38,23 +39,25 @@ Projects and Experience come from the API, which plain `ng serve` doesn't run. `
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the frontend, the renderer, the API, the data and the hosting fit together
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setup, the verify loop, the local full stack, secrets, deploys and content
 - [docs/ROADMAP.md](docs/ROADMAP.md): known issues and the phased improvement plan
+- [docs/CREDITS.md](docs/CREDITS.md): NASA's pictures of the Earth, fonts and logos
 
 ## Renderer
 
-The hero is a WebGL2 raymarched terrain (`src/app/gfx/`). Its live frame-time HUD reads from the same timer that drives the dynamic resolution scaling. Below the hero, a cheaper contour-field shader runs behind the content sections, and the terrain is parked once it scrolls out of view.
+The hero is a river valley without end, generated on the GPU as the camera flies up it (`src/app/gfx/terrain/`). It passes through five landscapes, and the theme decides the hour: day in light, night in dark, with a sunset or a sunrise when you switch. Scrolling lifts the camera to a bird's-eye view, through the clouds and out to the Earth. Below the hero, a cheaper contour-field shader runs behind the content sections, and the terrain is parked once it is out of view.
 
-The HUD's play/pause button starts and stops the scene. Under `prefers-reduced-motion` it starts paused, and the visitor's choice is remembered. On Windows, turning off "Animation effects" counts as reduced motion.
+It draws on every refresh of the display, pauses while the window is out of focus, and draws only the blocks of land the camera can see, each with as much detail as its distance deserves. [How it works](docs/ARCHITECTURE.md#the-terrain).
+
+Under `prefers-reduced-motion` the scene is a still picture. On Windows, turning off "Animation effects" counts as reduced motion.
 
 ### Fullscreen mode
 
-The **Fullscreen renderer** control under the tech stack hides the page and leaves only the renderer and HUD.
+The **Fullscreen renderer** control under the tech stack hides the page and leaves only the renderer.
 
 | Input | Effect |
 |---|---|
 | Pointer | Look around |
 | `1` / `2` / `3` | Pin the internal resolution at 50 / 75 / 100 % |
 | `A` | Hand resolution back to the dynamic scaler |
-| Click the HUD readout | Expand GPU time, p95 and fill rate |
 | `Esc` | Leave fullscreen |
 
 ### Structure
@@ -63,12 +66,17 @@ The **Fullscreen renderer** control under the tech stack hides the page and leav
 - `gfx/shader.ts`: compile and link, with the failing source line annotated
 - `gfx/frame-timer.ts`: CPU time, GPU time via `EXT_disjoint_timer_query_webgl2`, p95 over a ring buffer
 - `gfx/resolution-scaler.ts`: dynamic resolution, driven by GPU time when the timer query exists and by dropped frames against the measured refresh rate otherwise
-- `gfx/render-loop.ts`: rAF driver that runs only while the owner, the IntersectionObserver and page visibility all allow it
-- `gfx/motion-preference.ts`: play or pause: the visitor's choice, else `prefers-reduced-motion`
-- `gfx/shader-surface.ts`: a full-canvas fragment pass with all of the above wired in
-- `gfx/shaders/`: `common.glsl.ts` (noise, fBm, ACES), `hero-terrain.frag.ts`, `contour-field.frag.ts`
+- `gfx/render-loop.ts`: rAF driver that runs only while the owner, the IntersectionObserver, page visibility and window focus all allow it
+- `gfx/frame-pacer.ts`: every refresh, or an even share of them when the frames keep coming late
+- `gfx/motion-preference.ts`: still or moving, from `prefers-reduced-motion`
+- `gfx/shader-surface.ts`: a canvas with all of the above wired in, drawing either one fragment shader or a whole scene
+- `gfx/shaders/`: `common.glsl.ts` (noise, hashes, dithering), `contour-field.frag.ts`
+- `gfx/terrain/`: the hero's scene
+- `scripts/models/build.py`: the trees, houses, boats, deer and eagles, built in Blender
 
-The `hero-terrain.frag.ts` header documents the cost controls.
+## Credits
+
+The Earth at the end of the flight is NASA's: [Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) by day (NASA Goddard Space Flight Center, image by Reto Stöckli) and [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/night-light-maps-open-up-new-applications-90008/) for the city lights (NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC). NASA does not endorse this site. Files, changes, fonts and logos: [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Stack
 

@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // scripts/check-shaders.mjs
-// Compiles every fragment shader in src/app/gfx/shaders/*.frag.ts in headless Chrome, the way the
-// app does, and on request renders or times them. Chrome gets WebGL2 from SwiftShader, its
-// built-in CPU rasteriser, so no GPU is needed. The in-page half is check-shaders.page.mjs.
+// Compiles every shader of the site in headless Chrome, the way the app does: the fragment shaders
+// in src/app/gfx/shaders/*.frag.ts, which it can also render or time, and all the programs of the
+// hero's terrain scene (src/app/gfx/terrain/). Chrome gets WebGL2 from SwiftShader, its built-in
+// CPU rasteriser, so no GPU is needed. The in-page half is check-shaders.page.mjs. Pictures of the
+// terrain come from render-stage.mjs, which does need a GPU.
 //
 //   npm run check:shaders    compile + link every shader; on an error print the info log and the
 //                            offending lines of the .ts file, and exit 1
-//   npm run render:shaders   render one frame of each to tmp/shader-renders/<name>.<theme>.png
-//   npm run render:stage     re-render public/stage/*, the stills the hero shows until WebGL is up
+//   npm run render:shaders   render one frame of each *.frag.ts to tmp/shader-renders/<name>.<theme>.png
 //   npm run bench:shaders    time 30 frames of each; report median and p90 ms per frame
 //
 // Usage: node scripts/check-shaders.mjs [--render | --bench] [options]
-//   --only <name>           just these shaders: file stem or export name (repeatable, or a,b)
+//   --only <name>           just these shaders: file stem or export name, or hero-terrain for the
+//                           scene (repeatable, or a,b)
 //   --shaders <dir>         where the *.frag.ts modules are (default src/app/gfx/shaders). Repeat it
 //                           to compare versions, e.g. an old copy in tmp/. A common.glsl.ts in the
 //                           directory is used with its shaders, else the app's.
@@ -25,7 +27,7 @@
 //   --accent <#rrggbb>      accent colour instead of the theme's --color-accent
 //   --uniform <name>=<v,…>  set any uniform, e.g. --uniform uMouse=0.4,-0.2 (repeatable)
 //   --out <dir>             where --render writes its images (default tmp/shader-renders)
-//   --webp <0..1>           write WebP at this quality instead of PNG (what render:stage uses)
+//   --webp <0..1>           write WebP at this quality instead of PNG
 //   --frames <n>            frames timed per shader by --bench (default 30)
 // Debugging: --verbose, --timeout <s>, --chrome-flag=<flag> (repeatable, appended to Chrome's flags)
 //
@@ -34,15 +36,17 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { basename, delimiter, isAbsolute, join, relative, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { QUIET_FLAGS, findChrome } from './chrome.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PAGE = join(ROOT, 'scripts', 'check-shaders.page.mjs');
 const APP_SHADERS = join(ROOT, 'src', 'app', 'gfx', 'shaders');
 const APP_COMMON = join(APP_SHADERS, 'common.glsl.ts');
+const SCENE = join(ROOT, 'src', 'app', 'gfx', 'terrain', 'terrain-scene.ts');
 // Where the shared pieces of an assembled shader are defined, to map log lines back to files.
 const PART_FILES = {
   HEADER: join(ROOT, 'src', 'app', 'gfx', 'shader-surface.ts'),
@@ -152,7 +156,7 @@ async function main() {
 
   const count = result.shaders.length;
   const from = sets.length > 1 ? sets.map((s) => `${s.name} = ${s.path}`).join(', ') : sets[0].path;
-  say(`shaders: ${count} from ${from}, WebGL2 on ${result.renderer}`);
+  say(`shaders: ${count} from ${from}${result.scene ? ` and ${result.scene}` : ''}, WebGL2 on ${result.renderer}`);
   for (const s of sets) {
     if (s.common === APP_COMMON && s.dir !== APP_SHADERS) say(`  note: ${s.path} has no common.glsl.ts, so its shaders get the app's GLSL_COMMON`);
   }
@@ -336,7 +340,8 @@ function readThemes() {
     const names = new Set([...(blocks.light + blocks.dark).matchAll(/(--gfx-[\w-]+)\s*:/g)].map((m) => m[1]));
     for (const name of names) {
       const value = resolve(theme, raw(theme, name));
-      if (isHex(value)) out[name] = value;
+      // A landscape's token is a list of colours, which the scene reads itself.
+      if (isHex(value) || value?.split(/\s+/).every(isHex)) out[name] = value;
       else warnings.push(`${name} for the ${theme} theme is not a hex colour in src/styles.scss; palette.ts falls back`);
     }
     return out;
@@ -388,7 +393,13 @@ async function bundle(sets, config) {
       modules.push(`{ set: ${set.index}, file: ${JSON.stringify(display(file))}, common: common${set.index}, exports: ${id} }`);
     }
   }
-  lines.push(`run(${JSON.stringify(config)}, [\n  ${modules.join(',\n  ')}\n]);`);
+  // The scene builds its own programs; only the app's version, and only to check them.
+  const withScene = opts.mode === 'check' && sets.some((s) => s.dir === APP_SHADERS);
+  if (withScene) lines.push(`import { TerrainScene } from ${spec(SCENE)};`);
+  const scene = withScene
+    ? `{ name: 'hero-terrain', file: ${JSON.stringify(display(SCENE))}, create: (gl) => new TerrainScene(gl, 1) }`
+    : 'null';
+  lines.push(`run(${JSON.stringify(config)}, [\n  ${modules.join(',\n  ')}\n], ${scene});`);
 
   try {
     const out = await esbuild.build({
@@ -410,49 +421,6 @@ async function bundle(sets, config) {
 
 // ------------------------------------------------------------------- chrome --
 
-function findChrome() {
-  const fromEnv = process.env.CHROME_BIN;
-  if (fromEnv) {
-    const path = existsSync(fromEnv) ? fromEnv : which(fromEnv);
-    return path ? { path } : { reason: `CHROME_BIN is set to ${fromEnv}, which does not exist` };
-  }
-  const env = (name) => process.env[name] ?? '';
-  const candidates = {
-    win32: [
-      ...['PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'].map((v) => env(v) && join(env(v), 'Google', 'Chrome', 'Application', 'chrome.exe')),
-      env('LOCALAPPDATA') && join(env('LOCALAPPDATA'), 'Chromium', 'Application', 'chrome.exe'),
-      ...['PROGRAMFILES(X86)', 'PROGRAMFILES'].map((v) => env(v) && join(env(v), 'Microsoft', 'Edge', 'Application', 'msedge.exe')),
-    ],
-    darwin: [
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      join(homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),
-      '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    ],
-  }[process.platform] ?? [];
-  const onPath = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
-  const path =
-    candidates.find((p) => p && existsSync(p)) ??
-    onPath.map(which).find(Boolean) ??
-    ['/opt/google/chrome/chrome', '/snap/bin/chromium'].find((p) => process.platform === 'linux' && existsSync(p));
-  return path ? { path } : { reason: 'Chrome not found; set CHROME_BIN to a Chrome or Chromium binary' };
-}
-
-function which(name) {
-  const exts = process.platform === 'win32' ? ['', '.exe'] : [''];
-  for (const dir of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    for (const ext of exts) {
-      const p = join(dir, name + ext);
-      try {
-        if (statSync(p).isFile()) return p;
-      } catch {
-        // not here
-      }
-    }
-  }
-  return null;
-}
-
 function runChrome(chrome, url, profile) {
   const flags = [
     '--headless=new',
@@ -462,20 +430,7 @@ function runChrome(chrome, url, profile) {
     '--ignore-gpu-blocklist',
     // A throwaway profile, so an already-running Chrome is left alone.
     `--user-data-dir=${profile}`,
-    // Keep Chrome's own background services quiet; on a long --bench they'd share the CPU.
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--disable-extensions',
-    '--disable-default-apps',
-    '--disable-background-networking',
-    '--disable-component-update',
-    '--disable-sync',
-    '--disable-breakpad',
-    '--metrics-recording-only',
-    '--mute-audio',
-    '--disable-features=Translate,OptimizationHints,MediaRouter',
-    // Unprivileged Linux runners (GitHub's ubuntu-24.04) can't use the sandbox; see karma.conf.js.
-    ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
+    ...QUIET_FLAGS,
     ...opts.chromeFlags,
     '--dump-dom',
     url,
@@ -673,7 +628,7 @@ function reportBench(result, sets) {
     : // Measured on Chrome 155 + an RTX 3060: a 2x2 frame still read back at a 32 ms median.
       `note: timed on ${result.renderer}.\n` +
       '      Headless Chrome paces readbacks from a hardware GPU to its frame clock, so these times are\n' +
-      '      mostly waiting; the in-app frame HUD measures GPU time properly.');
+      '      mostly waiting; ShaderSurface measures GPU time properly in the app.');
   warnUnusedOverrides(result);
   return failed;
 }

@@ -178,7 +178,7 @@ export class FrameTimer {
     let worstMs = 0;
     if (n > 0) {
       // One sort serves both numbers, and only when somebody asks: this runs
-      // at the HUD's rate, not every frame.
+      // only when stats are read, not every frame.
       const view = this.sorted.subarray(0, n);
       view.set(this.frames.subarray(0, n));
       view.sort();
@@ -201,7 +201,7 @@ export class FrameTimer {
     };
   }
 
-  /** The most recent frame times that fit in `out`, oldest first — for the HUD sparkline. */
+  /** The most recent frame times that fit in `out`, oldest first. */
   history(out: Float32Array): number {
     const n = Math.min(this.filled, out.length);
     for (let i = 0; i < n; i++) {
