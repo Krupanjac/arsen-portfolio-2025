@@ -105,8 +105,8 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 | ID | Item | Sev | Effort |
 |---|---|---|---|
-| SEO-1 | Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
-| SEO-2 | Nine identical prerendered pages and no canonical URL | Med | S |
+| SEO-1 | ✅ Projects and Experience are missing from the HTML that crawlers and link previews see | High | M |
+| SEO-2 | ✅ Nine identical prerendered pages and no canonical URL | Med | S |
 | BUG-8 | ✅ (PR #8) First paint: light-theme flash, then a full re-render with no hydration | Med | M |
 | PERF-1 | The initial bundle is 687 kB; get it under 500 kB | High | M |
 | PERF-2 | Continuous animation cost with no low-power path | Med | M |
@@ -129,7 +129,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - **PROD-4:** contact form.
 - **PROD-5:** CMS quality-of-life.
 - **PROD-6:** a "publish" deploy hook.
-- **SEO-4:** an AI-crawler policy.
+- **SEO-4:** ✅ an AI-crawler policy.
 - **PLAT-3:** a cleaned-up design-token system.
 
 ---
@@ -260,7 +260,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 
 ### SEO
 
-**SEO-1: The real content isn't in the HTML.** High · M
+**SEO-1: The real content isn't in the HTML.** High · M · ✅ 2027-01: `functions/index.js` adds every post to the page from D1, in a `<noscript>` and as structured data. Always fresh, and no deploy hook or markdown on the server (so SEC-6 didn't block it)
 - **Evidence:** the prerendered page ships the empty state ("No project posts available yet.") with zero project or experience entries. Projects and Experience load in the browser only, so crawlers that don't run JS, and every link preview, see an empty portfolio.
 - **Options:**
   - **(a)** Fetch the posts at build time during prerender, from the production API, with an absolute URL taken from an env var. Add a Cloudflare Pages deploy hook that the Dashboard calls after saving (PROD-6).
@@ -268,7 +268,7 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
   - **(c)** A static `<noscript>` summary. The minimum.
 - **Recommendation:** (a). Needs SEC-6 first.
 
-**SEO-2: Duplicate pages.** Med · S
+**SEO-2: Duplicate pages.** Med · S · ✅ 2027-01: canonical URL in place, the copies redirect to their sections, unknown addresses answer 404
 - **Evidence:** the seven prerendered HTML files (`/`, `/about`, `/admin`, `/blog`, `/contact`, `/experience`, `/projects`) are byte-identical, and there's no `<link rel="canonical">`.
 - **Fix:** after BUG-2, prerender only real pages and add a canonical URL.
 
@@ -277,9 +277,13 @@ Do the framework work before the larger SEO and performance work in Phase 4, whi
 - JSON-LD `Person` data is in `src/index.html`.
 - The sitemap has no `lastmod`: a date nobody updates is worse than none.
 
-**SEO-4: AI-crawler policy.** Decision
-- **Today:** besides the training crawlers, `robots.txt` also blocks the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore can't read or cite the portfolio when someone asks them about Arsen.
-- **Option:** keep blocking the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`, `Bytespider`) and allow the search and user agents (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `Perplexity-User`). Your call.
+**SEO-4: AI-crawler policy.** ✅ 2027-01: the option below. Cloudflare adds its own list of training crawlers above ours
+- **Before:** besides the training crawlers, `robots.txt` also blocked the agents that let assistants index or fetch pages for a user (`ChatGPT-User`, `PerplexityBot`, `Claude-Web`). AI assistants therefore couldn't read or cite the portfolio when someone asks them about Arsen.
+- **Option:** keep blocking the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`, `Bytespider`) and allow the search and user agents (`OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `Claude-User`, `Perplexity-User`).
+
+**SEO-5: The Serbian text has no address.** Med · M
+- **Evidence:** Serbian is switched on in the browser, at the same address. Search engines only ever see English, so searches in Serbian can't find the site.
+- **Fix:** prerender a `/sr/` page, and link the two with `hreflang`.
 
 ### Performance
 

@@ -53,7 +53,7 @@ flowchart LR
 | `src/app/shared/` | Directives, pipes and small components: `appTerminalTyping`, `appTooltip`, `markdown`, `markdownInline`, `month`, `<app-markdown-body>`, `<app-relief>` |
 | `src/styles.scss` | Tailwind import, theme tokens, helper classes, global rules |
 | `src/testing/` | `provideTestDeps()` for component specs |
-| `public/` | Copied as-is to the site root: `i18n/`, `_redirects`, `robots.txt`, `sitemap.xml`, `favicon.ico`, `Arsen_Djurdjev_Resume.pdf` |
+| `public/` | Copied as-is to the site root: `i18n/`, `_redirects`, `robots.txt`, `sitemap.xml`, `404.html`, `favicon.ico`, `Arsen_Djurdjev_Resume.pdf` |
 | `functions/api/` | Pages Functions (Workers runtime) |
 | `migrations/` | D1 migrations (`0001_create_posts.sql`) |
 | `scripts/` | `check-i18n.mjs` (catalog checker), `gen.js` (bcrypt hash for an admin user) |
@@ -334,8 +334,8 @@ The frontend type is `BlogPost` in `blog.service.ts`.
 - **Theme before paint.** `index.html` carries `data-theme="dark"`, and an inline script switches it to a stored `light` before anything is drawn.
 - **Fonts** are self-hosted in `public/fonts/`: three variable files, 40 kB together, subset to Latin plus the Serbian letters by `scripts/subset-fonts.py`. Text in another script falls back to a system font.
 - **Cloudflare Pages:** project `krupanjac`, built by the Pages Git integration. The output directory is `pages_build_output_dir` in `wrangler.toml`. Every branch gets a preview at `<branch>.krupanjac.pages.dev`. There is no deploy workflow in this repo.
-- `functions/index.js` serves `/` with `Cache-Control: no-transform`, which keeps Cloudflare's bot-detection script out of the page (deprecated APIs, Lighthouse best practices), and compresses it itself, because `no-transform` stops Cloudflare from doing so. It also switches off Email Address Obfuscation on `/`.
-- `public/_redirects` has pass-through rules for static types, 301s for `/resume` and `/cv` to the PDF, and a SPA fallback `/* / 200`.
+- `functions/index.js` serves `/` with `Cache-Control: no-transform`, which keeps Cloudflare's bot-detection script out of the page (deprecated APIs, Lighthouse best practices), and compresses it itself, because `no-transform` stops Cloudflare from doing so. It also switches off Email Address Obfuscation on `/`. It also adds the posts from D1 to the end of the page (`_posts-html.js`): a `<noscript>` with every project and job, and an `ItemList` of the projects, for crawlers and link previews that don't run scripts. They stand outside the app's root, so hydration never meets them. If D1 is slow or fails, the page goes out without them. On `*.pages.dev` it answers `X-Robots-Tag: noindex`.
+- `public/_redirects` has 301s for `/resume` and `/cv` to the PDF, and sends the prerendered copies of the page (`/projects`, `/about`…) to their sections. An address that matches nothing gets `public/404.html` with status 404.
 - **SEO files:**
   - `robots.txt` blocks AI crawlers and `/admin`.
   - `sitemap.xml` lists `/` and the PDF.
