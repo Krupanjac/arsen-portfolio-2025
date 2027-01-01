@@ -373,7 +373,7 @@ export class NavComponent implements AfterViewInit, OnInit, OnDestroy {
     this.placeTick();
   }
 
-  /** The visitor's own choice on the frame panel wins over the system's setting. */
+  /** A choice remembered on this device wins over the system's setting. */
   private get moves(): boolean {
     let choice: string | null = null;
     try { choice = localStorage.getItem(MOTION_STORAGE_KEY); } catch {}

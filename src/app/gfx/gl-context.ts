@@ -133,3 +133,8 @@ export function prettyRenderer(raw: string): string {
   }
   return raw.replace(/\s+/g, ' ').trim();
 }
+
+/** A graphics card of its own, as far as the renderer string tells. */
+export function isDiscrete(raw: string): boolean {
+  return /NVIDIA|GeForce|Quadro|\bRTX\b|\bGTX\b|Radeon\s*(\(TM\)\s*)?(RX|Pro)|Arc\s*(\(TM\)\s*)?[AB]\d/i.test(raw);
+}

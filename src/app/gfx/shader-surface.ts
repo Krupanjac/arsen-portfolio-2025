@@ -7,7 +7,8 @@
  * inputs and outputs.
  */
 
-import { createGlBundle, prettyRenderer, type GlBundle, type GpuCapabilities } from './gl-context';
+import { FramePacer } from './frame-pacer';
+import { createGlBundle, prettyRenderer, isDiscrete, type GlBundle, type GpuCapabilities } from './gl-context';
 import { FULLSCREEN_VERTEX_SHADER, FullscreenPass } from './fullscreen-pass';
 import { FrameTimer, type FrameStats } from './frame-timer';
 import {
@@ -26,8 +27,28 @@ import {
 } from './shader';
 import { GLSL_COMMON } from './shaders/common.glsl';
 
+/**
+ * What a surface draws when one fragment shader is not enough: a scene owns its
+ * programs, buffers and textures, and the surface keeps the canvas, the clock,
+ * the timer and the lifecycle.
+ */
+export interface SurfaceScene {
+  /**
+   * Does the next slice of the setup; true once there is something to draw.
+   * Called once per frame until then. Throws if the GPU cannot run the scene.
+   */
+  prepare(): boolean;
+  draw(uniforms: Record<string, UniformValue>, width: number, height: number): void;
+  dispose(): void;
+}
+
+export type SceneFactory = (gl: WebGL2RenderingContext, caps: GpuCapabilities) => SurfaceScene;
+
 export interface ShaderSurfaceOptions {
-  fragmentSource: string;
+  /** The full-canvas fragment shader. Leave it out when `scene` is given. */
+  fragmentSource?: string;
+  /** Draws this instead of a fragment shader. Rebuilt after a context loss. */
+  scene?: SceneFactory;
   /**
    * Called every animation frame; return the uniforms for that frame. While
    * the surface is still (reduced motion, or setStill(true)) the clock is
@@ -45,8 +66,18 @@ export interface ShaderSurfaceOptions {
   onFirstFrame?: () => void;
   /** Frame rate the resolution scaler defends; faster displays are not chased past it. Default 60. */
   targetFps?: number;
-  /** Upper bound on device pixel ratio. 2 is plenty for a shader this heavy. */
+  /** Upper bound on device pixel ratio. Default 2. */
   maxDpr?: number;
+  /**
+   * Resolution scale the scaler starts from, default 0.75. A shader light
+   * enough for any GPU should start at 1, so its first frame is already sharp.
+   */
+  startScale?: number;
+  /**
+   * Lowest scale on a discrete graphics card. Slow frames there mean another
+   * program has the card, and drawing fewer pixels would not bring them back.
+   */
+  discreteMinScale?: number;
   /** GPU selection hint (see GlContextOptions). Default 'default'. */
   powerPreference?: WebGLPowerPreference;
 }
@@ -79,6 +110,8 @@ export class ShaderSurface {
   private pending: PendingShaderProgram | null = null;
   private program: ShaderProgram | null = null;
   private pass: FullscreenPass | null = null;
+  private scene: SurfaceScene | null = null;
+  private sceneReady = false;
   private timer: FrameTimer | null = null;
   private loop: RenderLoop | null = null;
   private readonly scaler: ResolutionScaler;
@@ -98,8 +131,9 @@ export class ShaderSurface {
   private active = true;
   /** The owner's setStill(); null follows the system's prefers-reduced-motion. */
   private stillOverride: boolean | null = null;
-  /** False draws on every display refresh, however fast; see setFrameCap(). */
+  /** False draws on every display refresh, whether the frames make it or not; see setFrameCap(). */
   private frameCap = true;
+  private readonly pacer = new FramePacer();
   /** prefers-reduced-motion, kept current by a listener. */
   private systemStill: boolean;
   /** Frames are drawn on demand with the clock held, not continuously. */
@@ -119,7 +153,10 @@ export class ShaderSurface {
   ) {
     this.systemStill = prefersReducedMotion();
     this.still = this.systemStill;
-    this.scaler = new ResolutionScaler({ targetMs: 1000 / (options.targetFps ?? 60) });
+    this.scaler = new ResolutionScaler({
+      targetMs: 1000 / (options.targetFps ?? 60),
+      ...(options.startScale === undefined ? {} : { initialScale: options.startScale }),
+    });
   }
 
   /** True while the surface holds its picture and draws on demand. */
@@ -172,20 +209,29 @@ export class ShaderSurface {
 
   /** Builds what lives inside the GL context. Runs again after a context restore. */
   private initGl(): GpuCapabilities | null {
-    const bundle = createGlBundle(this.canvas, { powerPreference: this.options.powerPreference });
+    const bundle = createGlBundle(this.canvas, {
+      powerPreference: this.options.powerPreference,
+    });
     if (!bundle) {
       this.options.onError?.(new Error('WebGL2 is not available in this browser.'));
       return null;
     }
     this.bundle = bundle;
+    const { discreteMinScale } = this.options;
+    if (discreteMinScale && isDiscrete(bundle.caps.renderer)) this.scaler.setMinScale(discreteMinScale);
     const { gl, ext } = bundle;
 
     try {
-      this.pending = new PendingShaderProgram(
-        gl,
-        FULLSCREEN_VERTEX_SHADER,
-        HEADER + GLSL_COMMON + this.options.fragmentSource,
-      );
+      if (this.options.scene) {
+        this.scene = this.options.scene(gl, bundle.caps);
+        this.sceneReady = false;
+      } else {
+        this.pending = new PendingShaderProgram(
+          gl,
+          FULLSCREEN_VERTEX_SHADER,
+          HEADER + GLSL_COMMON + (this.options.fragmentSource ?? ''),
+        );
+      }
     } catch (err) {
       this.fail(err as Error);
       return null;
@@ -217,6 +263,18 @@ export class ShaderSurface {
       this.fail(err as Error);
       return false;
     }
+  }
+
+  /** Advances the scene's setup. False while there is nothing to draw yet, or when it failed. */
+  private prepareScene(scene: SurfaceScene): boolean {
+    if (this.sceneReady) return true;
+    try {
+      this.sceneReady = scene.prepare();
+    } catch (err) {
+      this.loop?.stop();
+      this.fail(err as Error);
+    }
+    return this.sceneReady;
   }
 
   private fail(err: Error): void {
@@ -316,11 +374,16 @@ export class ShaderSurface {
   private readonly frame = (elapsed: number, delta: number, now: number, resumed: boolean) => {
     // An interval only means something between two frames drawn back to back.
     const consecutive = this.drewLastFrame && !resumed;
+    if (resumed) {
+      this.scaler.resumed();
+      this.pacer.resumed();
+    }
     this.drewLastFrame = false;
     if (this.disposed || !this.bundle || this.bundle.gl.isContextLost()) return;
-    if (!this.program && !this.adoptProgram()) return;
-    const { bundle, program, pass, timer } = this;
-    if (!program || !pass || !timer) return;
+    const { bundle, scene, pass, timer } = this;
+    if (scene ? !this.prepareScene(scene) : !this.program && !this.adoptProgram()) return;
+    const program = this.program;
+    if (!(scene ?? program) || !pass || !timer) return;
 
     const uniforms = this.options.uniforms(elapsed, delta);
     let scale: number;
@@ -342,15 +405,22 @@ export class ShaderSurface {
       if (!consecutive) timer.markDiscontinuity();
       const intervalMs = timer.tick(now);
       scale = this.scaler.update(intervalMs, timer.takeGpuMs(this.generation));
+      const { capped } = this.pacer;
+      this.pacer.update(intervalMs);
+      if (this.pacer.capped !== capped) this.pace();
     }
     this.applyScale(scale);
 
     timer.begin(this.generation);
 
-    program.use();
-    program.set('uResolution', [this.canvas.width, this.canvas.height]);
-    program.setAll(uniforms);
-    pass.draw();
+    if (scene) {
+      scene.draw(uniforms, this.canvas.width, this.canvas.height);
+    } else if (program) {
+      program.use();
+      program.set('uResolution', [this.canvas.width, this.canvas.height]);
+      program.setAll(uniforms);
+      pass.draw();
+    }
 
     timer.end();
 
@@ -363,7 +433,7 @@ export class ShaderSurface {
     }
 
     // Reporting into Angular every frame would mean a change-detection pass at
-    // 60Hz for a number nobody can read that fast. 6Hz is plenty for a HUD.
+    // 60Hz for a number nobody can read that fast. 6Hz is plenty.
     if (++this.framesSinceStats >= STATS_EVERY_FRAMES || now - this.lastStatsAt >= STATS_EVERY_MS) {
       this.report(now);
     }
@@ -402,12 +472,17 @@ export class ShaderSurface {
   }
 
   /**
-   * On (the default), a display faster than 100 Hz is drawn at a fraction of
-   * its rate, 60 fps or a little above. Off draws every refresh.
+   * On (the default), a display faster than 100 Hz falls back to a fraction of
+   * its rate, 60 fps or a little above, while its full rate is out of reach.
+   * Off draws every refresh regardless.
    */
   setFrameCap(capped: boolean): void {
     this.frameCap = capped;
-    this.loop?.setMinInterval(capped ? CAPPED_INTERVAL_MS : 0);
+    this.pace();
+  }
+
+  private pace(): void {
+    this.loop?.setMinInterval(this.frameCap && this.pacer.capped ? CAPPED_INTERVAL_MS : 0);
   }
 
   /** Recent frame times, oldest first. Returns the number of valid entries. */
@@ -430,6 +505,7 @@ export class ShaderSurface {
     // Everything the old context owned died with it; there is nothing to delete.
     this.pending = null;
     this.program = null;
+    this.scene = null;
     this.pass = null;
     this.timer = null;
   };
@@ -455,11 +531,13 @@ export class ShaderSurface {
     if (this.bundle && !this.bundle.gl.isContextLost()) {
       this.pending?.dispose();
       this.program?.dispose();
+      this.scene?.dispose();
       this.pass?.dispose();
       this.timer?.dispose();
     }
     this.pending = null;
     this.program = null;
+    this.scene = null;
     this.pass = null;
     this.timer = null;
     // Free the backbuffer immediately rather than waiting for GC to notice.

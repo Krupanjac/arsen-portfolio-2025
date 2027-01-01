@@ -1,11 +1,9 @@
 /**
- * Whether the renderer animates.
+ * Whether the renderer animates: still when the system asks for reduced motion,
+ * playing otherwise, unless this device remembers a choice.
  *
- * Anything that moves on its own for more than five seconds alongside other
- * content needs a way to pause it (WCAG 2.2.2). prefers-reduced-motion only
- * decides where that control starts: paused when the system asks for reduced
- * motion, playing otherwise. Once the visitor uses the control, their choice
- * wins, and it is remembered on this device.
+ * No control on the page sets one at the moment. The play/pause button that did
+ * is gone, and a "play" it left behind still counts.
  *
  * Only a choice that differs from the system's default is stored. Someone who
  * pauses and then plays again leaves nothing behind, so a later change to their
@@ -62,10 +60,6 @@ export class MotionPreference {
     this.choice = enabled === !this.systemReduced ? null : enabled;
     this.write();
     if (this.enabled !== before) this.onChange(this.enabled);
-  }
-
-  toggle(): void {
-    this.set(!this.enabled);
   }
 
   dispose(): void {

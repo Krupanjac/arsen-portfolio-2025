@@ -107,7 +107,7 @@
     "CAP": {
       "RENDER": {
         "TITLE": "Rendering u realnom vremenu",
-        "BODY": "Pišem šejdere i osvetljenje i merim koliko koštaju. Planine na vrhu ove strane su jedan od mojih šejdera. Crta ih raymarching, a kad tvoja grafička ne stiže, sam smanji rezoluciju."
+        "BODY": "Pišem šejdere i osvetljenje i merim koliko koštaju. I dolina na vrhu ove strane je moja. Tvoja grafička je pravi dok letiš kroz nju, a kad ne stiže, rezolucija se sama smanji."
       },
       "TERRAIN": {
         "TITLE": "Proceduralni teren",
@@ -159,23 +159,15 @@
       "MOUSE": "Pomeraj pokazivač da se osvrneš",
       "SCALE": "Zaključaj rezoluciju na 50 / 75 / 100%",
       "AUTO": "Neka renderer opet sam bira rezoluciju",
-      "HUD": "Klikni na brojeve za GPU vreme, p95 i fill rate",
       "ESC": "Izađi iz celog ekrana"
     },
     "TIP": "Gledaj graf frejmova dok menjaš rezoluciju."
   },
-  "HUD": {
-    "DETECTING": "otkrivanje…",
-    "PLAY": "Pokreni renderer",
-    "PAUSE": "Pauziraj renderer",
-    "PAUSED": "pauza",
-    "REDUCED_MOTION": "manje pokreta"
-  },
-  "HERO": {
-    "DISCIPLINE": "Rendering u realnom vremenu / programiranje endžina",
-    "LEDE": "Pišem renderere i generatore terena, kao i alate koji mi pokažu zašto je frejm trajao duže od 16,7 ms.",
-    "SCROLL_HINT": "Skroluj",
-    "SCROLL_LABEL": "Skroluj do sadržaja",
+  "HERO": {
+    "DISCIPLINE": "Softverski inženjer / grafika i veb",
+    "LEDE": "Pravim grafiku u realnom vremenu i proceduralne svetove, i pazim da rade brzo. Pravim i cele veb platforme, od baze pa naviše.",
+    "SCROLL_HINT": "Pritisni da poletiš",
+    "SCROLL_LABEL": "Pritisni da poletiš i pređeš na sadržaj",
     "SOCIAL_LABEL": "Društvene mreže"
   },
   "LOGIN": {
@@ -200,7 +192,7 @@
     "GITHUB": "GitHub",
     "INSTAGRAM": "Instagram",
     "RESUME": "Otvori CV",
-    "SCROLL": "Skrol do sadržaja"
+    "SCROLL": "Gore kroz oblake, pa na stranicu"
   },
   "FOOTER": {
     "BACK_TO_TOP": "Nazad na vrh",

@@ -1,5 +1,14 @@
 .nav { color: var(--color-text); }
 
+/* Past the clouds the hero is black space in the light theme too. */
+.nav, .nav__link, .nav__rail { transition: color 0.3s ease, background-color 0.3s ease; }
+:host-context(html.in-space:not([data-theme='dark'])) :is(.nav, .bar) {
+  --color-text: #f2f4fa;
+  --color-text-muted: #c3c9d8;
+  --color-text-faint: #9aa3b8;
+  --color-accent-alt: #b79cff;
+}
+
 .nav__brand {
   font-family: var(--font-mono);
   font-size: 15px;
@@ -135,7 +144,8 @@
     background: rgb(0 0 0 / 0.85);
     transform-origin: top;
   }
-  :host-context([data-theme='dark']) .nav__rail { background: rgb(255 255 255 / 0.12); }
+  :host-context([data-theme='dark']) .nav__rail,
+  :host-context(html.in-space) .nav__rail { background: rgb(255 255 255 / 0.12); }
 
   /* Without motion nothing travels: the one gives way to the other. */
   :host(.still) { .nav, .bar { transition: opacity 0.3s ease, visibility 0.3s !important; } .nav { opacity: 0; } }

@@ -6,10 +6,12 @@
  * honouring prefers-reduced-motion, and never letting a resumed loop see a
  * multi-second delta.
  *
- * Three independent reasons can stop it, each with its own flag so that one
+ * Four independent reasons can stop it, each with its own flag so that one
  * source can never overrule another: the owner parked it (setActive), it is
- * occluded (setInView, from an IntersectionObserver), or the document is
- * hidden. It runs only while none of them objects.
+ * occluded (setInView, from an IntersectionObserver), the document is hidden,
+ * or the visitor is working in another window. It runs only while none of them
+ * objects. Out of focus it still wakes for a moment when the page is scrolled
+ * or pointed at, which a window can be without having the focus.
  */
 
 /**
@@ -26,12 +28,15 @@ export type FrameCallback = (
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
- * Frames closer together than this are skipped. Displays up to 100 Hz draw every
- * refresh; a faster one draws every second or third, which lands between 60
- * and 85 fps. A slowly drifting background gains nothing from 144 fps and costs
- * more than twice the power.
+ * Frames closer together than this are skipped while the card cannot keep up
+ * with a fast display (see FramePacer). Up to 100 Hz that is none of them; a
+ * faster display draws every second or third, between 60 and 85 fps.
  */
 export const CAPPED_INTERVAL_MS = 9.5;
+
+const TOUCHES = ['scroll', 'pointermove', 'resize'] as const;
+/** How long a page out of focus keeps drawing after it was last touched. */
+export const AWAKE_MS = 1200;
 
 export class RenderLoop {
   private handle = 0;
@@ -39,6 +44,8 @@ export class RenderLoop {
   private active = true;
   private inView = true;
   private visible = true;
+  private focused = true;
+  private sleep: ReturnType<typeof setTimeout> | null = null;
   private clockFrozen = false;
   private minIntervalMs = 0;
   private resumed = true;
@@ -49,6 +56,23 @@ export class RenderLoop {
     this.visible = document.visibilityState === 'visible';
     this.sync();
   };
+
+  // Focus that moved into a frame of this page has not left it: hasFocus() tells.
+  private readonly onBlur = () => this.setFocused(document.hasFocus());
+  private readonly onFocus = () => this.setFocused(true);
+
+  private readonly onTouched = () => {
+    if (this.focused && !this.sleep) return;
+    this.setFocused(true);
+    this.sleep = setTimeout(() => this.setFocused(document.hasFocus()), AWAKE_MS);
+  };
+
+  private setFocused(focused: boolean): void {
+    if (this.sleep) clearTimeout(this.sleep);
+    this.sleep = null;
+    this.focused = focused;
+    this.sync();
+  }
 
   constructor(private readonly callback: FrameCallback) {}
 
@@ -82,6 +106,9 @@ export class RenderLoop {
     if (this.running) return;
     this.running = true;
     document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('focus', this.onFocus);
+    for (const type of TOUCHES) window.addEventListener(type, this.onTouched, { passive: true });
     this.visible = document.visibilityState === 'visible';
     this.sync();
   }
@@ -89,11 +116,16 @@ export class RenderLoop {
   stop(): void {
     this.running = false;
     document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('focus', this.onFocus);
+    for (const type of TOUCHES) window.removeEventListener(type, this.onTouched);
+    if (this.sleep) clearTimeout(this.sleep);
+    this.sleep = null;
     this.cancel();
   }
 
   get isRunning(): boolean {
-    return this.running && this.active && this.inView && this.visible;
+    return this.running && this.active && this.inView && this.visible && this.focused;
   }
 
   private sync(): void {

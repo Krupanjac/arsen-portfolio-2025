@@ -7,12 +7,6 @@ export const GLSL_COMMON = /* glsl */ `
 
 // ---------------------------------------------------------------- hashing --
 
-float hash11(float p) {
-  p = fract(p * 0.1031);
-  p *= p + 33.33;
-  return fract(p * (p + p));
-}
-
 vec2 hash22(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
   p3 += dot(p3, p3.yzx + 33.33);
@@ -62,40 +56,17 @@ float noise3(vec3 x) {
   vec3 i = floor(x);
   vec3 f = fract(x);
   f = f * f * (3.0 - 2.0 * f);
-  vec2 uv = (i.xy + vec2(37.0, 17.0) * i.z) + f.xy;
-  float a = hash21(uv);
-  float b = hash21(uv + vec2(37.0, 17.0));
-  return mix(a, b, f.z);
+  // The z lattice planes are two far-apart windows of the 2D hash.
+  vec2 a = i.xy + vec2(37.0, 17.0) * i.z;
+  vec2 b = a + vec2(37.0, 17.0);
+  vec2 lo = mix(vec2(hash21(a), hash21(a + vec2(0.0, 1.0))), vec2(hash21(a + vec2(1.0, 0.0)), hash21(a + 1.0)), f.x);
+  vec2 hi = mix(vec2(hash21(b), hash21(b + vec2(0.0, 1.0))), vec2(hash21(b + vec2(1.0, 0.0)), hash21(b + 1.0)), f.x);
+  return mix(mix(lo.x, lo.y, f.y), mix(hi.x, hi.y, f.y), f.z);
 }
 
 // ------------------------------------------------------------------- fBm ---
 
 const mat2 ROT = mat2(0.8, -0.6, 0.6, 0.8);
-
-// Eroded fBm. Each octave is attenuated by the accumulated gradient of the
-// octaves above it, so slopes that are already steep stop gaining detail —
-// the cheap trick that turns generic lumpy noise into something with ridges
-// and valleys instead of an even blanket of bumps.
-float fbmEroded(vec2 p, int octaves) {
-  float a = 0.5;
-  float sum = 0.0;
-  vec2 grad = vec2(0.0);
-  for (int i = 0; i < 12; i++) {
-    if (i >= octaves) break;
-    vec3 n = noised(p);
-    // The gradient accumulates in the *warped* space, so noised() is sampled
-    // at the transformed point and its derivative is taken as-is. Scaling the
-    // derivative by the octave frequency instead makes dot(grad, grad) grow
-    // like f^2 — past four octaves the divisor is in the hundreds and every
-    // remaining octave is silently divided out of existence, which is exactly
-    // the bug that made this field indistinguishable at 4 octaves and at 9.
-    grad += n.yz;
-    sum += a * n.x / (1.0 + dot(grad, grad));
-    a *= 0.5;
-    p = ROT * p * 2.02;
-  }
-  return sum;
-}
 
 float fbm(vec2 p, int octaves) {
   float a = 0.5;
@@ -103,20 +74,6 @@ float fbm(vec2 p, int octaves) {
   for (int i = 0; i < 12; i++) {
     if (i >= octaves) break;
     sum += a * noise(p);
-    p = ROT * p * 2.02;
-    a *= 0.5;
-  }
-  return sum;
-}
-
-// Ridged variant — the sharp crest term. Used for the far silhouette only.
-float ridged(vec2 p, int octaves) {
-  float a = 0.5;
-  float sum = 0.0;
-  for (int i = 0; i < 12; i++) {
-    if (i >= octaves) break;
-    float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
-    sum += a * n * n;
     p = ROT * p * 2.02;
     a *= 0.5;
   }
@@ -152,14 +109,6 @@ vec3 dither(vec3 color, vec2 fragCoord) {
 
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec3  saturate(vec3 x)  { return clamp(x, 0.0, 1.0); }
-
-mat3 lookAt(vec3 eye, vec3 target, float roll) {
-  vec3 f = normalize(target - eye);
-  vec3 up = vec3(sin(roll), cos(roll), 0.0);
-  vec3 r = normalize(cross(f, up));
-  vec3 u = cross(r, f);
-  return mat3(r, u, f);
-}
 
 // Schlick. Used for the wet-slate rim on the terrain and the water plane.
 float fresnel(float cosTheta, float f0) {

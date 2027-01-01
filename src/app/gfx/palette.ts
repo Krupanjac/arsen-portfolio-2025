@@ -1,6 +1,7 @@
 /**
- * The renderer's palette, read from the `--gfx-*` custom properties in
- * src/styles.scss so the shaders and the page share one source of colour.
+ * The colours that change with the theme, read from the `--gfx-*` custom
+ * properties in src/styles.scss so the shaders and the page share one source of
+ * colour. The valley's own colours do not: see terrain/daylight.ts.
  * Re-read on every theme switch; the shaders receive linear-space values.
  */
 import { parseCssColor, readThemeColor, srgbToLinear, type Rgb } from './color';
@@ -16,14 +17,7 @@ interface PaletteEntry {
 
 // Keep in step with the --gfx-* tokens in src/styles.scss.
 const ENTRIES: readonly PaletteEntry[] = [
-  { uniform: 'uZenith',   cssVar: '--gfx-sky-zenith',  light: '#a9b6f2', dark: '#0b1233' },
-  { uniform: 'uHorizon',  cssVar: '--gfx-sky-horizon', light: '#ece6fb', dark: '#3b2a78' },
   { uniform: 'uGlow',     cssVar: '--gfx-sky-glow',    light: '#f7b8d2', dark: '#f472b6' },
-  { uniform: 'uSun',      cssVar: '--gfx-sun',         light: '#fff1dc', dark: '#ffc89a' },
-  { uniform: 'uRockLow',  cssVar: '--gfx-rock-low',    light: '#ada1d4', dark: '#1a2147' },
-  { uniform: 'uRockHigh', cssVar: '--gfx-rock-high',   light: '#f1ebe5', dark: '#8b7c85' },
-  { uniform: 'uStrata',   cssVar: '--gfx-rock-strata', light: '#e9b9c9', dark: '#b56f7e' },
-  { uniform: 'uMist',     cssVar: '--gfx-mist',        light: '#f1ecfb', dark: '#4b3fb0' },
   { uniform: 'uInk',      cssVar: '--gfx-ink',         light: '#482268', dark: '#a78bfa' },
   { uniform: 'uInkAlt',   cssVar: '--gfx-ink-alt',     light: '#a23b72', dark: '#f9a8d4' },
 ];
