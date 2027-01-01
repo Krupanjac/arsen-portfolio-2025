@@ -169,7 +169,7 @@
     },
     "TIP": "Watch the frame graph while you change the resolution."
   },
-  "HERO": {
+  "HERO": {
     "DISCIPLINE": "Software engineer / graphics and web",
     "LEDE": "I make real-time graphics and procedural worlds, and I make them run fast. I also build whole web platforms, from the database up.",
     "SCROLL_HINT": "Press to take off",
@@ -207,20 +207,20 @@
   },
   "RATING": {
     "OPEN": "Hey, got a sec?",
-    "TITLE": "Five quick ones",
+    "TITLE": "About the site",
     "CLOSE": "Close",
     "BACK": "Previous question",
     "OF_FIVE": "{{value}} out of 5",
-    "OVERALL": "So, how do you like the site?",
-    "OVERALL_LOW": "Not much",
-    "OVERALL_HIGH": "A lot",
-    "DESIGN": "Easy to find your way around?",
+    "OVERALL": "What’s your overall impression of my site?",
+    "OVERALL_LOW": "Bad",
+    "OVERALL_HIGH": "Great",
+    "DESIGN": "How easy is it to find what you’re looking for here?",
     "DESIGN_LOW": "Hard",
     "DESIGN_HIGH": "Easy",
-    "PERFORMANCE": "Does it run fast for you?",
-    "PERFORMANCE_LOW": "Slow",
-    "PERFORMANCE_HIGH": "Fast",
-    "RELATIONSHIP": "And how do you know me?",
+    "PERFORMANCE": "Does the site run smoothly on your device, or does it lag?",
+    "PERFORMANCE_LOW": "It lags",
+    "PERFORMANCE_HIGH": "Smoothly",
+    "RELATIONSHIP": "What brings you to my site?",
     "RELATIONSHIPS": {
       "recruiter": "I’m hiring",
       "friend": "Friend or family",
@@ -229,7 +229,7 @@
       "other": "Something else",
       "prefer_not": "Rather not say"
     },
-    "NOTE": "Anything you’d change? Skip it if not.",
+    "NOTE": "What would you change or fix on the site? You can skip this one.",
     "NOTE_HINT": "Your message",
     "NAME": "Name (optional)",
     "SEND": "Send",
