@@ -13,8 +13,8 @@ h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-head); f
 nav {
   display: flex;
   gap: 0.125rem;
-  margin-inline: -0.4375rem;
-  max-width: 100%;
+  margin-inline: -0.4375rem -3rem; // under the close button, not beside it
+  max-width: calc(100% + 3.4375rem);
   overflow-x: auto;
   button { flex: none; padding: 0.75rem 0.4375rem; border-bottom: 2px solid transparent; font-size: var(--text-small); color: var(--color-text-muted); cursor: pointer; }
   button:hover { color: var(--color-text); }
@@ -36,5 +36,5 @@ p { margin: 0 0 0 auto; font-size: var(--text-small); color: var(--color-text-mu
 @media (min-width: 768px) {
   header { padding-inline: 2rem 4.5rem; }
   .body { padding: 1.25rem 2rem 3rem; }
-  nav { gap: 0.25rem; margin-inline: 0; button { padding-inline: 0.75rem; } }
+  nav { gap: 0.25rem; max-width: 100%; margin-inline: 0; button { padding-inline: 0.75rem; } }
 }
