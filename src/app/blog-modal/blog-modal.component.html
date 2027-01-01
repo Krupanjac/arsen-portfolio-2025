@@ -12,10 +12,17 @@
     @if (images.length) {
       <div class="stage" (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
         <div class="frame-area">
-          <div class="frame" [style.--ratio]="ratio" [style.background-image]="placeholder(current)">
-            <img [src]="image(current, 1600)" [attr.srcset]="srcset(current)" sizes="(min-width: 960px) 62vw, 100vw" [class.is-loaded]="loaded === current"
-                 [alt]="'PROJECTS.VIEWER.IMAGE_ALT' | translate: { title: post.title, n: index + 1, total: images.length }"
-                 (load)="measure(current, $event); loaded = current" />
+          <div #frame class="frame" [class.frame--turning]="turning" [class.frame--dissolving]="turning === 'dissolve'" [style.--ratio]="ratio">
+            @for (picture of pictures; track picture.key) {
+              <div class="picture" [class.picture--next]="$index === 1 && picture !== shown" [style.background-image]="placeholder(picture)">
+                <img decoding="sync" [attr.sizes]="sizes" [attr.srcset]="srcset(picture.url)" [src]="image(picture.url, 1600)"
+                     [class.is-veiled]="picture.key === 0 && !picture.loaded"
+                     [alt]="'PROJECTS.VIEWER.IMAGE_ALT' | translate: { title: post.title, n: images.indexOf(picture.url) + 1, total: images.length }"
+                     (load)="onLoad(picture, $event)" />
+              </div>
+            }
+            <span class="edge" aria-hidden="true"></span>
+            @if (waiting) { <span class="waiting" aria-hidden="true"></span> }
           </div>
         </div>
 
@@ -35,9 +42,9 @@
             </div>
             <div class="strip">
               @for (url of images; track url; let i = $index) {
-                <button type="button" class="thumb" (click)="show(i)" [attr.aria-current]="i === index ? 'true' : null"
+                <button type="button" class="thumb" (click)="show(i)" (pointerenter)="fetchAhead(url)" [attr.aria-current]="i === index ? 'true' : null"
                         [attr.aria-label]="'PROJECTS.VIEWER.IMAGE_N' | translate: { n: i + 1, total: images.length }">
-                  <img [src]="image(url, 160)" alt="" (load)="measure(url, $event)" />
+                  <img [src]="image(url, 160)" alt="" />
                 </button>
               }
             </div>
