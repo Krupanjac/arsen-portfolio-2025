@@ -20,6 +20,8 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   padding: 0 1rem;
   border-radius: var(--radius-sheet) var(--radius-sheet) 3px;
   font-weight: 600;
+  transform-origin: 100% 100%;
+  animation: pop 0.45s cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
   transition: border-color 0.18s, transform 0.18s;
   i { width: 0.3125rem; height: 0.3125rem; border-radius: 50%; background: var(--color-accent-alt); }
   span { margin-left: 0.375rem; }
@@ -35,20 +37,16 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 header { display: flex; align-items: center; gap: 0.5rem; }
 h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-body); font-weight: 600; letter-spacing: -0.01em; }
 .count { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-label); color: var(--color-text-muted); }
-.close {
+.icon {
   display: grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
-  margin: -0.25rem -0.25rem -0.25rem 0;
+  margin: -0.25rem;
   svg { width: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 }
 
-// Earlier answers scroll away: the chat keeps its size.
-.log { display: flex; flex-direction: column; align-items: flex-start; gap: 0.375rem; max-height: 7.25rem; margin: 0.625rem 0; overflow-y: auto; overscroll-behavior: contain; }
-.ask, .reply { flex: none; max-width: 88%; padding: 0.4375rem 0.75rem; }
-.ask { margin: 0; border-radius: 12px 12px 12px 3px; background: color-mix(in srgb, var(--color-text) 9%, transparent); animation: arrive 0.2s ease-out; }
-.reply { align-self: flex-end; border-radius: 12px 12px 3px; background: var(--color-accent-fill); color: #fff; font-weight: 600; text-align: left; }
+.ask { width: fit-content; max-width: 88%; margin: 0.625rem 0; padding: 0.4375rem 0.75rem; border-radius: 12px 12px 12px 3px; background: color-mix(in srgb, var(--color-text) 9%, transparent); animation: arrive 0.2s ease-out; }
 
 .answers { display: flex; gap: 0.375rem; }
 .chips {
@@ -74,6 +72,8 @@ textarea { display: block; resize: none; }
 .private, .error { margin: 0.5rem 0 0; font-size: var(--text-label); color: var(--color-text-muted); }
 .error { font-weight: 600; color: var(--color-text); }
 
+// Grows out of its tail.
+@keyframes pop { from { opacity: 0; transform: translateY(1.5rem) scale(0.6); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(0.375rem); } }
 
 @media (max-width: 767px) {
@@ -81,4 +81,4 @@ textarea { display: block; resize: none; }
   // 16 px keeps iOS from zooming into the field.
   textarea, input { font-size: 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .chat, .ask { animation: none; } .opener { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .chat, .ask { animation: none; } .opener { animation: none; transition: none; } }

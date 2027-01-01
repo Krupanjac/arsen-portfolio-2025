@@ -2,22 +2,21 @@
   @if (open) {
     <section id="feedback" class="chat" role="dialog" aria-labelledby="feedback-title" (keydown.escape)="toggle()">
       <header>
+        @if (answers.length) {
+          <button type="button" class="icon back" (click)="back()" [attr.aria-label]="'RATING.BACK' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+          </button>
+        }
         <h2 id="feedback-title">{{ 'RATING.TITLE' | translate }}</h2>
         <span class="count" aria-hidden="true">{{ answers.length + 1 }}/{{ questions.length }}</span>
-        <button type="button" class="close" (click)="toggle()" [attr.aria-label]="'RATING.CLOSE' | translate">
+        <button type="button" class="icon" (click)="toggle()" [attr.aria-label]="'RATING.CLOSE' | translate">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </header>
 
-      <div class="log" aria-live="polite">
-        @for (answer of answers; track $index) {
-          <p class="ask">{{ questions[$index].text | translate }}</p>
-          <button type="button" class="reply" (click)="retake($index)">
-            {{ questions[$index].key === 'relationship' ? (('RATING.RELATIONSHIPS.' + answer) | translate) : answer + ' / 5' }}<span class="sr-only">, {{ 'RATING.CHANGE' | translate }}</span>
-          </button>
-        }
-        <p class="ask">{{ current.text | translate }}</p>
-      </div>
+      @for (question of [current]; track question.key) {
+        <p class="ask" aria-live="polite">{{ question.text | translate }}</p>
+      }
 
       @switch (current.key) {
         @case ('relationship') {
@@ -48,7 +47,7 @@
         }
       }
     </section>
-  } @else {
+  } @else if (pastHero) {
     <button type="button" class="opener" (click)="toggle()" aria-haspopup="dialog">
       <i></i><i></i><i></i><span>{{ 'RATING.OPEN' | translate }}</span>
     </button>

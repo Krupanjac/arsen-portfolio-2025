@@ -209,7 +209,7 @@
     "OPEN": "What do you think?",
     "TITLE": "Rate the site",
     "CLOSE": "Close",
-    "CHANGE": "change this answer",
+    "BACK": "Previous question",
     "OF_FIVE": "{{value}} out of 5",
     "OVERALL": "Hi! How do you like the site?",
     "OVERALL_LOW": "Not much",
